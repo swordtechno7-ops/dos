@@ -1,0 +1,20 @@
+name: speech-test
+on:
+  push:
+    branches: [jiko-app]
+    paths: ['.github/workflows/speech-test.yml','tests/**']
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q sherpa-onnx numpy soundfile onnxruntime
+          for r in OpenVoiceOS/stt_ka_fastconformer_hybrid_large_pc_onnx litert-community/gemma-4-E2B-it-litert-lm; do echo "== $r"; curl -sL "https://huggingface.co/api/models/$r/tree/main?recursive=true" | python3 -c "import sys,json;[print(f.get('size'),f['path']) for f in json.load(sys.stdin)]"; done
+          curl -sIL https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm | grep -i "^http\|content-length"
+          for t in tts-models asr-models; do echo "== $t"; gh release view $t -R k2-fsa/sherpa-onnx --json assets -q '.assets[]|"\(.size) \(.name)"' | grep -i "ka_GE\|georg\|omniling\|silero"; done
+          gh release view -R k2-fsa/sherpa-onnx --json tagName,assets -q '.tagName, (.assets[]|"\(.size) \(.name)")' | grep -i "ios\|^v"
+          python3 tests/speech.py
+        env: { GH_TOKEN: '${{ github.token }}' }
