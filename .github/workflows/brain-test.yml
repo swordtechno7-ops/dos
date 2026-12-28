@@ -1,0 +1,20 @@
+name: brain-test
+on:
+  push:
+    branches: [jiko-app]
+    paths: ['.github/workflows/brain-test.yml','tests/brain.py']
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          pip install -q litert-lm-api || pip install -q litert-lm
+          pip list 2>/dev/null | grep -i litert; free -g | head -2; nproc
+          curl -sL -o g.litertlm https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm; ls -l g.litertlm
+          curl -sL -o pic.jpg https://raw.githubusercontent.com/pytorch/hub/master/images/dog.jpg
+          python tests/brain.py
