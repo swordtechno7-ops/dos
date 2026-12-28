@@ -12,6 +12,7 @@ for f in fs:
     if f['path'].endswith(('.onnx','.txt','.json')): urllib.request.urlretrieve(H+f['path'],os.path.basename(f['path']))
 print(open('config.json').read() if os.path.exists('config.json') else '')
 v=open('vocab.txt',encoding='utf8').read().split('\n');print(len(v),v[:5],v[-4:])
+import shutil;shutil.copy('model.int8.onnx','model.onnx')
 s=ort.InferenceSession('model.onnx');print([(i.name,i.shape,i.type) for i in s.get_inputs()],[(o.name,o.shape) for o in s.get_outputs()],s.get_modelmeta().custom_metadata_map);del s
 # add the fields the runtime wants by appending protobuf entries (ModelProto.metadata_props = 14)
 def vi(x):
@@ -27,7 +28,8 @@ with open('model.onnx','ab') as f:
     for k,val in {'vocab_size':str(size-1),'normalize_type':'per_feature','subsampling_factor':'8','model_type':'EncDecHybridRNNTCTCBPEModel','version':'1'}.items(): f.write(entry(k,val))
 r=sherpa_onnx.OfflineRecognizer.from_nemo_ctc(model='model.onnx',tokens='vocab.txt',num_threads=2)
 t=sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=sherpa_onnx.OfflineTtsVitsModelConfig(model=n+'/ka_GE-natia-medium.onnx',tokens=n+'/tokens.txt',data_dir=n+'/espeak-ng-data'),num_threads=2)))
-for x in ['ჯიქო','ჯიქო, გადაიღე','ჯიქო, რა ამინდია დღეს თბილისში?','ჯიქო ჩაწერე ვიდეო','შეწყვიტე','დაასკანერე','დაიმახსოვრე რომ მე გიორგი მქვია','მოძებნე ვინ იყო შოთა რუსთაველი','დაიძინე','გამარჯობა, როგორ ხარ?']:
+import soundfile as sf;os.makedirs('out',exist_ok=True)
+for q,x in enumerate(['ჯიქო','ჯიქო, გადაიღე','ჯიქო, რა ამინდია დღეს თბილისში?','ჯიქო ჩაწერე ვიდეო','შეწყვიტე','დაასკანერე','დაიმახსოვრე რომ მე გიორგი მქვია','მოძებნე ვინ იყო შოთა რუსთაველი','დაიძინე','გამარჯობა, მე ჯიქო ვარ. აბა, რას ვაკეთებთ დღეს?']):
     for sp in (1.0,.85):
-        a=t.generate(x,sid=0,speed=sp);pad=np.zeros(int(a.sample_rate*.4),np.float32);w=np.concatenate([pad,np.array(a.samples,np.float32),pad])
+        a=t.generate(x,sid=0,speed=sp);pad=np.zeros(int(a.sample_rate*.4),np.float32);sf.write(f'out/{q}_{sp}.wav',np.array(a.samples),a.sample_rate);w=np.concatenate([pad,np.array(a.samples,np.float32),pad])
         st=r.create_stream();st.accept_waveform(a.sample_rate,w);t0=time.time();r.decode_stream(st);print(repr(x),sp,'->',repr(st.result.text),round(time.time()-t0,2),'s')
