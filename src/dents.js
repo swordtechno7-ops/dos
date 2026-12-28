@@ -20,7 +20,7 @@ function shellFor(c,style,lod,inside=false){
 const trafficEnds=[[-.17,4.53],[.299,4.514],[-.189,4.538],[-.276,4.539],[-.331,4.721],[.049,4.605]];
 function crushPanels(shell,style,d,lod,inspectGlass=false){
  const source=shell.vertices,m=new Float32Array(source),ids=shell.indices;
- const [back,nose]=style<10?[0,4.54]:trafficEnds[style-10];
+ const real=realCar(style),[back,nose]=real?[real.z0,real.z1]:style<10?[0,4.54]:trafficEnds[style-10]||trafficEnds[0];
  const count=m.length/11,bent=new Uint8Array(count);
  const normals=new Float32Array(count*3);
  for(let n=0,i=0;n<count;n++,i+=11){

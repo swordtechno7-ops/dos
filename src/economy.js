@@ -14,7 +14,7 @@ const rides=[
  {id:'zafira',name:'Opel Zafira',price:7,style:15,a:.43,top:49,gears:.57,voice:[2,.85,.8],note:'Family van · 176 km/h'},
  {id:'prius',name:'Toyota Prius',price:10,style:16,a:.46,top:50,gears:.62,voice:[2,.72,.45],note:'Hybrid · 180 km/h'},
  {id:'transit',name:'Ford Transit',price:12,style:14,a:.4,top:45,gears:.5,voice:[2,.62,1],note:'Van · 162 km/h'},
- {id:'octavia',name:'Škoda Octavia Combi',price:15,style:13,a:.54,top:57,gears:.66,voice:[2,.92,.8],note:'Estate · 205 km/h'},
+ {id:'octavia',name:'Škoda Octavia',price:15,style:13,a:.54,top:57,gears:.66,voice:[2,.92,.8],note:'Liftback · 205 km/h'},
  {id:'camry',name:'Toyota Camry',price:20,style:10,a:.58,top:58,gears:.68,voice:[3,.8,.75],note:'Saloon · 210 km/h'},
  {id:'forester',name:'Subaru Forester',price:25,style:12,a:.62,top:59,gears:.68,voice:[2,.78,1.1],note:'4×4 · 212 km/h'}
 ];

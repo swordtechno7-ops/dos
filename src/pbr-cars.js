@@ -147,6 +147,8 @@ class GrandTourer{
     this.finish[6].emissiveIntensity=1.53
    }
   }
+  if(detail<3&&realCar(style)){dressRealCar(this,style,detail,driver,color);return}
+  this.look=null;for(let i=this.body.children.length-1;i>=0;i--)if(this.body.children[i].userData.extra)this.body.remove(this.body.children[i]);
   const key=style*10+detail;
   const damaged=driver?.damage?shellFor(driver,style,detail,detail===0):null;
   let parts;
@@ -197,9 +199,11 @@ class GrandTourer{
    const ground=c.ground?(p.city?vakeY:valleyY)(p.x+w.x*right.x+w.z*forward.x,p.z-w.x*right.z-w.z*forward.z):q.y+q.bank*lane;
    const height=display?0:clamp(ground-(origin[1]-.004+w.x*right.y+w.z*forward.y),-.038,.038);
    heave+=height;
-   hub.turn.position.set(w.x*(this.style===17?.845:this.style===16?.955:1),RADIUS+height,-w.z);
+   const real=this.look&&realCar(this.style);
+   if(real){hub.turn.position.set(Math.sign(w.x)*(real.W-.118),real.r+height,CG-real.hubs[j>1?1:0]);hub.turn.scale.setScalar(real.r/RADIUS)}
+   else{hub.turn.position.set(w.x*(this.style===17?.845:this.style===16?.955:1),RADIUS+height,-w.z);hub.turn.scale.setScalar(1)}
    if(hub.patch){
-    hub.patch.position.set(w.x,.027+height,-w.z);
+    hub.patch.position.set(real?hub.turn.position.x:w.x,.027+height,real?hub.turn.position.z:-w.z);
     hub.patch.rotation.set(-PI*.5,-w.steer,0,'YXZ')
    }
    hub.turn.rotation.y=-w.steer;hub.roll.rotation.x=-w.spin
@@ -214,6 +218,7 @@ class GrandTourer{
   const lights=max(c.brake,c.hand||0);
   this.finish[5].emissiveIntensity=(this.civil?.465:2.05)+5.6*lights;
   this.finish[10].emissiveIntensity=5.2*lights;
+  if(this.look){const dark=typeof mood==='undefined'?0:mood.night||0;this.look.brake.value=.35+1.1*dark+7*lights;this.look.night.value=.35+4*dark}
   if(c.police){
    const t=(performance.now()*.0026+(c.siren||0))%1;
    for(let i=0;i<2;i++){const q=(t+i*.5)%1;this.finish[13+i].emissiveIntensity=!c.leaving&&(q<.12||q>.2&&q<.32)?26:.4}
