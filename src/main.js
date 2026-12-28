@@ -43,7 +43,7 @@ function changeDriveMode(){
 function changeMirror(){settings.mirror=!settings.mirror;save();measureMirror();dirty=true}
 function updateSettings(){
  if(settings.cam===2&&riding())settings.cam=1;
- body.dataset.city=String(!!settings.city);body.dataset.scooter=String(!!riding());
+ body.dataset.city=String(!!settings.city);body.dataset.scooter=String(!!riding());scooterHudFor();
  $('tipKey').innerHTML=riding()?'<kbd>Space</kbd> Wheelie':'<kbd>F</kbd> Drift';
  $('handLabel').textContent=riding()?'Wheelie':'Handbrake';$('hand').setAttribute('aria-label',riding()?'Wheelie':'Handbrake');
  body.dataset.vista=String(!!race?.vista);

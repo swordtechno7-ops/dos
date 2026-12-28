@@ -3,7 +3,7 @@
 // One finger owns the wheel. The brake and accelerator use independent pointer IDs.
 class DriverWheel{
  constructor(base,rotor,cabinRotor=null,travel=null){
-  this.cabinRotor=cabinRotor;this.travel=travel;
+  this.cabinRotor=cabinRotor;this.travel=travel;this.bars=false;this.barRotor=$('barRotor');
   this.base=base;this.rotor=rotor;this.pointer=null;this.value=0;this.shown=0;
   // A full turn to either stop is always the same physical arc on screen.
   this.rimTravel=82;this.lock=this.rimTravel*D2R;this.precision=0;
@@ -25,7 +25,7 @@ class DriverWheel{
    this.returning=false;this.value=this.shown;
    this.slideTravel=.833+.203*this.precision;
    this.x=(e.clientX-this.cx)/this.radius;this.y=(e.clientY-this.cy)/this.radius;
-   this.hub=hypot(this.x,this.y)<.41;
+   this.hub=this.bars||hypot(this.x,this.y)<.41;
    this.undecided=!this.hub;
    this.base.classList.add('holding');
    try{this.base.setPointerCapture(e.pointerId)}catch(_){}
@@ -98,6 +98,8 @@ class DriverWheel{
   if(this.lastAngle===angle)return;
   this.lastAngle=angle;
   this.rotor.style.transform=angle;
+  // Handlebars turn less than a steering wheel for the same input.
+  if(this.bars)this.barRotor.style.transform='rotate('+(this.degrees*.34).toFixed(2)+'deg)';
   if(this.cabinRotor)this.cabinRotor.style.transform=angle;
   if(this.travel){
    this.travel.style.transform=v<0?'scaleX(-1)':'none';

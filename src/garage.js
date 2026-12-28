@@ -105,10 +105,10 @@ function drawGarage(now){
  }
  let f=min(W*(tall?1.12:.994),W*(tall?.928:.87)/(right-left),H*(small?1.277:1.465),H*(small?.318:.327)/((y-.09)/near-(y-.676)/d));
  let middle=H*(tall?(small?.359:.397):small?.425:.45);
- if(studio.open)middle=H*(tall?.075:.47);
+ if(studio.open)middle=H*(tall?.05:.47);
  else if(inspecting)middle=H*(tall?.459:.48);
  else if(tall)middle=min(middle,($('modelList').getBoundingClientRect().top-32)*ratio-.21*f);
- if(studio.open)f*=tall?.5:1.45;
+ if(studio.open)f*=tall?.42:1.45;
  eye={a,b,angle,velocity:0,heading:0,f,pitch:0,lean:0,position:[-b*d,y,2.27-a*d],
   px:(studio.open&&!tall?W*.76:W/2)-(left+right)*f*.5,mid:middle-f*((y-.676)/d),s:0,x:0,arm:0};
  hud.clearRect(0,0,W,H);

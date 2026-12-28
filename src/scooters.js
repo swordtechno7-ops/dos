@@ -426,5 +426,5 @@ function drawTrick(r){
  const c=r.you,on=!!r.scooter&&c.wheelie>.02&&!c.fall;$('trick').hidden=!on;
  if(!on)return;
  const text='Wheelie '+r.airTime.toFixed(1)+' s   +'+r.airPay.toFixed(2)+' ₾';if($('trickName').textContent!==text)$('trickName').textContent=text;
- $('trickNeedle').style.left=clamp(c.wheelie/WHEELIE_MAX)*98+'%'
+ $('trickBike').setAttribute('transform','rotate('+(-min(c.wheelie,WHEELIE_MAX)*180/PI).toFixed(1)+' 34 100)')
 }
