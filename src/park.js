@@ -563,45 +563,6 @@ function viewTraffic(r){
 
 // The southern ridge is outside the active road tiles. Generate a seamless
 // sky cylinder with the tree line and green slopes above the park.
-function vakeRidge(){
- const w=4096,h=1024,canvas=art.tbilisiSky=canvasOf(w,h);
- const c=canvas.getContext('2d'),rand=rng(718927),g=c.createLinearGradient(0,0,0,570);
- for(const [y,col] of [[0,'#4079bb'],[.35,'#6592ce'],[.72,'#94b8de'],[.92,'#d7e7f7'],[1,'#e0e5e6']])g.addColorStop(y,col);
- c.fillStyle=g;c.fillRect(0,0,w,h);
- const k=x=>x*PI*2/w-PI;
- const height=x=>503-234*smooth(.19,.99,cos(k(x)-.11)) + 8*sin(k(x)*6)+11*sin(k(x)*9)+3*sin(k(x)*27);
- const slope=c.createLinearGradient(0,230,0,550);
- slope.addColorStop(0,'#254a2c');slope.addColorStop(.3,'#536f2c');slope.addColorStop(.52,'#63772a');slope.addColorStop(.76,'#637941');slope.addColorStop(1,'#395333');
- c.beginPath();c.moveTo(0,h);
- for(let i=0;i<=w;i++)c.lineTo(i,height(i)+rand(-1.6,1.6));
- c.lineTo(w,h);c.closePath();c.fillStyle=slope;c.fill();
- c.save();c.clip();
- for(const [n,width,opacity] of [[1050,58,.085],[11400,15,.132],[47500,4.3,.226]]){
-  for(let i=0;i<n;i++){
-   const x=rand(754,3370),y=rand(225,575);
-   if(y<height(x)-width)continue;
-   const a=rand(.4,1.42)*width;
-   c.globalAlpha=opacity*rand(.39,1.25);
-   c.fillStyle=rand()>.43?'#1e3727':'#9cad47';
-   c.beginPath();c.ellipse(x,y,a,a*rand(.28,.83),rand(-.39,.39),0,2*PI);c.fill()
-  }
- }
- c.restore();
- for(let j=0;j<110000;j++){
-  const x=rand(941,3200),y=rand(227,535);
-  if(y<height(x)-1)continue;
-  const d=rand(.4,2.4);
-  c.fillStyle=j%4?'#253b304e':'#d1de6b57';c.fillRect(x,y,d,d*.9);
-  if(j%5===0){c.fillStyle='#c6d76d4a';c.fillRect(x,y-1.5,d*.8,1.65)}
- }
- for(const x of [1681,1944,2175,2346]){
-  const y=height(x)+4;
-  c.fillStyle='#4a5354';c.fillRect(x,y-19,.85,19);c.fillRect(x-1,y-9,2.5,9);
-  c.fillStyle='#bf685e';c.fillRect(x,y-21,1,4)
- }
- const haze=c.createLinearGradient(0,222,0,522);
- haze.addColorStop(0,'#dbebff00');haze.addColorStop(.36,'#dbebff13');haze.addColorStop(1,'#9bb6cc45');c.fillStyle=haze;c.fillRect(0,222,w,400);
-}
 // The central avenue descends into the park, then climbs in flights
 // up towards the memorial. The same ground function carries the car.
 function memorialWalk(b,lite){

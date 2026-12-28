@@ -26,9 +26,9 @@ function camera(r,view,t){
  if(r.city&&r.vista&&inParkShot(r))return parkEye(r);
  if(r.city&&r.vista){
   const [angle,d,y,cx,cz,h,lens]=r.landmark!==undefined&&r.landmark!==8?landmarkView(r.landmark):[
-   [4.07,199,161,-1142,-24,5,1.112],
+   [4.07,199,155,-1140,-23,-1,1.112],
    [3.18,35,8,-1086,139,7.7,1.23],
-   [3.82,74,24,-1142,-24,6,1.02]
+   [3.46,79,16.4,-1140,-23,.6,1.02]
   ][r.vista-1];
   const a=cos(angle),b=sin(angle),portrait=r.vista===1&&(r.landmark===8||r.landmark===6);
   const f=min(W*(portrait?mix(1.09,.875,smooth(.45,1,W/H)):.875),H*lens);

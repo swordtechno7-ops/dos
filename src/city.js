@@ -2,7 +2,7 @@
 "use strict";
 // Material atlases shared by the PBR and lightweight renderers.
 function citySurfaces(){
- avenueSurfaces();venuePaint();avenueShopsPaint();marketPaint();facadePaint();squarePaint();
+ avenueSurfaces();venuePaint();avenueShopsPaint();surveyPaint();groundsPaint();marketPaint();facadePaint();squarePaint();
  bake('vakeAsphalt',512,1024,(c,w,h)=>{
   c.drawImage(tex.road.canvas,0,0,w,h);
   c.fillStyle='#c7b399aa';c.fillRect(0,0,w,h)
@@ -12,6 +12,13 @@ function citySurfaces(){
   const t=art.facades,a=t.width/2,b=t.height/2;
   bake('cityWall'+i,512,512,c=>c.drawImage(t,(i%2)*a+4,floor(i/2)*b+4,a-8,b-8,0,0,512,512),false,true)
  }
+ // Stucco colours seen across Vake: tuff pink, limewash white, ochre and
+ // pale render, over the same three elevations.
+ for(const [i,from,tint,level,lift] of [[4,0,'#c98f7c',.5,'#ffffff18'],[5,0,'#d8d9d6',.72,'#ffffff30'],[6,2,'#e2c98f',.55,'#fff3d830'],[7,1,'#c9c4b8',.35,'#efeadf5c'],[8,0,'#d9b36c',.45,'#ffffff12'],[9,2,'#b9c2c4',.6,'#ffffff2c']])bake('cityWall'+i,512,512,c=>{
+  c.drawImage(tex['cityWall'+from].canvas,0,0);
+  c.globalCompositeOperation='color';c.globalAlpha=level;c.fillStyle=tint;c.fillRect(0,0,512,512);
+  c.globalCompositeOperation='screen';c.globalAlpha=1;c.fillStyle=lift;c.fillRect(0,0,512,512)
+ },false,true);
  for(let i=0;i<2;i++){
   const t=art.deciduous;
   bake('platan'+i,512,512,(c,w,h)=>c.drawImage(t,i*t.width*.5,6,t.width*.5,t.height*.98,0,0,w,h),true)
@@ -63,7 +70,7 @@ function citySurfaces(){
 function cityMaterials(materials,texFor){
  avenueMaterials(materials,texFor);
  const T=THREE;
- for(const name of ['cityWall0','cityWall1','cityWall2','cityWall3','cityCurb','busLane','citySigns','citySignal','placeSigns','platan0','platan1']){
+ for(const name of ['cityWall0','cityWall1','cityWall2','cityWall3','cityWall4','cityWall5','cityWall6','cityWall7','cityWall8','cityWall9','cityCurb','busLane','citySigns','citySignal','placeSigns','platan0','platan1']){
   const leaf=name.startsWith('platan'),glass=name==='cityWall3',map=texFor(name,!leaf);
   const common={map,vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide};
   if(leaf)materials[name]=new T.MeshLambertMaterial({...common,alphaTest:.36,color:0x9ea180,emissiveMap:map,emissive:0x82847a});
@@ -84,15 +91,22 @@ function cityTree(b,x,z,h,seed,lite){
   b.quad('leafshadow',P(-1,-1.4),P(1.9,-1.4),P(1.9,1.01),P(-1,1.01),0,0,1,1,.72)
  }
 }
+// The survey gives a height, not a style. Ornate stucco suits the four to
+// seven floor streets, panel blocks the eight to ten, new towers the rest.
+function wallStyle(levels,h,seed){
+ const pick=h>52?[1,7,1]:levels>10?[1,7,2,1,9]:levels>7?[2,9,6,2,1,7]:levels>3?[0,8,2,5,4,0,6,9,0,5,2]:[5,8,0,4,6];
+ return 'cityWall'+pick[seed%pick.length]
+}
 function cityWall(b,data,rand,lite,streets){
  const [levels,...pts]=data;
  const n=pts.length,first=pts[0],second=pts[1];
  const info=blockRecords.get(data);
  const h=(levels||(info?4:floor(rand(3,9))))*3.19+.94,base=vakeY(first,second);
- const tone=info?1:rand(.78,1.04),material=info?wallFinish(info,h):'cityWall'+(h>52?1:2);
+ const tone=info?1:rand(.78,1.04),material=info?wallFinish(info,h):wallStyle(levels||4,h,floor(abs(first*3+second*7))),foot=info?'stone':['stone','avStone','stucco','stone','concrete','avStone'][floor(abs(first+second*3))%6];
  const roof=base+h;
- let cx=0,cz=0,winding=0;
- for(let i=0;i<n;i+=2){cx+=pts[i]*2/n;cz+=pts[i+1]*2/n;winding+=pts[i]*pts[(i+3)%n]-pts[i+1]*pts[(i+2)%n]}
+ let winding=0,top=roof;
+ const ring=[];
+ for(let i=0;i<n;i+=2){ring.push([pts[i],pts[i+1]]);winding+=pts[i]*pts[(i+3)%n]-pts[i+1]*pts[(i+2)%n]}
  const retail=first> -381&&first< -257&&second>95&&second<139||['-637/275','-814/214','-637/268','-836/269','-1526/-1','-764/322','-723/305','-876/386','-1484/225'].includes(blockKey(data));
  for(let i=0;i<n;i+=2){
   const x=pts[i],z=pts[i+1],X=pts[(i+2)%n],Z=pts[(i+3)%n];
@@ -100,7 +114,8 @@ function cityWall(b,data,rand,lite,streets){
   if(w<.04)continue;
   const high=max(roof,y+4.8,Y+4.8),row=max(.25,Math.round((high-base-3.8)/3.2)*.25);
   b.quad(material,[x,y+3.8,z],[X,Y+3.8,Z],[X,high,Z],[x,high,z],0,0,max(.25,Math.round(w/3.93)*.25),row,tone);
-  if(!info)b.quad('slate',[x,high,z],[X,high,Z],[cx,roof,cz],[cx,roof,cz]);
+  top=max(top,high);
+  if(!info&&!lite&&levels<=3&&w>2.9)houseWindows(b,x,z,X,Z,w,h,winding,i);
   if(!lite&&w>4.2){
    const u=(Z-z)/w*.15*Math.sign(winding),v=(x-X)/w*.15*Math.sign(winding);
    b.quad('concrete',[x+u,high-.3,z+v],[X+u,high-.3,Z+v],[X+u,high+.09,Z+v],[x+u,high+.09,z+v],0,0,w/3,.17,tone*.85)
@@ -112,9 +127,10 @@ function cityWall(b,data,rand,lite,streets){
    const P=(u,v)=>[mix(x,X,u)+a,mix(y,Y,u)+v,mix(z,Z,u)+d];
    b.quad('avInk',P(0,3.55),P(1,3.55),P(1,3.85),P(0,3.85));
    for(let k=0;k<w-.49;k+=3.3)b.quad('avSteel',P(k/w,-.29),P((k+.17)/w,-.29),P((k+.17)/w,3.64),P(k/w,3.64))
-  }else b.quad('stone',[x,y-.51,z],[X,Y-.51,Z],[X,Y+3.8,Z],[x,y+3.8,z],0,0,w/5.41,1,.78)
+  }else b.quad(foot,[x,y-.51,z],[X,Y-.51,Z],[X,Y+3.8,Z],[x,y+3.8,z],0,0,w/5.41,1,.78)
  }
- if(info)planCap(b,'slate',planLoop(info.osm),roof)
+ if(info)planCap(b,'slate',planLoop(info.osm),roof);
+ else surveyRoof(b,ring,roof,top,levels||4,lite)
 }
 // Match the paved junction to the same surface used for tyre contact.
 function cityApron(b,n,lite){
@@ -302,11 +318,12 @@ function districtIndex(r){
  for(const path of VakeMap.paths){
   for(let n=1;n<path.length;n++){
    const [x,z]=path[n-1],[X,Z]=path[n],u=(x+X)*.5,v=(z+Z)*.5;
-   if(u>-1100&&u< -923&&v> -159&&v<94||v< -969&&inTurtleLake(u,v)||u>-816&&u< -241&&v>140&&v<230||u>-1229&&u< -1057&&v>-129&&v<82)continue;
+   if(u>-1068&&u< -962&&v> -46&&v<80||v< -969&&inTurtleLake(u,v)||u>-816&&u< -241&&v>140&&v<230||hypot(u+1140,v+23)<96)continue;
    const cell=layer(u,v);
    (cell.paths??=[]).push([x,z,X,Z])
   }
  }
+ surveyIndex(layer,r.streets);groundsIndex(layer);
  for(const park of VakeMap.green){
   const xs=park.map(q=>q[0]),zs=park.map(q=>q[1]),mx=min(...xs),Mz=max(...zs);
   for(let x=floor(mx/CITY_TILE);x<=floor(max(...xs)/CITY_TILE);x++)
@@ -334,6 +351,7 @@ function cityBlock(r,i,j,lite){
    b.quad('tarmac',Q(-1.44,-2.91,.064),Q(1.44,-2.91,.064),Q(1.44,2.91,.064),Q(-1.44,2.91,.064),0,0,.5,1,.95);
    for(const u of [-1.36,1.27])b.quad('stripe',Q(u,-2.61,.092),Q(u+.086,-2.61,.092),Q(u+.086,2.61,.092),Q(u,2.61,.092),0,0,.45,1,.86)
   }
+  groundsTile(b,data,lite);
   for(const path of data.paths||[])sidePath(b,path,r.streets,lite);
   for(const ix of data.roads)cityRoad(b,r.streets.edges[ix],ix,r.streets,lite);
   for(const a of data.walls){
@@ -342,7 +360,8 @@ function cityBlock(r,i,j,lite){
     hillsideHouse(b,a,lite)
    }else cityWall(b,a,rngCell,lite,r.streets)
   }
-  for(const mark of data.labels||[])destinationBoard(b,mark)
+  for(const mark of data.labels||[])destinationBoard(b,mark);
+  surveyTile(b,data,r.streets,lite)
  }
  if(i>=-7&&i<=-3&&j===1)avenueStreetFurniture(b,i,lite);
  if(i===-7&&j===0)memorialWalk(b,lite);
@@ -353,6 +372,7 @@ function cityBlock(r,i,j,lite){
  venueBlock(b,i,j,lite);
  if(i===-10&&j===1)stadiumGates(b,lite);
  if(i===-11&&j===-1)meskhiArena(b,lite);
+ if(i>=-13&&i<=-8&&j>=-2&&j<=2)stadiumDistrict(b,i,j,lite);
  if(i===-5&&j===-10)turtleLake(b,lite);
  if(i>=-7&&i<=-5&&j>=-9&&j<=1)lakeTram(b,i,j,lite);
  const hill=z0< -385&&x0< -425;
@@ -360,7 +380,7 @@ function cityBlock(r,i,j,lite){
  for(let k=0;k<(woods?(lite?67:172):hill?(lite?27:58):(lite?16:29));k++){
   const x=x0+rngCell(0,CITY_TILE),z=z0+rngCell(0,CITY_TILE);
   if(bespokeLot(x,z)||stadiumEntry(x,z)||x>389&&x<577&&z>281&&z<390||x>1480&&x<1587&&z>-62&&z<56||abs(x-1242)<26&&abs(z+301)<26||urban(x,z)||x< -2200||x>2570||z>620||z< -1360)continue;
-  if(x< -920&&x> -1236&&z<148&&z> -139)continue;
+  if(!openGround(x,z)||x< -920&&x> -1300&&z<148&&z> -139&&k%3)continue;
   if(x> -673&&x< -260&&z> -1174&&z< -967&&inTurtleLake(x,z))continue;
   if(x> -660&&x< -435&&z> -1050&&z< -952&&k%5)continue;
   if(x< -520&&x> -916&&(abs(x+.016*z+703)<12||x< -663&&x> -751&&z>149||x> -559&&z>152))continue;

@@ -24,7 +24,7 @@ for(const [index,record] of Object.entries(VakeMap.buildingDetails)){
 const bespoke=new Set(['874/-125','1769/117','-712/180','474/374']);
 const localXZ=(x,z,a,u,d)=>[x+u*cos(a)+d*sin(a),z-u*sin(a)+d*cos(a)];
 const fuelIslands=d=>[-.242*d,.242*d];
-function citySolids(){
+function citySolids(streets){
  const grid=new Map();
  const add=(x,z,X,Z,type='Building')=>{
   const dx=X-x,dz=Z-z,len=dx*dx+dz*dz;
@@ -58,6 +58,7 @@ function citySolids(){
   for(const v of fuelIslands(d))box(x,z,a,1.06,4.2,0,v,'Pump');
   box(x,z,a,1.53,.44,w*.5-1,d*.5-1,'Sign')
  }
+ for(const p of barrierPieces(streets))add(p.x,p.z,p.X,p.Z,['Fence','Wall','Wall','Hedge'][p.kind]);
  // Visible walls, atlas and collision edges all read the same local metres.
  for(const s of [-1,1]){
   box(-705+s*16.22,180.6,0,18.4,.68,0,0,'Railing')
@@ -67,6 +68,7 @@ function citySolids(){
   const p=i=>[-705+7.66*cos(i*PI/24),232.8+7.66*sin(i*PI/24)];
   add(...p(j),...p(j+1),'Fountain')
  }
+ stadiumSolids(add);groundsSolids(add);
  box(-1085.6,138.6,-.123,34,1.3,0,0,'Gate');
  box(-1096,119.1,-.11,3.24,2.49);
  box(-741,174.4,-.092,7.29,4.78);
@@ -74,7 +76,7 @@ function citySolids(){
  return grid
 }
 function wallsAt(r,x,z){
- const grid=r.streets.solidGrid??=citySolids();
+ const grid=r.streets.solidGrid??=citySolids(r.streets);
  return grid.get(floor(x/32)*8192+floor(z/32))||[]
 }
 // Three overlapping circles model the car, including its corners in a turn.
@@ -445,7 +447,7 @@ function mixedFronts(b,i,j,lite){
 // procedurally scattered trees and generic signboards.
 function bespokeLot(x,z){
  if(x< -1507&&x> -1561&&z> -33&&z<11||x> -364&&x< -328&&z>208&&z<258)return true;
- if(x> -1250&&x< -976&&z>136&&z<218||x> -1290&&x< -1230&&z>96&&z<134)return true;
+ if(x> -1122&&x< -1048&&z>128&&z<153||x> -1290&&x< -1230&&z>96&&z<134)return true;
  if(x> -635&&x< -585&&z>119&&z<151||x>-748&&x<-735&&z>166&&z<178)return true;
  return false
 }

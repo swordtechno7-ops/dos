@@ -398,7 +398,7 @@ class VakeDrive extends HighwayDrive{
   if(this.clock>this.shadeTime){this.sun=this.streets.sunlight(x,z);this.shadeTime=this.clock+.054}
   this.daylight=approach(this.daylight,this.sun,12,dt);
   [x,z]=facadeContact(this,x,z);
-  this.off=smooth(.63,-.48,g.margin);
+  this.off=smooth(.63,-.48,max(g.margin,.3-laneAt(x,z)));
   const lift=inBusway(x,z)?(x< -758.36?.158:.021):this.off*.116,delta=lift-(this.curbLift||0);
   this.curbLift=lift-delta*exp(-dt*19);
   c.heaveRate+=delta*dt*16;

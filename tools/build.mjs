@@ -1,0 +1,21 @@
+// Joins src/ into the single offline page: node tools/build.mjs [output]
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import {dirname,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {Script} from 'node:vm';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const src=name=>readFileSync(resolve(root,'src',name),'utf8');
+export const order=('three core pipeline assets cars dents vehicle-render pass hud-draw audio wheel garage noise '+
+ 'pbr-cars batch film highway traffic-bodies landscape mirror summit cabin hands vake-map vake-extra vake-streets '+
+ 'avenue frontage market buildings park landmarks city atlas survey grounds stadium scooters economy cinema main').split(' ');
+let page=src('shell.html');
+for(const name of order){
+ const code=src(name+'.js');
+ if(name!=='three'&&name!=='assets')new Script(code,{filename:name+'.js'}); // stop on a syntax error
+ if(/<\/script/i.test(code))throw Error(name+'.js holds a closing script tag');
+ page+='<script>'+code+'</script>';
+}
+page+='\n<script type="text/plain" id="font-licenses">'+src('licenses.txt')+'</script>\n</body></html>\n';
+const out=resolve(process.argv[2]||resolve(root,'dist/Alpine-Rush-V21.html'));
+mkdirSync(dirname(out),{recursive:true});writeFileSync(out,page);
+console.log(out,(page.length/1048576).toFixed(2)+' MB');

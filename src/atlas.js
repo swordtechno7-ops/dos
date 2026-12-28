@@ -100,20 +100,20 @@ function atlasBase(c,w,h,x,z,s,mini){
  }
  // Show the actual field south of the driveable entrance pin.
  if(abs(x+1142)<w*.5/s+210&&abs(z+24)<h*.5/s+209){
-  c.save();c.translate(-1142,-24);c.rotate(-.304);
-  const oval=(a,b,color)=>{
-   c.fillStyle=color;c.beginPath();c.ellipse(0,0,a,b,0,0,TAU);c.fill()
+  const ring=(t,color)=>{
+   c.fillStyle=color;c.beginPath();
+   for(let i=0;i<meskhi.n;i++)c.lineTo(...stadiumRim(i,t));
+   c.closePath();c.fill()
   };
-  oval(84,102,'#0e2b30');oval(81,99,'#e0c6ad');oval(78,96,'#b4434c');
+  ring(1.03,'#0e2b30');ring(1,'#e0c6ad');ring(.92,'#b4434c');
   if(s>.31){
    c.lineWidth=1.21/s;c.strokeStyle='#ecccb995';
-   for(let i=0;i<22;i++){
-    const a=TAU*i/22;c.beginPath();c.moveTo(42*cos(a),54*sin(a));c.lineTo(78*cos(a),96*sin(a));c.stroke()
-   }
+   for(let i=0;i<meskhi.n;i+=4){c.beginPath();c.moveTo(...stadiumRim(i,0));c.lineTo(...stadiumRim(i,.92));c.stroke()}
   }
-  oval(51,68,'#284836');
+  ring(0,'#284836');
+  c.save();c.translate(meskhi.x,meskhi.z);c.rotate(-meskhi.heading);
   for(let i=0;i<2;i++){
-   if(i)c.translate(108,79);
+   if(i){const q=meskhi.training;c.rotate(meskhi.heading);c.translate(q.x-meskhi.x,q.z-meskhi.z);c.rotate(-q.heading)}
    c.fillStyle='#419362';c.fillRect(-36,-55,72,110);
    if(s>.35){
     c.strokeStyle='#cbebcd';c.lineWidth=.99/s;

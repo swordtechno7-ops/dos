@@ -129,132 +129,10 @@ function turf(b,p,lite,small=false){
  }
 }
 
-// The oval and training pitch use the same heading as the surveyed pitch.
-// The upper rakes rest on columns and leave the pedestrian concourse open.
-function meskhiArena(b,lite){
- const h=1.45,p=mountFrame(-1142.4,-23.8,.304,h),at=(u,y,v)=>point(p,u,y,v);
- const n=72;
- const rim=(i,t,y)=>{
-  const a=i*TAU/n,U=cos(a),V=sin(a);
-  return at((46+34*t)*Math.sign(U)*pow(abs(U),.84),y,(62+36*t)*Math.sign(V)*pow(abs(V),.84))
- };
- const block=(x,z,a=0)=>{const [X,,Z]=at(x,0,z);return avenuePart(b,X,Z,.304+a,h-vakeY(X,Z))};
- turf(b,p,lite);
- for(let k=0;k<n;k++){
-  // Paved service ring and the shadow under the cantilever.
-  const G=(k,t,u)=>{const [x,,z]=rim(k,t,0);return [x,vakeY(x,z)+u,z]};
-  for(const [inner,outer,m,L,y] of [[.78,1,'paving',.43,.141],[1,1.113,'paving',.86,.141],[1.113,1.29,'tarmac',1,.128],[1.29,1.35,'avPavement',.97,.12]]){
-   b.quad(m,G(k,inner,y),G(k+1,inner,y),G(k+1,outer,y),G(k,outer,y),0,0,1.4,1,L)
-  }
-  const span=(m,t,y,T,Y,u=1,v=1,tint=1)=>b.quad(m,rim(k,t,y),rim(k+1,t,y),rim(k+1,T,Y),rim(k,T,Y),0,0,u,v,tint);
-  const aisle=k%3===1;
-  span('grass',-.177,-.11,.016,-.11,2,2,.81);
-  span('avGreen',.012,.24,.012,1.19);
-  if(k%4)span(k%3?'avRed':'avBlue',-.008,.22,-.008,1.09);
-  else{
-   const D=(u,y)=>rim(k+u,-.01,y);
-   b.quad('avVenues',D(0,.26),D(1,.26),D(1,1.09),D(0,1.09),.252,.753,.498,.998)
-  }
-  span('concrete',0,-.23,0,2.31,1.4,1);
-  span('avRed',.001,.42,.001,1.5);
-  span('avInk',.82,10.24,.985,16.2);
-  span('avStone',.994,16.39,.994,18.08,2,.45);
-  span('avCream',1,17.99,1,18.41);
-  span('concrete',.926,-10,.926,1.4,1,3,.69);
-  span('avArcade',.83,1.31,.83,10.31,1,1,.81);
-  span('concrete',.83,1.32,1.037,1.32,1.6,1.47);
-  span('avSteel',.82,10.3,.982,14.97,1,1,.79);
-  span('avStone',.982,14.87,1,16.41,2,1);
-  span('avSteel',.97,18.1,.922,18.1);
-  span('avStone',.926,18.08,.926,16.99);
-  const rows=lite?6:12;
-  for(let j=0;j<rows;j++){
-   const q=j/rows,t=.92*q,T=.92*(j+1)/rows,y=2.4+14.7*q,Y=y+14.7/rows;
-   if(!lite)span('avRubber',t,y-.035,t,y+.23,1,1,.9);
-   span(k%3===0&&j%5===0?'avStone':'avSeats',t,y+(lite?0:.22),T,Y,1.09,4/rows,.94+.064*cos(k*7+j));
-   if(j===floor(rows*.48))span('avStone',t,y+.23,t+.023,y+.47);
-   if(aisle){
-    const F=(a,d,r)=>rim(k+.5+a,d,r+.25);
-    b.quad('avCream',F(-.095,t,y),F(.095,t,y),F(.095,T,Y),F(-.095,T,Y))
-   }
-  }
-  if(aisle){
-   const A=rim(k+.5,.53,11.01);
-   const q=avenuePart(b,A[0],A[2],.304+PI/2-(k+.5)*TAU/n,h-vakeY(A[0],A[2]));
-   q.box('avInk',0,7.69,0,3.13,3.55,4.1);
-   q.box('avCream',0,11.24,0,3.72,.41,4.38)
-  }
-  const [x,,z]=rim(k,.996,0),o=avenuePart(b,x,z,.304+PI/2-k*TAU/n,h-vakeY(x,z));
-  o.box('avStone',0,-9.9,0,1.12,26.2,1.15);
-  o.box('avCream',0,12.15,0,1.33,4.28,1.39);
-  avBeam(b,'avStone',rim(k,.991,9.74),rim(k,.892,14.4),.46);
-  avBeam(b,'avSteel',rim(k,.994,19.53),rim(k+1,.994,19.53),.082);
-  if(!lite)for(let d=0;d<4;d++){
-   const [X,,Z]=rim(k+d/4,.994,0);
-   b.post('avSteel',mountFrame(X,Z,0,h),0,1.41,.06,18.17)
-  }
- }
- // Covered press bench on the west stand, open bleachers on the other sides.
- const box=block(-66,0).box;
- box('avCream',0,12.4,0,14,2,39);
- box('avGlass2',0,14.4,0,13.6,5.8,38.6);
- for(let i=0;i<3;i++)box('avCream',0,14.31+i*2.82,0,14.53,.43,39);
- for(let x of [-10,0,10]){
-  const a=at(-75,13,x),d=at(-69,26,x);
-  avBeam(b,'avRed',a,d,.31);avBeam(b,'avRed',d,at(-54,23,x),.22)
- }
- for(let d=-22;d<22;d+=2){
-  const row=(x,z)=>at(x,23.24+.054*(x+65)+(z===d+1?.42:0),z);
-  for(const j of [d,d+1])b.quad('avTan',row(-77,j),row(-52,j),row(-52,j+1),row(-77,j+1),0,0,2,1,j===d?.93:.69);
-  if(d%4===0)avBeam(b,'avRed',row(-77,d),row(-52,d),.12)
- }
- const screen=block(0,95);
- screen.box('avInk',0,18,0,15.5,7.29,.69);
- venueSign(b,screen,1,0,18.24,-.351,14.9,6.77,1);
- venueSign(b,screen,0,0,19.36,.36,15.12,4.49);
- for(const a of [-1,1])for(const f of [-1,1]){
-  const X=a*61.9,Z=f*72.1,o=block(X,Z,atan2(-X,-Z));
-  const P=(i,y)=>o.at((i&1?1:-1)*(2.27-y*.023),y,(i&2?1:-1)*(2.27-y*.023));
-  for(let i=0;i<4;i++){
-   avBeam(b,'avSteel',P(i,-5),P(i,47),.232);
-   for(let j=0;j<9;j++){
-    const adj=i^[1,2,2,1][i];
-    avBeam(b,'avSilver',P(i,j*5),P(adj,j*5+5),.093);
-    avBeam(b,'avSteel',P(i,j*5),P(adj,j*5),.097)
-   }
-  }
-  o.box('avInk',0,44,0,10.48,5.69,.7);
-  o.face('avFlood',-5.12,5.12,44.09,49.51,.369,1,1,1.25);
-  o.face('avFlood',-5.12,5.12,44.09,49.51,-.369,1,1,.82);
-  for(let i=-4.77;i<5;i+=1.67)o.box('avSteel',i,43.75,-.597,.18,6.16,.31)
- }
- for(let i=0;i<61;i++){
-  const a=i*2.4,offset=sin(i*6.1)*12+133;
-  const [x,,z]=at(cos(a)*offset,0,sin(a)*(offset+16));
-  if(z>57||x>-1038&&z> -69||x< -1253)continue;
-  cityTree(b,x,z,12.7+4.5*sin(i*4),i,lite)
- }
- const training=mountFrame(-994,12,.31,-2.8);
- turf(b,training,lite,true);
- const base=avenuePart(b,-994,12,.31,-2.8-vakeY(-994,12));
- base.box('concrete',0,-12,0,72.41,11.66,109.5);
- base.box('avGreen',0,-.35,0,72.36,.31,109.4);
- base.box('avStone',42,-9,0,10,14,84);
- base.box('avGlass1',42,5,0,10,3.8,84);
- base.box('avCream',42,8.8,0,11,.61,86);
- if(!lite)for(let i=-40;i<=40;i+=3)base.box('avCream',36.91,.1,i,.26,8.94,.32);
- for(let s of [-1,1]){
-  for(let j=0;j<12;j++){
-   const A=(i,y)=>point(training,36*s,y,-54+i*9);
-   b.quad('avFence',A(j,0),A(j+1,0),A(j+1,4),A(j,4),0,0,3,1);
-   avBeam(b,'avPine',A(j,0),A(j,4.28),.064)
-  }
- }
-}
 // White pylons, flagpoles, bank of turnstiles and the entrance square.
 function stadiumGates(b,lite){
  const o=avenuePart(b,-1085.6,138.6,-.123),{box,at}=o;
- avenueIsland(b,-1227,-1050,x=>55+.12*(x+1140),x=>142.1+.126*(x+1140),'avPavement',false);
+ avenueIsland(b,-1121,-1051,x=>111+.126*(x+1095),x=>142.1+.126*(x+1140),'avPavement',false);
  for(let i=0;i<5;i++){
   const u=-17+i*8.5,h=13.55;
   box('avStone',u,-.85,0,1.66,2.44,1.7);
@@ -302,40 +180,16 @@ function stadiumGates(b,lite){
   const arc=(j,s)=>plaque.at(cos(j*TAU/18)*1.29,2.63+sin(j*TAU/18)*1.24,cos(j*TAU/18)*s*.8);
   for(let s of [-1,1])avBeam(b,'avSteel',arc(i,s),arc(i+1,s),.167)
  }
- for(let x=-1221;x<=-1128;x+=4.6){
-  const z=134+(x+1128)*.127,P=(a,y)=>[a,vakeY(a,z+(a-x)*.127)+y,z+(a-x)*.127];
-  b.quad('avFence',P(x,0),P(x+4.6,0),P(x+4.6,2.24),P(x,2.24),0,0,2,1);
-  avBeam(b,'avPine',P(x,-.5),P(x,2.41),.081);
-  if(x< -1161&&floor(x)%3===0)cityTree(b,x,124+(x+1128)*.127,12,abs(floor(x)),lite)
- }
- // The approach passes between raised, tree-lined planters.
- for(const [x,z,len] of [[-1189,111,58],[-1143,120,27],[-1090,96,45],[-1073,116,25],[-1128,105,21]]){
+ // Beds with trees and benches flank the lane that climbs from the gate to
+ // the ring road, as mapped.
+ for(const [x,z] of [[-1132,126],[-1144,124],[-1156,122],[-1168,120],[-1181,119],[-1194,118],[-1207,118],[-1138,131],[-1151,130],[-1164,128],[-1177,127],[-1190,125],[-1106,104],[-1093,107],[-1080,111],[-1068,115],[-1057,120],[-1100,98],[-1086,102]])
+  if(laneAt(x,z)>1.4)cityTree(b,x,z,9+abs(floor(x))%4,abs(floor(x+z)),lite);
+ for(const [x,z] of [[-1113,117.5],[-1085,121],[-1071,123]]){
   const f=avenuePart(b,x,z,-.123);
-  f.box('avStone',0,-1.19,0,len,1.78,4.3);f.box('avGreen',0,.6,0,len-.62,.2,3.66);
-  for(let a=-len*.44;a<len*.46;a+=9.2){
-   const P=f.at(a,.9,0);
-   cityTree(b,P[0],P[2],9.5+.93*cos(a),floor(abs(x+a)),lite)
-  }
+  f.box('wood',0,.52,0,2.5,.1,.5);f.box('wood',0,.8,-.28,2.5,.36,.08);
+  for(const t of [-1,1])f.box('avInk',t,.02,0,.095,.52,.5)
  }
- // The square widens into a fan of stone paving with the club colours.
- const centre=avenuePart(b,-1137,86,-.12);
- const Q=(t,r,h)=>{const [X,,Z]=centre.at(cos(t)*r,0,sin(t)*r);return [X,vakeY(X,Z)+h,Z]};
- for(let i=0;i<40;i++){
-  let a=i*TAU/40,f=(i+1)*TAU/40;
-  for(const [lo,hi,m,k] of [[0,9.7,'avStone',.87],[9.7,11.3,'avRed',.78],[11.3,16,'avPavement',.79],[16,17.1,'avStone',.68]]){
-   b.quad(m,Q(a,lo,.256),Q(a,hi,.256),Q(f,hi,.256),Q(f,lo,.256),0,0,2,3,k)
-  }
- }
- for(let i=0;i<17;i++){
-  const x=-1215+i*4.1,z=71+(x+1215)*.18;
-  if(i%2)cityTree(b,x,z,10+i%4,i,lite);
-  else{
-   const f=avenuePart(b,x,z,-.18);
-   f.box('wood',0,.62,0,2.65,.191,.63);f.box('wood',0,.85,-.35,2.63,.42,.14);
-   for(let t of [-1,1])f.box('avInk',t,.09,0,.095,.55,.57)
-  }
- }
- for(let k=0;k<(lite?6:23);k++)avenuePassenger(b,-1151+sin(k*2.9)*19+2.46*k,94+k%8*3.64,PI*(k%7)/4,(k+1)%6,false,lite);
+ for(let k=0;k<(lite?6:23);k++)avenuePassenger(b,-1116+(k*17.3)%50,118+(k*7.1)%16,PI*(k%7)/4,(k+1)%6,false,lite);
  for(let k=0;k<7;k++)avenuePassenger(b,-1107+k*5.23,142.03+k*.65,PI*.79+k*.46,k%6,false,lite)
 }
 
@@ -661,7 +515,7 @@ function streetFront(b,streets,x,z,X,Z,w,h,winding,lite){
   const [x,,z]=P(u,0,-1.07);if(!clear(x,z))return
  }
  // Unidentified street frontages have only an entrance, with no business assigned.
- if(!lite){
+ if(!lite&&!edgeHasShop(x,z,X,Z)){
   box('avStone',0,-.43,-.15,2.94,3.77,.29);
   face('avGlass2',-1.27,1.27,-.37,3,-.33,.19,.4);
   box('avInk',0,3.35,-.59,3.31,.23,1.36);
