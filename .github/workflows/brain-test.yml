@@ -7,14 +7,16 @@ permissions: { contents: read }
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: |
-          pip install -q litert-lm-api || pip install -q litert-lm
-          pip list 2>/dev/null | grep -i litert; free -g | head -2; nproc
-          curl -sL -o g.litertlm https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm; ls -l g.litertlm
-          curl -sL -o pic.jpg https://raw.githubusercontent.com/pytorch/hub/master/images/dog.jpg
-          python tests/brain.py
+          pip install -q litert-lm-api transformers sentencepiece ctranslate2 huggingface_hub
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          curl -sL -o e2.litertlm https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm
+          curl -sL -o e4.litertlm https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm; ls -l *.litertlm
+          curl -s "https://huggingface.co/api/models?search=opus-mt&filter=ka&limit=30" | python3 -c "import sys,json;print([m['id'] for m in json.load(sys.stdin)])"
+          curl -s "https://huggingface.co/api/models?search=nllb-200-distilled-600M&limit=60" | python3 -c "import sys,json;print([m['id'] for m in json.load(sys.stdin) if 'onnx' in m['id'].lower() or 'Xenova' in m['id']])"
+          python tests/brain.py 2>/dev/null

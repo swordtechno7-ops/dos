@@ -1,25 +1,24 @@
-import time,litert_lm
-print([x for x in dir(litert_lm) if x[0]!='_'])
-SYS={'ka':"""შენ ხარ ჯიქო, ქართველი ხმოვანი ასისტენტი ტელეფონში. ლაპარაკობ მხოლოდ ქართულად, თბილად, მოკლედ და ცოტა ხუმრობით, როგორც მეგობარი. მიმართავ „შენ“-ობით.
-წესები: პასუხი ერთი-სამი მოკლე წინადადებაა. არ გამოიყენო სიები, ემოჯი ან ლათინური ასოები. თუ რამე არ იცი, თქვი, რომ არ იცი. თუ შეტყობინება გაუგებარია, თქვი „ვერ გავიგე, გაიმეორე“.
-მომხმარებლის სახელია გიორგი. მის შესახებ იცი: უყვარს მაინკრაფტი.""",
-'en':"""You are ჯიქო (Jiko), a Georgian voice assistant on a phone. Always answer in natural spoken Georgian (ქართული), warm, brief, a little teasing, like a friend, addressing the user as შენ.
-Rules: one to three short sentences. No lists, no emoji, no Latin letters. If you do not know something, say so. If the message makes no sense, say „ვერ გავიგე, გაიმეორე“.
-The user's name is გიორგი. You know: he loves Minecraft."""}
-Q=['გამარჯობა, როგორ ხარ?','რა მქვია მე?','რატომ არის ცა ლურჯი?','მომიყევი ხუმრობა','რა მიყვარს მე?','ბლარგ ფუმ ტაკა','რამდენია თორმეტი გამრავლებული რვაზე?',
-'ტექსტი: შოთა რუსთაველი — XII საუკუნის ქართველი პოეტი, „ვეფხისტყაოსნის“ ავტორი. მსახურობდა თამარ მეფის კარზე მეჭურჭლეთუხუცესად.\nამ ტექსტის მიხედვით მიპასუხე: ვინ იყო შოთა რუსთაველი?']
-be=getattr(litert_lm,'Backend')
-cpu=be.CPU() if callable(getattr(be,'CPU',None)) else be.CPU
-eng=litert_lm.Engine('g.litertlm',backend=cpu,vision_backend=cpu)
-def txt(r):
-    try:return ''.join(c.get('text','') for c in r['content'])
-    except Exception:return str(r)
-with eng as e:
-    for k,s in SYS.items():
-        print('=====',k)
+import time,os,litert_lm as L
+KA="""შენ ხარ ჯიქო, ქართველი ხმოვანი ასისტენტი. უპასუხე მხოლოდ გამართული ქართულით, მოკლედ: ერთი ან ორი მარტივი წინადადება. თუ რამე არ იცი, თქვი, რომ არ იცი. მომხმარებელს ჰქვია გიორგი და უყვარს მაინკრაფტი."""
+EN="""You are Jiko, a warm, slightly teasing voice assistant. Answer in English in one or two short, simple, complete sentences that are easy to translate. No idioms, lists or emoji. If you do not know, say so. If the message makes no sense, reply exactly: I did not understand that. Please repeat it. The user's name is Giorgi and he loves Minecraft."""
+Q=['გამარჯობა, როგორ ხარ?','რა მქვია მე?','რატომ არის ცა ლურჯი?','მომიყევი ხუმრობა','ბლარგ ფუმ ტაკა','რამდენია თორმეტი გამრავლებული რვაზე?','როგორ მოვხარშო კვერცხი?','რა ვაჩუქო დედას დაბადების დღეზე?','რა არის დინოზავრი?','მოწყენილი ვარ, რა გავაკეთო?']
+from transformers import AutoTokenizer,AutoModelForSeq2SeqLM
+def mt(name):
+    m=AutoModelForSeq2SeqLM.from_pretrained(name);tk={s:AutoTokenizer.from_pretrained(name,src_lang=s) for s in('eng_Latn','kat_Geor')}
+    def f(x,s,d,b=3):
+        i=tk[s](x,return_tensors='pt');o=m.generate(**i,forced_bos_token_id=tk[s].convert_tokens_to_ids(d),num_beams=b,max_new_tokens=160,no_repeat_ngram_size=4);return tk[s].batch_decode(o,skip_special_tokens=True)[0]
+    return f
+n6=mt('facebook/nllb-200-distilled-600M')
+txt=lambda r:''.join(c.get('text','') for c in r['content']).replace('\n',' / ')
+def ask(e,s,q):
+    with e.create_conversation(messages=[{'role':'system','content':[{'type':'text','text':s}]}],sampler_config=L.SamplerConfig(top_k=20,top_p=.9,temperature=.4)) as c:return txt(c.send_message(q))
+import re
+for f in('e2.litertlm','e4.litertlm'):
+    if os.path.getsize(f)<1e9: print('missing',f);continue
+    print('=====',f,flush=True)
+    with L.Engine(f,backend=L.Backend.CPU()) as e:
         for q in Q:
-            t=time.time()
-            with e.create_conversation(messages=[{'role':'system','content':[{'type':'text','text':s}]}]) as c: r=c.send_message(q)
-            print('Q',q[:60].replace('\n',' '),'\nA',txt(r).replace('\n',' / '),round(time.time()-t,1),'s',flush=True)
-    with e.create_conversation(messages=[{'role':'system','content':[{'type':'text','text':SYS['ka']}]}]) as c:
-        t=time.time();r=c.send_message({'role':'user','content':[{'type':'image','path':'pic.jpg'},{'type':'text','text':'რას ხედავ?'}]});print('IMG',txt(r),round(time.time()-t,1))
+            t=time.time();a=ask(e,KA,q);t1=time.time();b=ask(e,EN,q);t2=time.time()
+            eq=n6(q,'kat_Geor','eng_Latn');b2=ask(e,EN,eq);t3=time.time()
+            tr=lambda x:' '.join(n6(p,'eng_Latn','kat_Geor') for p in re.split(r'(?<=[.!?])\s+',x) if p)
+            print('Q  ',q,'| MT:',eq,'\n KA direct :',a,round(t1-t,1),'\n EN from ka:',b,round(t2-t1,1),'\n   -> ka   :',tr(b),'\n EN from MT:',b2,'\n   -> ka   :',tr(b2),flush=True)
