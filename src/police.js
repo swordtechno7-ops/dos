@@ -283,7 +283,7 @@ function policeStage(stage,r){
   const p=r.you.ground;
   g.position.set(h.x,h.y,-h.z);g.rotation.set(.08,-atan2(p.x-h.x,p.z-h.z),0,'YXZ');rotor.rotation.y=t*31;
   lamp.forEach((m,i)=>m.visible=flash(i)>0);
-  spot.position.copy(g.position);spot.target.position.set(p.x,p.y,-p.z);spot.intensity=(40+240*night)*h.on;
+  spot.position.copy(g.position);spot.target.position.set(p.x,p.y,-p.z);spot.intensity=(40+120*night)*h.on;
   beam.position.copy(g.position);beam.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),spot.target.position.clone().sub(g.position).normalize());beam.material.opacity=(.02+.11*night)*h.on
  }
 }

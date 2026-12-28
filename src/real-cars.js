@@ -108,6 +108,8 @@ function realShell(style,detail){
   // Every panel faces away from the middle of the car.
   const mx=(v[a]+v[b]+v[c])/3,my=(v[a+1]+v[b+1]+v[c+1])/3-.62,mz=(v[a+2]+v[b+2]+v[c+2])/3;
   if(nx*mx+ny*my*1.400+nz*(mz-clamp(mz,z0+.7,z1-.7))<0){nx=-nx;ny=-ny;nz=-nz}
+  // Mirrored along z on the way to the renderer, so front faces run clockwise here.
+  else{const k=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=k}
   for(const k of [a,b,c]){N[k/11*3]+=nx;N[k/11*3+1]+=ny;N[k/11*3+2]+=nz}
  }
  for(const list of seams.values())if(list.length>1){
