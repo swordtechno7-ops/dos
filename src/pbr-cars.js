@@ -9,7 +9,7 @@ function machineGeometry(style,detail,shell){
   const j=ids[i]*11,mode=v[j+10],corner=(v[j+2]>2?2:0)+(v[j]>0?1:0);
   const unit=mode?1+corner*2+(mode===2?1:0):0;
   const mat=map[v[j+9]]??0;
-  const m=style>=10?([1,2,5,6,10].includes(mat)||detail===1&&(mat===3||mat>=13)?mat:0):detail===2&&!([1,2,5,6].includes(mat))?0:mat;
+  const m=style>=10&&detail>0?([1,2,5,6,10].includes(mat)||detail===1&&(mat===3||mat>=13)?mat:0):detail===2&&!([1,2,5,6].includes(mat))?0:mat;
   const key=unit*20+m;
   if(!parts.has(key))parts.set(key,{m,unit,verts:[],norm:[],colors:[],uv:[],idx:[],seen:new Map()});
   const part=parts.get(key);
@@ -129,10 +129,19 @@ class GrandTourer{
   stage.scene.add(this.frame);
  }
  setModel(style,color,detail,driver){
-  if(this.color!==color||this.civil!==(style>=10)){
-   this.civil=style>=10;this.finish[1].color.set(this.civil?civilPaint[color]:finishes[color][1]);this.color=color;
+  if(this.color!==color||this.civil!==(style>=10)||this.style!==style){
+   const was=this.civil;this.style=style;this.patrol=style===18||style===19;
+   this.civil=style>=10;this.finish[1].color.set(this.patrol?'#f2f4f6':this.civil&&!this.hero?civilPaint[color]:finishes[color][1]);this.color=color;
+   for(let i=0;i<2;i++)this.finish[13+i].emissive.setHex(this.patrol?[0xff0d0d,0x1746ff][i]:0xff6900);
+   if(this.hero){
+    const [paint,glass]=[this.finish[1],this.finish[2]];
+    this.stock??=[paint,glass].map(m=>({color:m.color.clone(),metalness:m.metalness,roughness:m.roughness,clearcoat:m.clearcoat,opacity:m.opacity,envMapIntensity:m.envMapIntensity}));
+    if(!this.civil&&was){const [a,b]=this.stock,keep=paint.color.clone();Object.assign(paint,{metalness:a.metalness,roughness:a.roughness});glass.color.copy(b.color);glass.roughness=b.roughness;glass.opacity=b.opacity;glass.envMapIntensity=b.envMapIntensity;paint.color.copy(keep)}
+    if(this.civil)glass.opacity=.93;
+    paint.roughness=color===8?.72:this.civil?.29:this.stock[0].roughness;paint.clearcoat=color===8?.05:1
+   }
    if(this.civil){
-    this.finish[1].metalness=.385;this.finish[1].roughness=.29;this.finish[1].clearcoat=.87;
+    this.finish[1].metalness=.385;if(!this.hero){this.finish[1].roughness=.29;this.finish[1].clearcoat=.87}
     this.finish[1].clearcoatRoughness=.118;
     this.finish[2].color.set(0x95acc3);this.finish[2].roughness=.152;this.finish[2].envMapIntensity=.61;
     this.finish[6].emissiveIntensity=1.53
@@ -161,6 +170,13 @@ class GrandTourer{
    mesh.castShadow=detail!==2;mesh.receiveShadow=detail!==2;
    this.units[unit].add(mesh)
   }
+  if(this.patrol&&detail<2){
+   const {ka,en,plane}=policeDecals(this.stage),W=style===19?.995:.952,y=style===19?.8:.7;
+   for(const s of [-1,1]){
+    const m=new THREE.Mesh(plane,ka);m.scale.set(1.5,.28,1);m.rotation.y=s*PI/2;m.position.set(s*(W+.016),y-.345,CG-2.45);this.body.add(m)
+   }
+   const h=new THREE.Mesh(plane,en);h.scale.set(1.2,.225,1);h.rotation.set(-PI/2+.06,0,PI);h.position.set(0,(style===19?1.075:.955)-.345+.012,CG-3.98);h.rotation.set(-PI/2,0,0);this.body.add(h)
+  }
  }
  update(c,display=false){
   const T=THREE,V=T.Vector3;
@@ -181,7 +197,7 @@ class GrandTourer{
    const ground=c.ground?(p.city?vakeY:valleyY)(p.x+w.x*right.x+w.z*forward.x,p.z-w.x*right.z-w.z*forward.z):q.y+q.bank*lane;
    const height=display?0:clamp(ground-(origin[1]-.004+w.x*right.y+w.z*forward.y),-.038,.038);
    heave+=height;
-   hub.turn.position.set(w.x,RADIUS+height,-w.z);
+   hub.turn.position.set(w.x*(this.style===17?.845:this.style===16?.955:1),RADIUS+height,-w.z);
    if(hub.patch){
     hub.patch.position.set(w.x,.027+height,-w.z);
     hub.patch.rotation.set(-PI*.5,-w.steer,0,'YXZ')
@@ -191,14 +207,17 @@ class GrandTourer{
   this.body.position.y=.345+c.heave+heave*.25;
   this.body.rotation.set(c.pitch,0,c.roll,'XYZ');
   if(this.hero&&this.key%10===0){
-   this.pilot.pose(c,display,this.key);
+   this.pilot.pose(c,display||this.civil,this.key);
    const mirror=display||!mirrorBox?this.finish[3]:this.finish[15];
    if(this.mirrorPart)this.mirrorPart.material=mirror
   }
   const lights=max(c.brake,c.hand||0);
   this.finish[5].emissiveIntensity=(this.civil?.465:2.05)+5.6*lights;
   this.finish[10].emissiveIntensity=5.2*lights;
-  if(c.traffic)for(let i=0;i<2;i++)this.finish[13+i].emissiveIntensity=c.blink&&(c.signal===i*2-1||c.hazard>0)?11.7:0
+  if(c.police){
+   const t=(performance.now()*.0026+(c.siren||0))%1;
+   for(let i=0;i<2;i++){const q=(t+i*.5)%1;this.finish[13+i].emissiveIntensity=!c.leaving&&(q<.12||q>.2&&q<.32)?26:.4}
+  }else if(c.traffic)for(let i=0;i<2;i++)this.finish[13+i].emissiveIntensity=c.blink&&(c.signal===i*2-1||c.hazard>0)?11.7:0
  }
 }
 

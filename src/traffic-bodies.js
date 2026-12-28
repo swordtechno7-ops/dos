@@ -11,9 +11,14 @@ function buildTrafficBody(kind,lod,G){
   [-.189,4.538,.983,1.747,1.048,.004,.785,2.78,3.746],
   [-.276,4.539,.958,1.528,.954,-.129,.468,2.685,3.68],
   [-.331,4.721,.992,2.24,1.115,-.282,-.086,2.774,3.86],
-  [.049,4.605,.952,1.78,.97,.158,.582,2.906,3.993]
+  [.049,4.605,.952,1.78,.97,.158,.582,2.906,3.993],
+  [-.07,4.41,.873,1.49,.955,.06,1.27,2.42,3.92],   // Prius: tail high, nose and screen in one line
+  [.11,4.255,.81,1.44,.925,.73,1.12,2.53,3.02],    // Lada 2107: three upright boxes
+  [-.17,4.53,.941,1.443,.927,.55,1.446,2.69,3.64], // Patrol saloon
+  [-.189,4.538,.983,1.747,1.048,.004,.785,2.78,3.746] // Patrol 4x4
  ][kind];
- const close=lod<2,van=kind===4,saloon=kind===0,hatch=kind===1,suv=kind===2,tour=kind===3,mpv=kind===5;
+ const base=[0,1,2,3,4,5,1,0,0,2][kind],patrol=kind>7,lada=kind===7;
+ const close=lod<2,van=base===4,saloon=base===0,hatch=base===1,suv=base===2,tour=base===3,mpv=base===5;
  const enamel=[1,1,1,1],rim=[3,.72,.73,.75],rimShade=[3,.31,.31,.34],dark=[0,.034,.043,.057],trim=[4,.085,.094,.107],
   glass=[2,.048,.088,.135],tire=[8,.105,.104,.101],led=[6,.94,.974,1],lamp=[5,.88,.021,.011],
   ruby=[4,.51,.024,.023],plate=[0,.92,.93,.89],blue=[0,.036,.218,.56],orange=[3,.788,.31,.01];
@@ -167,7 +172,7 @@ function buildTrafficBody(kind,lod,G){
    band(lamp,false,s,.842,.964,.583,.677,.045);
    band(indicator,false,s,.816,.969,.742,.879,.053)
   }else{
-   const low=[.641,.535,.663,.58,0,.585][kind],start=[.4,.656,.342,.525,.686,.718][kind];
+   const low=[.641,.535,.663,.58,0,.585][base],start=(lada?.5:[.4,.656,.342,.525,.686,.718][base]);
    const top=u=>.823+.112*u,bottom=u=>low+.055*u;
    band(trim,false,s,start-.02,.99,u=>bottom(u)-.025,u=>top(u)+.023,.017);
    band(ruby,false,s,start,.977,bottom,top,.029);
@@ -194,7 +199,7 @@ function buildTrafficBody(kind,lod,G){
    band(blue,false,s,.245,.276,.332,.494,.064,1);
    // A stamped plate uses narrow raised strokes so it reads at any distance.
    const glyphs=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg','abcefg','adef','defg','cdeg','efg','abcde','adfge','efbcg','abefg'];
-   const tag=[[10,18,1,7,4,11,16],[16,17,2,9,5,10,11],[15,10,6,0,8,17,16],[11,10,3,4,7,18,16],[17,16,8,1,2,18,10],[18,16,5,6,9,11,17]][kind];
+   const tag=[[10,18,1,7,4,11,16],[16,17,2,9,5,10,11],[15,10,6,0,8,17,16],[11,10,3,4,7,18,16],[17,16,8,1,2,18,10],[18,16,5,6,9,11,17]][base];
    const strokes=[[0,4,5,6],[4,5,3,6],[4,5,0,3],[0,4,0,1],[0,1,0,3],[0,1,3,6],[0,5,2.5,3.5]];
    if(s===1)for(let j=0;j<7;j++){
     const dx=(j-3)*.062-.022+(j<2?-.012:j>4?.012:0);
@@ -256,6 +261,25 @@ function buildTrafficBody(kind,lod,G){
    }
    moving(0)
   }
+ }
+ if(patrol){
+  // White and blue livery with a roof light bar. Two lamp units flash in turn.
+  const navy=[4,.016,.07,.3],y0=sill+.3,y1=belt-.17;
+  for(const s of [-1,1]){
+   patch(navy,2,14,(u,v)=>{const z=mix(back+.34,end-.36,v);return body(s,z,max(bottom(z)+.012,mix(y0,y1,u)),.012)});
+   patch([4,.72,.05,.05],1,12,(u,v)=>{const z=mix(back+.34,end-.36,v);return body(s,z,y1+.03+.035*u,.012)})
+  }
+  const z=mix(rearTop,roofFront,.62),top=H+.012;
+  bar(dark,[-.56,top+.03,z],[.56,top+.03,z],.24,.05);
+  for(const s of [-1,1]){
+   bar([s<0?13:14,s<0?.6:.03,.03,s<0?.03:.7],[s*.17,top+.1,z],[s*.6,top+.1,z],.25,.11);
+   bar([s<0?13:14,s<0?.6:.03,.03,s<0?.03:.7],[s*.35,sill+.42,end+.05],[s*.5,sill+.42,end+.05],.05,.05)
+  }
+  bar(led,[-.15,top+.1,z],[.15,top+.1,z],.22,.09)
+ }
+ if(kind===6)bar(dark,[-.7,H-.07,rearTop-.24],[.7,H-.07,rearTop-.24],.16,.03);
+ if(lada)for(const s of [-1,1])for(const [z,o] of [[end,.07],[back,-.07]]){
+  bar(rim,[s*.02,.43,z+o],[s*(W-.05),.43,z+o*.6],.07,.1);bar(dark,[s*.5,.36,z+o*1.2],[s*.56,.5,z+o*1.2],.05,.06)
  }
  strip(dark,[-.754,sill,back+.145],[.754,sill,back+.145],[.754,sill,end-.22],[-.754,sill,end-.22])
 }

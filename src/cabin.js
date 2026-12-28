@@ -181,8 +181,8 @@ function prepareCabin(r){
 }
 function paintCabin(r){
  const g=glance;
- if(g.paint!==settings.paint){
-  g.paint=settings.paint;
+ if(g.paint!==playerPaint()){
+  g.paint=playerPaint();
   paintPaddles($('shiftPaddles'));
   paintDoor($('doorL'),false);paintDoor($('doorR'),true);paintSeat($('passenger'))
  }

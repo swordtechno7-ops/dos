@@ -19,7 +19,7 @@ function measureMirror(){
   };
   const l=wing('wingL'),r=wing('wingR');
   if(l[2]&&r[2])mirrorBox.wings=[l,r];
-  body.style.setProperty('--shell',finishes[settings.paint][1])
+  body.style.setProperty('--shell',finishes[playerPaint()][1])
  }
  if(glassScene)glassScene.last=-2
 }

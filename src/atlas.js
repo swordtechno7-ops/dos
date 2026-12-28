@@ -233,7 +233,7 @@ function drawCityMap(r){
   const d=r.navigation.dest;
   atlasDot(c,u(d.cx),v(d.cz),12,'#ff672a','white',3.5)
  }
- for(const car of r.flow.active)if(!car.parked)atlasDot(c,u(car.ground.x),v(car.ground.z),3.5,'white','#10151e');
+ for(const car of r.flow.active)if(car.police&&!car.leaving)atlasDot(c,u(car.ground.x),v(car.ground.z),7.5,(r.clock*3+car.siren)%1<.5?'#ff3131':'#3b79ff','#fff',2.2);else if(!car.parked)atlasDot(c,u(car.ground.x),v(car.ground.z),3.5,'white','#10151e');
  c.restore();
  atlasDriver(c,w*.5,h*.63,0,1.31);
  const cue=r.navigation?.cue;

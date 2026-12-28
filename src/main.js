@@ -3,9 +3,11 @@
 const $=id=>document.getElementById(id),body=document.body,engine=new DriveAudio();
 const wheelInput=new DriverWheel($('steering'),$('rotor'),$('cabinRotor'),$('rimTravel'));
 const cameras=['Chase','Bumper','Cockpit','Rear quarter'];
-const nextCamera=n=>[2,3,1,0][n]??0;
+const nextCamera=n=>(riding()?[1,3,0,0]:[2,3,1,0])[n]??0;
+const camName=()=>riding()&&settings.cam===1?'Rider':cameras[settings.cam];
 const storeKey='redline.alpine.01';
-let settings={roam:true,city:true,sensitivity:1,stable:true,graphics:0,drift:false,density:1,bestHighway:0,bestPad:0,edition:9,mirror:true,sound:true,auto:false,model:0,paint:0,skill:0,cam:0,times:[0,0],trial:true,trialBest:[0,0],trialSectors:[[],[]],bestDrift:0,pedalVersion:2};
+let settings={roam:true,city:true,sensitivity:1,stable:true,graphics:0,drift:false,density:1,bestHighway:0,bestPad:0,edition:9,mirror:true,sound:true,auto:false,model:0,paint:0,skill:0,cam:0,times:[0,0],trial:true,trialBest:[0,0],trialSectors:[[],[]],bestDrift:0,pedalVersion:2,
+ wallet:0,ride:'g2',owned:[],paints:[],coats:{},seen:[],police:true,daytime:1};
 try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.times){Object.assign(settings,saved);
  if(saved.edition!==9){settings.roam=true;settings.drift=false;settings.edition=9;settings.mirror=true}
  if(saved.pedalVersion!==2)settings.auto=false;settings.pedalVersion=2}}catch(e){}
@@ -40,7 +42,10 @@ function changeDriveMode(){
 }
 function changeMirror(){settings.mirror=!settings.mirror;save();measureMirror();dirty=true}
 function updateSettings(){
- body.dataset.city=String(!!settings.city);
+ if(settings.cam===2&&riding())settings.cam=1;
+ body.dataset.city=String(!!settings.city);body.dataset.scooter=String(!!riding());
+ $('tipKey').innerHTML=riding()?'<kbd>Space</kbd> Wheelie':'<kbd>F</kbd> Drift';
+ $('handLabel').textContent=riding()?'Wheelie':'Handbrake';$('hand').setAttribute('aria-label',riding()?'Wheelie':'Handbrake');
  body.dataset.vista=String(!!race?.vista);
  body.dataset.state=state;body.classList.toggle('touch',mobile);
  body.dataset.camera=cameras[settings.cam];
@@ -48,7 +53,7 @@ function updateSettings(){
   $('mirrorRim').style.removeProperty('--glassOffset');glance.stamp=''
  }
  syncDriveButton();measureMirror();
- $('view').title='Camera · '+cameras[settings.cam];
+ $('view').title='Camera · '+camName();
  $('accelTip').textContent=!settings.roam&&settings.auto?'Full gas':'Gas';
  icon('sound',settings.sound?'audio':'silent',settings.sound?'Mute sound':'Turn on sound');
  const trial=settings.trial,roam=!!settings.roam;
@@ -69,6 +74,7 @@ function updateSettings(){
  $('routeName').disabled=!city;$('routeName').title=city?'Choose a destination':'';
  $('outOf').textContent=trial?' / 4':' / 5';
  for(let id of ['start','raceCar'])$(id).querySelector('strong').textContent=roam?settings.drift?'Start drift':'Drive now':trial?'Start run':'Start race';
+ drawWallet();if(state==='garage')refreshShop();
  let best=(trial?settings.trialBest:settings.times)[settings.skill];$('record').hidden=roam||!best;
  $('bestTime').textContent=fmt(best||0);dirty=true
 }
@@ -150,8 +156,9 @@ function bindControls(){
     if(!e.repeat&&['Escape','KeyI','Enter'].includes(k)){e.preventDefault();leaveInspection()}
     return
    }
+   if(studio.open){if(k==='Escape'&&!e.repeat){e.preventDefault();closeStudio()}return}
    if(!e.repeat&&k==='Escape'){e.preventDefault();home()}
-   else if(k==='Enter'&&!e.repeat&&e.target.tagName!=='BUTTON')start();
+   else if(k==='Enter'&&!e.repeat&&e.target.tagName!=='BUTTON')garageAction();
    return
   }
   if(race?.vista&&state==='drive'&&!panel){
@@ -178,7 +185,9 @@ function bindControls(){
    if(k==='KeyX'){if(settings.cam===0)orbitSnap(0);else resetLook()}else keyboard.add(k);
    return
   }
-  if(k==='KeyF'&&!e.repeat){e.preventDefault();changeDriveMode();return}
+  if(k==='KeyF'&&!e.repeat&&!riding()){e.preventDefault();changeDriveMode();return}
+  if(k==='KeyV'&&!e.repeat&&race?.city){e.preventDefault();toggleDirector();return}
+  if(k==='KeyT'&&!e.repeat&&race?.city){e.preventDefault();cycleTime();return}
   if(k==='KeyM'&&!e.repeat){e.preventDefault();changeMirror();return}
   if(k==='KeyR'&&!e.repeat){e.preventDefault();restartNow();return}
   if(['Space','KeyH','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyS','KeyW'].includes(k)){
@@ -259,13 +268,16 @@ function stadiumCamera(i){
  if(i)$(place===8?['','aerialView','gateView','pitchView'][i]:'backToCar').focus({preventScroll:true});
  else $('backToCar').blur()
 }
+function cycleTime(){
+ settings.daytime=(settings.daytime+1)%3;save();dirty=true;if(race&&!panel)race.message(moods[settings.daytime].name,1.3)
+}
 function vakeDensity(){return settings.quiet?3:settings.density}
 function trafficLevel(){return ['Light','Normal','Busy','No'][settings.city?vakeDensity():settings.density]}
 function cycleTraffic(){
  const level=((settings.city?vakeDensity():settings.density)+1)%(settings.city?4:3);
  if(settings.city)settings.quiet=level===3;
  if(level!==3)settings.density=level;
- if(race?.city){race.flow=new VakeTraffic(race,level);dirty=true}
+ if(race?.city){race.flow=new VakeTraffic(race,level);if(race.police)race.flow.active.push(...race.police.units);dirty=true}
  save();updateSettings()
 }
 function driveScore(r){return floor(r.drift?r.driftScore:r.points+(r.streetScore||0))}
@@ -326,11 +338,12 @@ function donePanel(){
 }
 function backToGame(){
  if(panel==='finish')return home();
+ if(panel==='busted')return;
  if((panel==='settings'||panel==='controls'||panel==='restart')&&race){panel='';pause();return}
  donePanel()
 }
 function home(){
- updateBest();race=null;state='home';donePanel();updateSettings();engine.update(null,false)
+ updateBest();director.on=false;body.classList.remove('cinema');race=null;state='home';donePanel();updateSettings();engine.update(null,false)
 }
 function steeringSetting(){
  action('Steering',()=>{
@@ -345,10 +358,16 @@ function pause(){
  if(race.city)action('Vake map',cityGuide,race.visited.size+' of '+cityLocations.length+' explored');
  else if(race.roam)action('Score',null,driveScore(race).toLocaleString('en-US')+'   /   Best '+(race.drift?settings.bestPad:settings.bestHighway).toLocaleString('en-US'));
  if(race.city)action('Traffic',()=>{cycleTraffic();panel='';pause()},settings.quiet?'Off':trafficLevel());
+ if(race.city&&summit)action('Time of day',()=>{cycleTime();panel='';pause()},moods[settings.daytime].name);
+ if(race.city&&summit)action('Cinema camera',()=>{donePanel();toggleDirector()},director.on?'On':'Off');
+ if(race.city)action('Police chase',()=>{
+  settings.police=!settings.police;save();
+  if(race.police)race.police.clear();race.police=settings.police?new PoliceForce(race):null;panel='';pause()
+ },settings.police?'On':'Off');
  if(race.trial)for(let i=0;i<race.splits.length;i++)action('Sector '+(i+1),null,fmt(race.splits[i]-(race.splits[i-1]||0)));
  if(race.you.damage)action('Inspect damage',inspectDamage);
  action('Rear-view mirror',()=>{changeMirror();panel='';pause()},settings.mirror?'On':'Off');
- action('Camera',()=>{changeCamera();$('options').replaceChildren();panel='';pause()},cameras[settings.cam]);
+ action('Camera',()=>{changeCamera();$('options').replaceChildren();panel='';pause()},camName());
  if(race.roam&&!race.drift)steeringSetting();
  action('Camera motion',()=>{settings.stable=!settings.stable;save();dirty=true;panel='';pause()},settings.stable?'Steady':'Dynamic');
  action('Graphics',()=>{settings.graphics=(settings.graphics+1)%3;save();resize();panel='';pause()},['Auto','High','Performance'][settings.graphics]);
@@ -367,6 +386,12 @@ function controls(){
   action(!settings.roam&&settings.auto?'Full power':'Accelerate',null,'W or ↑');
   action('Switch view',null,'C');action('Pause',null,'P or Esc')
  }
+ if(riding()){
+  action('Wheelie',null,mobile?'Hold Gas, then hold Wheelie':'Hold W, then hold Space');
+  info('Let go of the wheelie before the needle turns red, then tap to keep it in the green. Land it to get paid. Fall off and you lose it.')
+ }
+ if(settings.city)info('Drive around and the police will come after you. More stars pay more coins. Get out of sight to escape. Stop next to a patrol car and you are busted. Spend coins in the garage on everyday cars, scooters and paint.');
+ if(settings.city)action('Cinema camera / time of day',null,mobile?'Pause menu':'V / T');
  action('Look around',null,mobile?'Drag the glass':'Drag or hold Q / E');
  action('Look forward',null,mobile?'Tap the eye':'X or tap the eye');
  action('Inspect damage',null,mobile?'Tap Damage':'I or tap Damage');
@@ -391,10 +416,12 @@ function preferences(){
   settings[key]=key==='cam'?nextCamera(settings.cam):key==='auto'?!settings[key]:1-settings[key];save();updateSettings();preferences()
  }
  action('Difficulty',()=>toggle('skill'),settings.skill?'Pro':'Sport');
+ if(settings.city)action('Time of day',()=>{cycleTime();preferences()},moods[settings.daytime].name);
+ if(settings.city)action('Police chase',()=>{settings.police=!settings.police;save();preferences()},settings.police?'On':'Off');
  if(settings.roam&&!settings.drift)action('Traffic',()=>{cycleTraffic();preferences()},settings.city&&settings.quiet?'Off':trafficLevel());
  if(!settings.roam)action('Auto throttle',()=>toggle('auto'),settings.auto?'On':'Off');
  action('Rear-view mirror',()=>{changeMirror();preferences()},settings.mirror?'On':'Off');
- action('Camera',()=>toggle('cam'),cameras[settings.cam]);
+ action('Camera',()=>toggle('cam'),camName());
  if(settings.roam&&!settings.drift)steeringSetting();
  action('Camera motion',()=>{settings.stable=!settings.stable;save();preferences()},settings.stable?'Steady':'Dynamic');
  action('Graphics',()=>{settings.graphics=(settings.graphics+1)%3;save();resize();preferences()},['Auto','High','Performance'][settings.graphics]);
@@ -496,8 +523,9 @@ function drawCruise(r,input){
  $('drifting').hidden=$('lastSplit').hidden=$('cue').hidden=true;
  $('hand').classList.toggle('pressed',!!input.hand);
  $('keytips').style.opacity=!r.started&&W/H>1.26?'1':'0';
+ $('chaseHud').hidden=!r.city;
  if(r.city){
-  drawCityMap(r);
+  drawPolice(r);drawTrick(r);drawCityMap(r);
   const nearby=p.v>.65?-1:nearbyVenue(p.ground);
   $('stadiumView').hidden=nearby<0;
   if(nearby>=0){
@@ -531,7 +559,7 @@ function draw(t){
   return
  }
  if(settings.cam===2)prepareCabin(race);
- $('damageButton').hidden=!race.you.damage||race.done;
+ $('damageButton').hidden=!race.you.damage||race.done||!!riding();
  if(!renderPhysical(race,settings.cam,t))drawWorld(race,settings.cam,t,back);
  renderHud(hud,race,mobile,settings.cam);
  renderMirror(race,t);
@@ -603,9 +631,10 @@ function onTick(now){
  }
  race.notify.length=0;
  draw(now*.001);dirty=false;
- if(race.done)finish()
+ if(race.done)finish();
+ if(race?.bust)bustedPanel()
 }
-setupInstruments();bindControls();setupGarage();setupCabin();updateSettings();
+setupInstruments();bindControls();setupGarage();setupCabin();setupStudio();updateSettings();
 wheelInput.onDrag=degrees=>{
  if(settings.cam===2&&eye?.inside&&!panel)paintHands(degrees)
 };

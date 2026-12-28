@@ -18,7 +18,7 @@ function vehicle(c,main,hide,r,display=false){
  const rearPt=proj(origin);
  if(!display&&!main&&(rearPt[2]<-4.65||!eye.rear&&!eye.inside&&!eye.orbit&&!c.traffic&&c.s<eye.s-4.4&&abs(c.x-eye.x)<1.85||abs(rearPt[0]-eye.px*rearPt[2])>max(0,rearPt[2])*W*.58+eye.f*6))return;
  const dist=rearPt[2],sun=display?1.06:c.ground?(r.roam?driveLight(r):1.06):shadeAt(c.s+1);
- const style=main?settings.model:c.traffic?10+c.type:garagePicks[c.id][0],color=main?settings.paint:c.traffic?c.paint:garagePicks[c.id][1];
+ const style=main?playerStyle():c.traffic?c.style??10+c.type:garagePicks[c.id][0],color=main?playerPaint():c.traffic?c.paint:garagePicks[c.id][1];
  const lod=c.traffic&&abs(dist)>(eye.rear?32:software?64:94)?3:eye.rear?2:c.traffic?(dist<(software?15:34)?1:2):display||main&&settings.graphics===1?0:software?(main||dist<5?1:2):main||dist<6?0:dist<24?1:2;
  if(display&&!c.damage)rack(c,.378);
  const wheels=c.wheels;

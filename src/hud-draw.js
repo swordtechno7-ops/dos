@@ -152,7 +152,9 @@ function updateInstruments(r,gas,brake){
  change('speed',String(Math.round(p.v*3.6)));change('gear',String(p.gear));
  const rpm=Math.round(p.rpm/10)*10;
  change('rpm',floor(rpm/1000)+','+String(rpm%1000).padStart(3,'0'));
- $('dashboard').classList.toggle('redlining',p.rpm>7650);
+ if(r.scooter)change('rpm',Math.round(r.battery)+'% ');
+ change('rpmUnit',r.scooter?'battery':'RPM');
+ $('dashboard').classList.toggle('redlining',!r.scooter&&p.rpm>7650);
  $('rpmArc').setAttribute('stroke-dashoffset',100*(1-fraction));
  $('rpmNeedle').setAttribute('transform','translate(116 116) rotate('+(-125+250*fraction).toFixed(2)+')');
  $('lineRev').style.transform='scaleX('+fraction+')';

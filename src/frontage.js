@@ -84,21 +84,21 @@ function wallsAt(r,x,z){
 // play no part in the collision and cannot push the driver back to a lane.
 function facadeContact(r,x,z){
  const c=r.you,fx=sin(c.angle),fz=cos(c.angle),edges=wallsAt(r,x,z);
- const r2=.918*.918,sign=r.rev?-1:1;
+ const reach=c.slim?.34:.918,arm=c.slim?.44:1.338,r2=reach*reach,sign=r.rev?-1:1;
  let impact=0,nx=0,nz=0,kind=null;
  for(let pass=0;pass<3;pass++){
   let moved=false;
   for(const w of edges){
    if(x<w.l-2.5||x>w.r+2.5||z<w.b-2.5||z>w.t+2.5)continue;
    for(let k=-1;k<=1;k++){
-    const u=x+k*1.338*fx-w.x,v=z+k*1.338*fz-w.z,t=clamp((u*w.dx+v*w.dz)/w.len);
+    const u=x+k*arm*fx-w.x,v=z+k*arm*fz-w.z,t=clamp((u*w.dx+v*w.dz)/w.len);
     let a=u-w.dx*t,b=v-w.dz*t,d2=a*a+b*b;
     if(d2>=r2)continue;
     const dist=Math.sqrt(d2);
     if(dist<.0001)continue;
     a/=dist;b/=dist;
     if((a*(c.ground.x-x)+b*(c.ground.z-z)+dist)<-.012){a=-a;b=-b}
-    const depth=.919-dist;
+    const depth=reach+.001-dist;
     x+=a*depth;z+=b*depth;moved=true;
     const speed=-sign*(a*sin(c.path)+b*cos(c.path))*c.v;
     if(speed>impact){impact=speed;nx=a;nz=b;kind=w.type}

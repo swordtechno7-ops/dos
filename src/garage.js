@@ -3,14 +3,10 @@
 const showroomPlane={x:0,y:0,z:0,f:0,r:1,a:0,grade:0,bank:0,k:0};
 const showcase={yaw:.79,height:1.48,held:null,turn:0,stop:0,frame:0,dirty:true};
 function refreshGarage(){
- ['model','paint'].forEach((key,i)=>{
-  let root=$(i?'chips':'modelList');
-  Array.from(root.children).forEach((el,j)=>el.setAttribute('aria-pressed',settings[key]===j?'true':'false'))
- });
- $('finishName').textContent=finishes[settings.paint][0];
+ refreshShop();const paint=playerPaint();
  const tints=['none','hue-rotate(-26deg) saturate(1.35)','grayscale(1) brightness(1.77)','hue-rotate(202deg) saturate(1.66)','hue-rotate(36deg) brightness(1.21)','grayscale(.95) brightness(.46)','hue-rotate(244deg)','hue-rotate(145deg)'];
- $('hoodTint').style.filter=tints[settings.paint];
- $('hoodTint').hidden=settings.paint===0;
+ $('hoodTint').style.filter=tints[paint]||'none';
+ $('hoodTint').hidden=paint===0||paint>7;
  showcase.dirty=true;
 }
 // Inspect an exact copy of the current car. The garage camera can orbit it
@@ -44,16 +40,7 @@ function setupGarage(){
  const hood=$('cabBody').firstElementChild.cloneNode();hood.id='hoodTint';$('cabBody').append(hood);
  if(!marque[settings.model])settings.model=0;
  if(!finishes[settings.paint])settings.paint=0;
- for(let i=0;i<marque.length;i++){
-  const b=document.createElement('button');b.textContent=marque[i];
-  b.onclick=()=>{settings.model=i;save();refreshGarage()};$('modelList').append(b)
- }
- for(let i=0;i<finishes.length;i++){
-  const b=document.createElement('button');
-  b.style.setProperty('--paint',finishes[i][1]);b.title=finishes[i][0];
-  b.setAttribute('aria-label',finishes[i][0]);b.onclick=()=>{settings.paint=i;save();refreshGarage()};
-  $('chips').append(b)
- }
+ stockGarage();setupPolice();
  $('garageBtn').onclick=async()=>{
   if(loading)return;
   loading=true;
@@ -61,7 +48,7 @@ function setupGarage(){
   try{
    await resources;
    if(!ready){home();return}
-   state='garage';updateSettings();refreshGarage();resize();view.yaw=.795;view.height=1.48;
+   state='garage';shopPick=null;updateSettings();refreshGarage();resize();view.yaw=.795;view.height=1.48;
    view.turn=0;view.held=null;view.frame=0;view.stop=performance.now()+1200;
    el.focus({preventScroll:true})
   }finally{$('loading').hidden=true;loading=false}
@@ -69,7 +56,7 @@ function setupGarage(){
  $('backHome').onclick=()=>inspecting?leaveInspection():home();
  $('inspectResume').onclick=leaveInspection;
  $('damageButton').onclick=inspectDamage;
- $('raceCar').onclick=start;
+ $('raceCar').onclick=garageAction;
  el.onpointerdown=e=>{
   if(view.held!==null||(e.pointerType==='mouse'&&e.button!==0))return;
   view.held=e.pointerId;view.x=e.clientX;view.y=e.clientY;view.turn=0;view.t=performance.now();
@@ -109,19 +96,21 @@ function drawGarage(now){
  $('orbit').setAttribute('aria-valuenow',Math.round(v.yaw*180/PI));
  const tall=innerWidth<=innerHeight,small=innerHeight<680;
  const a=cos(v.yaw),b=sin(v.yaw),angle=atan2(b,a);
- const d=5.16+1.15*abs(b),y=v.height;
+ const slim=!!riding()&&!inspecting,d=slim?(studio.open?2.15:2.75)+.2*abs(b):5.16+1.15*abs(b),y=slim?v.height*.92+.1:v.height;
  // Fit all four corners in perspective, including the overhanging rear wing.
  let left=0,right=0,near=d;
- for(let x of [-1.03,1.03])for(let z of [-2.39,2.31]){
+ for(let x of slim?[-.36,.36]:[-1.03,1.03])for(let z of slim?[-.7,.7]:[-2.39,2.31]){
   const depth=d+x*b+z*a,screen=(x*a-z*b)/depth;
   left=min(left,screen);right=max(right,screen);near=min(near,depth)
  }
- const f=min(W*(tall?1.12:.994),W*(tall?.928:.87)/(right-left),H*(small?1.277:1.465),H*(small?.318:.327)/((y-.09)/near-(y-.676)/d));
+ let f=min(W*(tall?1.12:.994),W*(tall?.928:.87)/(right-left),H*(small?1.277:1.465),H*(small?.318:.327)/((y-.09)/near-(y-.676)/d));
  let middle=H*(tall?(small?.359:.397):small?.425:.45);
- if(inspecting)middle=H*(tall?.459:.48);
+ if(studio.open)middle=H*(tall?.075:.47);
+ else if(inspecting)middle=H*(tall?.459:.48);
  else if(tall)middle=min(middle,($('modelList').getBoundingClientRect().top-32)*ratio-.21*f);
+ if(studio.open)f*=tall?.5:1.45;
  eye={a,b,angle,velocity:0,heading:0,f,pitch:0,lean:0,position:[-b*d,y,2.27-a*d],
-  px:W/2-(left+right)*f*.5,mid:middle-f*((y-.676)/d),s:0,x:0,arm:0};
+  px:(studio.open&&!tall?W*.76:W/2)-(left+right)*f*.5,mid:middle-f*((y-.676)/d),s:0,x:0,arm:0};
  hud.clearRect(0,0,W,H);
  const parked=carState(4,0,0);
  if(inspecting){

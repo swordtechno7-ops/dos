@@ -188,7 +188,7 @@ class VakeTraffic{
  refresh(r,first=false){
   if(this.density===3)return;
   const p=r.you.ground,range=v=>hypot(v.ground.x-p.x,v.ground.z-p.z);
-  this.active=this.active.filter(v=>!v.parked&&range(v)<289);
+  this.active=this.active.filter(v=>!v.parked&&(v.police||range(v)<289));
   const targets=[];
   for(let e of this.roads.edges){
    if(e.u.radius||e.v.radius||e.length<(first&&e.avenue===1?7:12)||hypot(e.x-p.x,e.z-p.z)>e.length+227)continue;
@@ -208,7 +208,7 @@ class VakeTraffic{
   }
   targets.sort((a,b)=>a.k-b.k);
   for(const {e,s,x,z} of targets){
-   if(this.active.length>=[8,15,24][this.density])break;
+   if(this.active.reduce((n,v)=>n+(v.police?0:1),0)>=[8,15,24][this.density])break;
    if(this.active.some(v=>hypot(x-v.ground.x,z-v.ground.z)<(e.avenue?13:e.w>5?15:27)))continue;
    const sign=e.one||this.random() <.58?1:-1,body=floor(this.random(0,6));
    const type=first&&e.avenue===1&&body===4?2:body;
@@ -294,6 +294,7 @@ class VakeTraffic{
   if(this.time>this.next){this.next=this.time+.64;this.refresh(r)}
   for(const v of this.active){
    v.hazard=max(0,v.hazard-dt);v.contact=max(0,v.contact-dt);
+   if(v.police)continue;
    if(v.parked){v.blink=v.hazard>0&&this.time%.72>.36;continue}
    const ahead=this.choose(v),remaining=v.sign>0?v.e.length-v.sRoad:v.sRoad;
    let target=v.pace*(v.e.avenue||v.e.w>5?13.65:v.e.w>4.6?10.36:7.62);
@@ -373,9 +374,18 @@ class VakeDrive extends HighwayDrive{
   this.street=cityMatch(this.streets,p,p.angle).arc.e;
   this.flow=new VakeTraffic(this,density);
   this.daylight=this.streets.sunlight(p.x,p.z);
+  const mine=ride();
+  if(mine&&!mine.scooter){this.pull=mine.a;this.gears=speedSteps.map(k=>k*mine.gears)}
+  this.topSpeed=mine?.top||1e3;
+  if(mine?.scooter)setupScooter(this,mine.scooter);
+  this.police=settings.police===false?null:new PoliceForce(this);
   this.visited=new Set(index===driveAvenue?[1]:Array.isArray(index)?[]:[index]);this.message(p.name+'   ·   Tbilisi',2.6)
  }
+ update(dt,input){if(this.scooter)rideScooter(this,dt,input);else super.update(dt,input);this.after(dt)}
+ after(dt){this.police?.update(dt);economyTick(this,dt)}
  strike(dx,dz,power,other){
+  if(other&&this.impactCool<=0)this.police?.crime(other.police?.12:.22);
+  if(this.scooter)return scooterHit(this,dx,dz,power,other);
   if(this.impactCool>0)return;
   const c=this.you;
   const ax=dx*cos(c.angle)-dz*sin(c.angle),az=dx*sin(c.angle)+dz*cos(c.angle);

@@ -376,7 +376,8 @@ function avLight(b,x,z,a,signal,lite){
   const arm=t=>at(-2.76*t*t,5.86+5.81*t,0);
   for(let j=0;j<5;j++)avBeam(b,'avInk',arm(j/5),arm((j+1)/5),.122-.009*j);
   box('avInk',-3.22,11.56,0,1.17,.144,.49);
-  box('avGlow',-3.29,11.51,0,.9,.053,.41)
+  box('avGlow',-3.29,11.51,0,.9,.053,.41);
+  const q=at(-3.29,0,0);lampPool(b,q[0],q[2],11.4,lite,11.5)
  }
 }
 function avShelter(b,x,z,a,n,park,lite){

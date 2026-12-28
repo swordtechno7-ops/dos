@@ -240,7 +240,7 @@ function cityRoad(b,e,index,streets,lite){
    b.quad('citySignal',pt(-.18,3.59,-.13),pt(.18,3.59,-.13),pt(.18,4.67,-.13),pt(-.18,4.67,-.13));
   }else if(!lite||artery){
    b.post('metal',p,-.944,.097,2.02,8.04,.11,.7);
-   b.post('lamp',p,-1.87,.113,.877,7.966,.27)
+   b.post('lamp',p,-1.87,.113,.877,7.966,.27);{const q=pt(-1.87,0);lampPool(b,q[0],q[2],7.9,lite)}
   }
   if(sign!==null){
    const i=sign,u=.5*(i%2),v=.75-.25*floor(i/2);

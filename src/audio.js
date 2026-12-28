@@ -95,7 +95,24 @@ class DriveAudio{
    const thud=this.crash.gain;thud.cancelScheduledValues(t);
    thud.setValueAtTime(.12+.54*force,t);thud.setTargetAtTime(0,t,.048+.081*force)
   }
+  if(name==='star'){this.tone(520,900,.12,.14);this.tone(780,1320,.3,.1)}
+  if(name==='coin')this.tone(1180,1760,.16,.1);
   if(name==='shift'){this.tone(105,45,.154,.18);this.vent(this.boost*.78)}
+ }
+ // Electric hub motor for scooters, and the siren of the nearest patrol car.
+ chase(r,voice,t){
+  if(!this.hub){
+   const c=this.c,node=(type,hz)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=hz;g.gain.value=0;o.connect(g);g.connect(this.main);o.start();return {o,g}};
+   this.hub=node('sawtooth',90);this.hub2=node('sine',400);this.siren=node('triangle',700);this.blades=node('sawtooth',19)
+  }
+  const v=r.you.v,e=voice.electric;
+  this.hub.o.frequency.setTargetAtTime(60+v*21,t,.05);this.hub2.o.frequency.setTargetAtTime(320+v*74,t,.05);
+  this.hub.g.gain.setTargetAtTime(e?(.012+.03*r.throttle)*smooth(.2,3,v):0,t,.06);this.hub2.g.gain.setTargetAtTime(e?(.014+.034*r.throttle)*smooth(.2,4,v):0,t,.06);
+  const f=r.police,d=f&&f.stars?f.near:999,phase=r.clock%(f?.stars>3?.72:1.5);
+  const hz=f?.stars>3?(phase<.36?880:1230):660+560*(.5-.5*cos(phase/1.5*TAU));
+  this.siren.o.frequency.setTargetAtTime(hz,t,.03);
+  this.siren.g.gain.setTargetAtTime(.15*smooth(130,8,d)**2+(f?.stars?.012:0),t,.12);
+  this.blades.g.gain.setTargetAtTime(f?.chopper.on>.1?.1*f.chopper.on:0,t,.2)
  }
  update(r,on){
   if(!this.ready)return;
@@ -103,21 +120,21 @@ class DriveAudio{
   this.main.gain.setTargetAtTime(on?.51:0,t,.052);
   if(!r||!on){this.boost=0;this.lastGas=0;return}
   const dt=clamp(t-this.lastTick,.001,.14);this.lastTick=t;
-  const gas=r.throttle,rpm=r.you.rpm;
+  const gas=r.throttle,rpm=r.you.rpm,voice=playerVoice(),motor=voice.level;
   this.boost=approach(this.boost,gas*smooth(2440,6820,rpm),gas>.6?4.7:8,dt);
   this.whine.frequency.setTargetAtTime(540+1970*this.boost+.047*rpm,t,.069);
-  this.turbo.gain.setTargetAtTime(.018*this.boost**1.62,t,.07);
-  this.intake.gain.setTargetAtTime(gas*.125*smooth(1780,6230,rpm),t,.059);
+  this.turbo.gain.setTargetAtTime(.018*motor*this.boost**1.62,t,.07);
+  this.intake.gain.setTargetAtTime(motor*gas*.125*smooth(1780,6230,rpm),t,.059);
   this.intake.filterNode.frequency.setTargetAtTime(273+rpm*.133,t,.081);
-  this.fire.frequency.setTargetAtTime(rpm*[5,4,3][settings.model]/60,t,.025);
-  this.exhaust.gain.setTargetAtTime((.137+.218*gas)*(.24+.76*smooth(1000,3700,rpm)),t,.053);
+  this.fire.frequency.setTargetAtTime(rpm*voice.fire/60,t,.025);
+  this.exhaust.gain.setTargetAtTime(motor*(.137+.218*gas)*(.24+.76*smooth(1000,3700,rpm)),t,.053);
   this.scrape.gain.setTargetAtTime(r.rail?.13*smooth(6,36,r.you.v):0,t,.033);
-  const rev=r.you.rpm/60*[1,.861,1.12][settings.model];
+  const rev=r.you.rpm/60*voice.rev;
   const cabin=settings.cam===2;
   this.echo.gain.setTargetAtTime(r.city?.033:r.roam?0:.091*shelterAt(r.you.s),t,.089);
   this.voices.forEach((o,i)=>o.frequency.setTargetAtTime(max(17,rev*[1,.497,1.011][i])*(1+.006*sin(t*22+i)),t,.041));
   this.lp.frequency.setTargetAtTime((350+rev*9.2+420*r.throttle)*(cabin?.71:1),t,.09);
-  this.engine.gain.setTargetAtTime((.19+.089*r.throttle+.045*rev/125)*(r.shift>0?.56:1),t,.045);
+  this.engine.gain.setTargetAtTime(motor*(.19+.089*r.throttle+.045*rev/125)*(r.shift>0?.56:1),t,.045);
   this.air.gain.setTargetAtTime((.005+.282*(r.you.v/82)**1.47)*(cabin?.39:1),t,.1);
   this.air.filterNode.frequency.setTargetAtTime(480+13*r.you.v,t,.18);
   this.tarmac.gain.setTargetAtTime((.022+.15*(r.roam?r.off:smooth(3.92,4.32,abs(r.you.x))))*smooth(2,22,r.you.v),t,.07);
@@ -146,7 +163,7 @@ class DriveAudio{
    this.burble.gain.setTargetAtTime(.26,t,.018);
    this.burble.gain.setTargetAtTime(0,t+.073,.092)
   }
-  this.lastGas=r.throttle
+  this.lastGas=r.throttle;this.chase(r,voice,t)
  }
 }
 

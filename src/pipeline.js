@@ -23,6 +23,7 @@ function quad(k,a,b,c,d,x1=0,y1=0,x2=1,y2=1,t1=1,t2=t1,t3=t2,t4=t1){
 }
 function camera(r,view,t){
  normalCamera(r,view,t);
+ if(r.city&&!r.vista){if(director.on)return directorEye(r,t);openingEye(r,view,t)}
  if(r.city&&r.vista&&inParkShot(r))return parkEye(r);
  if(r.city&&r.vista){
   const [angle,d,y,cx,cz,h,lens]=r.landmark!==undefined&&r.landmark!==8?landmarkView(r.landmark):[
@@ -41,7 +42,7 @@ function camera(r,view,t){
  const yaw=atan2(sin(r.orbitYaw||0),cos(r.orbitYaw||0)),lift=r.orbitLift||0;
  const blend=smooth(0,.7,abs(yaw)+abs(lift)*1.25);
  const original=eye.position,range=hypot(original[0]-center[0],original[2]-center[2]);
- const d=mix(range,6.34+max(0,lift)*.38,blend);
+ const d=mix(range,(r.scooter?4.1:6.34)+max(0,lift)*.38,blend);
  const toCar=p.a+c.angle-eye.angle;
  const angle=eye.angle+yaw+blend*atan2(sin(toCar),cos(toCar));
  const a=cos(angle),b=sin(angle),x=center[0]-b*d,z=center[2]-a*d;

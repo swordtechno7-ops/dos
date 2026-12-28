@@ -33,9 +33,9 @@ class SpeedFilm{
   this.up=shader({image:{value:this.low.texture},axis:{value:new T.Vector2()},extract:{value:0}},blur);
   this.final=shader({sceneColor:{value:this.full.texture},bloom:{value:this.light.texture},reflected:{value:this.rear.texture},glassRect:{value:new T.Vector4(0,0,0,0)},
     leftGlass:{value:new T.Vector4()},rightGlass:{value:new T.Vector4()},
-    pitch:{value:new T.Vector2()},strength:{value:0},car:{value:1},stepPx:{value:new T.Vector2()}},`
+    sunSpot:{value:new T.Vector3()},grade:{value:new T.Vector3(1,1,1)},film:{value:new T.Vector3()},pitch:{value:new T.Vector2()},strength:{value:0},car:{value:1},stepPx:{value:new T.Vector2()}},`
    uniform sampler2D sceneColor,bloom,reflected;
-   uniform vec4 glassRect,leftGlass,rightGlass;
+   uniform vec4 glassRect,leftGlass,rightGlass;uniform vec3 sunSpot,grade,film;
    vec3 wingTint(vec3 scene,vec4 rect,vec2 uv,float side){
     vec2 m=(uv-rect.xy)/rect.zw;
     if(any(lessThan(m,vec2(0.)))||any(greaterThan(m,vec2(1.))))return scene;
@@ -85,7 +85,18 @@ class SpeedFilm{
 
     vec3 glow=texture2D(bloom,uv).rgb;
     c+=glow*${hdr?'.225':'.145'};
-    c*=mix(1.01,.88,smoothstep(.29,.72,length(coord-.5)));
+    // Light shafts from the bright sky around the sun.
+    if(sunSpot.z>.01){
+     vec2 ray=(sunSpot.xy-uv)/14.;vec3 shaft=vec3(0.);float w=1.;
+     vec2 q=uv+ray*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
+     for(int i=0;i<13;i++){shaft+=min(texture2D(bloom,q).rgb,vec3(3.))*w;w*=.93;q+=ray;}
+     c+=shaft*.021*sunSpot.z;
+    }
+    // Split tone, contrast and a lens vignette.
+    float l=dot(c,vec3(.2126,.7152,.0722));
+    c=mix(vec3(l),c,1.09-.06*film.z);
+    c*=mix(vec3(.955,1.,1.05),grade,smoothstep(.02,.62,l));
+    c*=mix(1.02,.74,smoothstep(.32,.79,length((coord-.5)*vec2(1.06,1.))));
     // A very slight convexity opens up the corners of the mirror.
     if(glassRect.z>0.){
      vec2 m=(coord-glassRect.xy)/glassRect.zw;
@@ -102,6 +113,7 @@ class SpeedFilm{
     gl_FragColor=vec4(c,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    gl_FragColor.rgb+=(fract(sin(dot(gl_FragCoord.xy+film.x*61.7,vec2(12.9898,78.233)))*43758.5453)-.5)*film.y;
    }`,true);
   this.camera=new T.OrthographicCamera(-1,1,1,-1,0,1);
   this.screen=new T.Mesh(new T.PlaneGeometry(2,2),this.final);this.screen.frustumCulled=false

@@ -139,12 +139,13 @@ function mountainSky(stage){
  pano.wrapS=T.MirroredRepeatWrapping;pano.needsUpdate=true;
  const shade=new T.ShaderMaterial({
   depthWrite:false,side:T.BackSide,fog:false,
-  uniforms:{urbanDay:stage.urbanDay,mountains:{value:pano},sunVec:{value:dir}},
+  uniforms:{...stage.skyMood,urbanDay:stage.urbanDay,mountains:{value:pano},sunVec:{value:dir}},
   vertexShader:`varying vec3 ray;
   void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);gl_Position.z=gl_Position.w;}`,
-  fragmentShader:`uniform sampler2D mountains;uniform float urbanDay;uniform vec3 sunVec;varying vec3 ray;
+  fragmentShader:`uniform sampler2D mountains;uniform float urbanDay;uniform vec3 sunVec;varying vec3 ray;${skyMath}
   void main(){
    vec3 d=normalize(ray);
+   if(urbanDay>.5){gl_FragColor=vec4(citySky(d,sunVec),1.);return;}
    float u=atan(d.x,-d.z)*.31831+.407;
    float v=asin(clamp(d.y,-1.,1.))*1.178+.507;
    float alignment=max(0.,dot(d,sunVec));
@@ -155,12 +156,6 @@ function mountainSky(stage){
    c=mix(c,distant,.13+.075*valley);
    c=mix(c,distant,smoothstep(.844,1.,v));
    c=mix(vec3(.27,.319,.324),c,smoothstep(-.24,.11,v));
-   if(urbanDay>.5){
-    float theta=atan(d.x,d.z)*.159154943;
-    float elevation=asin(clamp(d.y,-1.,1.));
-    vec3 park=textureLod(mountains,vec2(.5-theta,clamp(.50+elevation*.93,.001,.999)),.18).rgb;
-    c=mix(park,vec3(.07,.19,.465),smoothstep(.40,.90,d.y));
-   }
    c+=vec3(1.54,.784,.278)*(pow(alignment,12.)*.271+pow(alignment,166.)*.62+pow(alignment,1240.)*3.31);
    c+=vec3(16.,12.,6.)*smoothstep(.999879,.999959,alignment);
    gl_FragColor=vec4(c,1.);
@@ -204,7 +199,7 @@ class Summit{
   const size=min(gpu.capabilities.maxTextureSize,compact?2048:3072);
   shadow.mapSize.set(size,size);shadow.normalBias=.035;shadow.bias=-.000175;
   Object.assign(shadow.camera,{left:-41,right:41,top:32,bottom:-32,near:.8,far:232});shadow.camera.updateProjectionMatrix();
-  scene.add(this.sun,this.sun.target,new T.HemisphereLight(0xfff6ee,0xb5bed3,1.37));
+  this.dome=new T.HemisphereLight(0xfff6ee,0xb5bed3,1.37);scene.add(this.sun,this.sun.target,this.dome);skyLights(this);
   scene.fog=new T.FogExp2(0xe7cbaa,.00357);
   this.probeTarget=new T.WebGLCubeRenderTarget(compact?128:256,{type:this.float?T.HalfFloatType:T.UnsignedByteType,generateMipmaps:false,minFilter:T.LinearFilter});
   this.probe=new T.CubeCamera(.55,320,this.probeTarget);this.face=-1;this.tick=0;
@@ -226,7 +221,7 @@ class Summit{
   this.effects=new TrailEffects(this);
   const head=this.lamp=new T.SpotLight(0xffefdc,0,54,.47,.73,1.73);
   this.scene.add(head,head.target);
-  this.environment=null;
+  cinemaMaterials(this);this.environment=null;
   this.garage=this.overlook();this.garage.visible=false;this.scene.add(this.garage)
  }
  overlook(){
@@ -299,7 +294,7 @@ class Summit{
    const p=point(road(c.s),c.x,.601,2.43),q=point(road(c.s+22),c.x+.73*c.dx,0);
    this.lamp.position.set(p[0],p[1],-p[2]);this.lamp.target.position.set(q[0],q[1],-q[2])
   }
-  this.gpu.toneMappingExposure=1.055+.41*shade
+  this.gpu.toneMappingExposure=(this.moodKey>=0?moods[this.moodKey].exposure:1.055)+.41*shade
  }
  reflect(c,display){
   const gpu=this.gpu,scene=this.scene,probe=this.probe,car=this.fleet[4];
@@ -346,19 +341,14 @@ class Summit{
   const c=r.you,cam=this.camera,gpu=this.gpu;
   descending=!!r.trial;
   this.tick++;
-  if(this.cityLight!==!!r.city){
-   this.cityLight=!!r.city;this.urbanDay.value=r.city?1:0;
-   const T=THREE;
-   this.sunDir.set(...(r.city?[.52,.96,.49]:[-.511,.268,-.824])).normalize();
-   const right=new T.Vector3().crossVectors(new T.Vector3(0,1,0),this.sunDir).normalize();
-   this.lightPlane=[right,new T.Vector3().crossVectors(this.sunDir,right)];
-   this.sun.color.setHex(r.city?0xfff2df:0xffd4a1);this.sun.intensity=r.city?3.94:5.01
-  }
+  const town=!!r.city||display&&settings.city;
+  this.urbanDay.value=town?1:0;setMood(this,r,display);
   if(!display)camera(r,view,t);
-  this.scene.fog.density=r.vista?.00082:r.city?.00125:r.roam?.00343:.00357;
-  this.scene.fog.color.setHex(r.city?0xa4bed8:0xe7cbaa);
+  const mood=moodOf(r,display);
+  this.scene.fog.density=mood?(r.vista?.00082:mood.mist):r.roam?.00343:.00357;
+  this.scene.fog.color.setHex(mood?mood.fog:0xe7cbaa);
   const horizon=r.city?art.tbilisiSky:art.alps;
-  if(this.pano.image!==horizon){this.pano.image=horizon;this.pano.needsUpdate=true}
+  if(this.pano.image!==horizon){this.pano.dispose();this.pano.image=horizon;this.pano.needsUpdate=true}
   if(r.city)cityStage(this,r);else if(r.roam)drawValleyStage(this,r,t);else this.pass(c.s,display?2:r.trial?1:0);
   this.fit(t,display);
   const [x,y,z]=eye.position;
@@ -369,14 +359,15 @@ class Summit{
   cam.projectionMatrix.elements[8]+=1-2*eye.px/W;
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   glowPoints.length=0;
-  for(const car of this.fleet)car.frame.visible=false;
+  for(const car of this.fleet)car.frame.visible=false;if(this.rig)this.rig.frame.visible=false;
   for(const v of r.cars){
    const hero=v===c,delta=v.s-c.s,car=this.fleet[v.id];
-   if(hero&&(view===1||view===2||inParkShot(r))||delta< (eye.orbit?-230:-134)||delta>352||!hero&&eye.orbit&&blocksOrbit(v))continue;
+   if(hero&&((view===1||view===2)&&!riding()||inParkShot(r))||delta< (eye.orbit?-230:-134)||delta>352||!hero&&eye.orbit&&blocksOrbit(v))continue;
    const behind=!eye.inside&&!eye.orbit&&(delta< -6||!hero&&delta< -4.4&&abs(v.x-c.x)<1.94);
    if(behind&&!mirrorBox)continue;
    car.frame.visible=true;
-   car.setModel(hero?settings.model:garagePicks[v.id][0],hero?settings.paint:garagePicks[v.id][1],hero?0:abs(delta)<19?1:2,v);
+   if(hero&&riding()){this.rig??=new ScooterRig(this);this.rig.show(v,display,view===1&&!display);car.frame.visible=false;continue}
+   car.setModel(hero?playerStyle():garagePicks[v.id][0],hero?playerPaint():garagePicks[v.id][1],hero?0:abs(delta)<19?1:2,v);
    if(!hero){const layer=behind?2:0;if(car.layer!==layer||car.prevKey!==car.key){car.frame.traverse(m=>{if(m.isMesh)m.layers.set(layer)});car.layer=layer;car.prevKey=car.key}}
    car.update(v,display)
   }
@@ -392,20 +383,20 @@ class Summit{
    if((r.city?hypot(x,dz):abs(dz))>(behind?36:this.compact?72:96)){this.packed.add(v);continue}
    const auto=this.publicFleet[active]??=new GrandTourer(this,false);active++;
    auto.frame.visible=true;auto.frame.layers.set(0);
-   auto.setModel(10+v.type,v.paint,abs(dist)<(behind?18:35)?1:2,v);auto.update(v);
+   auto.setModel(v.style??10+v.type,v.paint,abs(dist)<(behind?18:35)?1:2,v);auto.update(v);
    const layer=behind?2:dist<48?0:1;
    if(auto.layer!==layer||auto.prevKey!==auto.key){
     auto.frame.traverse(m=>{if(m.isMesh)m.layers.set(layer)});
     auto.layer=layer;auto.prevKey=auto.key
    }
   }
-  this.packed.finish();
+  this.packed.finish();policeStage(this,r);
   if(this.dents)for(const [model,entry] of this.dents)if(this.tick-entry.tick>3){
    for(const part of entry.parts)part.g.dispose();
    this.dents.delete(model)
   }
   for(let i=active;i<this.publicFleet.length;i++)this.publicFleet[i].frame.visible=false;
-  this.illuminate(c,display);illuminateRoad(this,r,display);
+  this.illuminate(c,display);lightCity(this,r,display);illuminateRoad(this,r,display);
   this.effects.group.visible=!display;
   if(!display)this.effects.update(r);
   this.reflect(c,display);
@@ -417,7 +408,7 @@ class Summit{
    plane.normal.set(eye.b,0,-eye.a);
    plane.constant=-plane.normal.dot(cam.position)-eye.clearNear
   }
-  this.layer.draw(this.scene,cam,display?0:c.v,view);
+  filmLight(this,r,display);this.layer.draw(this.scene,cam,display?0:c.v,view);
   plane.constant=1e5
  }
 }

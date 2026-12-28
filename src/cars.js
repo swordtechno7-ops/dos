@@ -2,7 +2,9 @@
 "use strict";
 // Car coordinates are in metres. +Z is forward, Y is up and the rear axle is at .86 m.
 const marque=['Aquila RS','Veloce GT','Tempesta R'];
-const finishes=[['Arancio','#ff6215'],['Corsa','#ed1c2c'],['Glacier','#e7edf1'],['Riviera','#0675e9'],['Acid','#e6ed33'],['Graphite','#41454c'],['Viola','#8c46e9'],['Laguna','#0ac8b2']];
+// Name, colour, price in Vake (GEL). The track modes offer every finish free.
+const finishes=[['Arancio','#ff6215',0],['Corsa','#ed1c2c',.5],['Glacier','#e7edf1',0],['Riviera','#0675e9',.5],['Acid','#e6ed33',.5],['Graphite','#41454c',0],['Viola','#8c46e9',.6],['Laguna','#0ac8b2',.6],
+ ['Matte black','#121315',.8],['Kakheti red','#6d1024',.6],['Mint','#8fe0bd',.6],['Rose','#f08fb4',.6],['Cream','#efdfc0',.4],['Gold','#c8932a',1.5]];
 const garagePicks=[[1,3],[2,1],[1,2],[0,4]];
 const paintRGB=s=>[1,3,5].map(n=>parseInt(s.slice(n,n+2),16)/255);
 const fleet=new Map();
@@ -72,6 +74,7 @@ function buildCar(style,lod,interior=false){
   patch(col,n,pts.map((_,i)=>i),(u,j)=>pts[j].slice(0,3).map((v,i)=>v+r*(cos(u*TAU)*frames[j][0][i]+sin(u*TAU)*frames[j][1][i])),true)
  }
  const seq=(from,to,n)=>vs(n).map(u=>mix(from,to,u));
+ if(style>=30){buildScooterLite(style,{bar,lathe,oval});return {vertices:new Float32Array(verts),indices:new Uint16Array(ids)}}
  if(style>=10){
   buildTrafficBody(style-10,lod,{patch,strip,bar,lathe,oval,bead,curve,seq,blend,moving:n=>{motion=n}});
   return {vertices:new Float32Array(verts),indices:new Uint16Array(ids)}

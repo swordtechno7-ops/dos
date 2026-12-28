@@ -31,13 +31,14 @@ function chassisContact(player,car,dx,dz){
  if(abs(dx)>5.65||abs(dz)>5.83)return null;
  const a=cos(player.angle),b=sin(player.angle),c=cos(car.angle),s=sin(car.angle);
  const shift=[.022,.248,.016,-.028,.035,.165][car.type];
- dx+=s*shift-b*.11;dz+=c*shift-a*.11;
+ const slim=player.slim,wide=slim?.3:1.011,long=slim?.62:2.31,nose=slim?0:.11;
+ dx+=s*shift-b*nose;dz+=c*shift-a*nose;
  let depth=Infinity,nx=0,nz=0;
  // Each body has 18 cm of chamfer at the four corners.
  function axis(x,z){
   const span=(r,f,width,length)=>abs(r)*width+abs(f)*length-.18*min(abs(r),abs(f));
   const distance=x*dx+z*dz;
-  const d=span(x*a-z*b,x*b+z*a,1.011,2.31)+span(x*c-z*s,x*s+z*c,car.halfWidth,car.halfLength+.025)-abs(distance);
+  const d=span(x*a-z*b,x*b+z*a,wide,long)+span(x*c-z*s,x*s+z*c,car.halfWidth,car.halfLength+.025)-abs(distance);
   if(d<=0)return false;
   if(d<depth){const sign=distance<0?-1:1;depth=d;nx=x*sign;nz=z*sign}
   return true
@@ -346,6 +347,7 @@ class HighwayDrive extends Race{
   super(skill,false,true);this.trial=false;descending=false;this.roam=true;
   this.drift=drift;this.slideOn=drift;this.density=density;this.waitStart=false;this.started=false;this.clock=0;
   this.passes=0;this.points=0;this.streetScore=0;this.passTime=0;this.hitTimer=0;this.streak=0;
+  this.pull=1;this.topSpeed=1e3;this.gears=speedSteps;
   this.gates=0;this.nextGate=0;this.chainTime=0;this.slideTime=0;
   this.tip='';this.until=0;this.distance=0;this.travelled=0;this.offset=0;this.chunkVersion=0;
   this.resetCar(drift?0:-2,0);
@@ -433,7 +435,7 @@ class HighwayDrive extends Race{
   const k=rack(c,approach(c.rack,clamp(aim,-pace,pace),26,dt));
   const rearSpin=clamp(slide*this.throttle*1.3);
   const grip=(loose?16.45:18.42)+.00054*v*v;
-  const power=spin?clamp((12.15-v)*3+4,-2,12):(braking?0:this.throttle)*(rev?5.15:11.64-3.6*smooth(8,36,v)-2.76*smooth(29,70,v))*(this.shift>0?.23:1);
+  const power=spin?clamp((12.15-v)*3+4,-2,12):(braking?0:this.throttle)*(rev?5.15:11.64-3.6*smooth(8,36,v)-2.76*smooth(29,70,v))*(this.shift>0?.23:1)*this.pull*(1-smooth(this.topSpeed*.86,this.topSpeed*1.1,v));
   const stopping=c.brake*(12.2+.0005*v*v);
   const tires=tireForces(c,grip,power,stopping,loose?1-.61*rearSpin:1);
   const dyn=rev?0:smooth(4,11,v),beta=atan2(LR*k,1);
@@ -543,11 +545,12 @@ class HighwayDrive extends Race{
    }
    this.nextGate++
   }
+  const steps=this.gears;
   if(!rev&&!this.shift){
-   if(c.v>speedSteps[c.gear]&&c.gear<7){c.gear++;this.shift=.116;this.event('shift')}
-   if(c.gear>1&&c.v<speedSteps[c.gear-1]*.83){c.gear--;this.shift=.091}
+   if(c.v>steps[c.gear]&&c.gear<7){c.gear++;this.shift=.116;this.event('shift')}
+   if(c.gear>1&&c.v<steps[c.gear-1]*.83){c.gear--;this.shift=.091}
   }
-  c.rpm=approach(c.rpm,clamp(8210*c.v/(rev?15:speedSteps[c.gear])+this.throttle*(1104*(1-smooth(1,10,v))+1580*slide),1000,8590),13,dt);
+  c.rpm=approach(c.rpm,clamp(8210*c.v/(rev?15:steps[c.gear])+this.throttle*(1104*(1-smooth(1,10,v))+1580*slide),1000,8590),13,dt);
   const last=this.traces.at(-1);
   if(this.skid>.21&&v>6&&(!last||c.s-last.s>.47)){
    this.traces.push({...rubberMark(c,this.skid,this.clock),origin:c.ground})
@@ -569,13 +572,13 @@ class HighwayDrive extends Race{
 function valleyCamera(r,view,t){
  const c=r.you,p=c.ground,velocity=clamp(c.v/72),cab=view===2,near=cab||view===1,quarter=view===3;
  const steady=typeof settings==='undefined'||settings.stable!==false;
- const range=quarter?7.22:7.54+.32*velocity;
+ const slim=!!r.scooter,range=slim?(quarter?3.9:4.35+2.2*velocity):quarter?7.22:7.54+.32*velocity;
  const natural=steady?r.mount:c.angle+(r.mount-c.angle)*1.51;
  const angle=near?r.nose:natural-(quarter?.425:0);
  const a=cos(angle),b=sin(angle);
  const f=min(W*.962,H*(near?1.095:r.city?1.082:1.192))*(1-.119*smooth(0,1,velocity));
  const aspect=W/H;
- let arm=near?(cab?-.16:-2.33):range;
+ let arm=near?(slim?.3:cab?-.16:-2.33):range;
  const pos=d=>[p.x-b*d-(cab?.33*a:0),p.z-a*d+(cab?.33*b:0)];
  if(!near){
   if(r.city)arm=wallCamera(r,p.x,p.z,-b,-a,arm);
@@ -584,14 +587,14 @@ function valleyCamera(r,view,t){
   arm=min(arm+(r.city?0:.33),r.cameraArm)
  }
  const [x,z]=pos(arm);
- const yy=near?(cab?1.085:.79):quarter?1.59:2.26;
- let y=p.y+yy-r.slope*arm+(near?c.pitch*(cab?.55:1.49):0);
+ const yy=slim?(near?1.6+.12*(c.wheelie||0)-.9*smooth(0,.4,c.fall?c.downTime:0):quarter?1.32:1.86):near?(cab?1.085:.79):quarter?1.59:2.26;
+ let y=p.y+yy-r.slope*arm+(near&&!slim?c.pitch*(cab?.55:1.49):0);
  if(!near)y+=max(0,range-arm)*.26+r.liftCam;
  y=max(y,(r.city?vakeY(x,z):groundY(x,z))+.68);
  y+=(steady?.002:.009)*(1+2*r.off)*velocity*sin(t*33);
  const mid=near?(cab?.398:.45):(r.city?.389:.35)+.041*smooth(.81,1.42,aspect);
- const pitch=near?r.slope:(p.y+.69-y)/arm+(yy-.69)/range;
- eye={position:[x,y,z],a,b,angle,velocity,heading:c.angle,f,pitch,arm,lean:0,
+ const aim=slim?.98:.69,pitch=near?r.slope-(slim?.3:0):(p.y+aim-y)/arm+(yy-aim)/range;
+ eye={position:[x,y,z],a,b,angle,velocity,heading:c.angle,f,pitch,arm,lean:slim?-(c.lean||0)*(near?.34:.16):0,
   mid:H*mid+f*(pitch-.004),px:W*.5,s:c.s,x:0}
 }
 
