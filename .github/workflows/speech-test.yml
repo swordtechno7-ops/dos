@@ -13,7 +13,7 @@ jobs:
       - run: |
           pip install -q sherpa-onnx numpy soundfile onnxruntime
           gh release view -R k2-fsa/sherpa-onnx --json tagName,assets -q '.tagName, (.assets[]|"\(.size) \(.name)")' | grep -i "ios\|xcframework\|^v" || true
-          gh release list -R k2-fsa/sherpa-onnx -L 12 || true
+          for t in v2.0.4 v1.13.8; do echo "== $t"; gh release view $t -R k2-fsa/sherpa-onnx --json assets -q '.assets[]|"\(.size) \(.name)"' | grep -i "ios\|xcframework" || true; done
           python3 tests/speech.py
         env: { GH_TOKEN: '${{ github.token }}' }
       - uses: actions/upload-artifact@v4

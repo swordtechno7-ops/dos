@@ -28,8 +28,8 @@ with open('model.onnx','ab') as f:
     for k,val in {'vocab_size':str(size-1),'normalize_type':'per_feature','subsampling_factor':'8','model_type':'EncDecHybridRNNTCTCBPEModel','version':'1'}.items(): f.write(entry(k,val))
 r=sherpa_onnx.OfflineRecognizer.from_nemo_ctc(model='model.onnx',tokens='vocab.txt',num_threads=2)
 t=sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=sherpa_onnx.OfflineTtsVitsModelConfig(model=n+'/ka_GE-natia-medium.onnx',tokens=n+'/tokens.txt',data_dir=n+'/espeak-ng-data'),num_threads=2)))
-import soundfile as sf;os.makedirs('out',exist_ok=True)
+import wave;os.makedirs('out',exist_ok=True)
 for q,x in enumerate(['ჯიქო','ჯიქო, გადაიღე','ჯიქო, რა ამინდია დღეს თბილისში?','ჯიქო ჩაწერე ვიდეო','შეწყვიტე','დაასკანერე','დაიმახსოვრე რომ მე გიორგი მქვია','მოძებნე ვინ იყო შოთა რუსთაველი','დაიძინე','გამარჯობა, მე ჯიქო ვარ. აბა, რას ვაკეთებთ დღეს?']):
     for sp in (1.0,.85):
-        a=t.generate(x,sid=0,speed=sp);pad=np.zeros(int(a.sample_rate*.4),np.float32);sf.write(f'out/{q}_{sp}.wav',np.array(a.samples),a.sample_rate);w=np.concatenate([pad,np.array(a.samples,np.float32),pad])
+        a=t.generate(x,sid=0,speed=sp);pad=np.zeros(int(a.sample_rate*.4),np.float32);y=np.asarray(a.samples,np.float32).reshape(-1);print(np.shape(a.samples),a.sample_rate);wv=wave.open(f'out/{q}_{sp}.wav','wb');wv.setnchannels(1);wv.setsampwidth(2);wv.setframerate(int(a.sample_rate));wv.writeframes((np.clip(y,-1,1)*32767).astype('<i2').tobytes());wv.close();w=np.concatenate([pad,y,pad])
         st=r.create_stream();st.accept_waveform(a.sample_rate,w);t0=time.time();r.decode_stream(st);print(repr(x),sp,'->',repr(st.result.text),round(time.time()-t0,2),'s')
