@@ -87,7 +87,7 @@ function ridingWheelie(r,dt,gas,brake,pull){
  if(c.wheelie>.2){
   const good=c.wheelie/WHEELIE_MAX>.38&&c.wheelie/WHEELIE_MAX<.72;
   r.airTime+=dt;if(good)r.airGood+=dt;
-  r.airPay+=dt*.013*(good?1.7:.6)*clamp(c.v/7,.35,2)*min(3,1+r.airTime/7)*(r.police?.active?1.5:1)
+  r.airPay+=dt*.65*(good?1.7:.6)*clamp(c.v/7,.35,2)*min(3,1+r.airTime/7)*(r.police?.active?1.5:1)
  }
  if(c.wheelie<=0){
   c.wheelie=c.wheelieRate=0;c.heaveRate-=.35;
@@ -102,7 +102,7 @@ function ridingWheelie(r,dt,gas,brake,pull){
 function scooterCrash(r,why,side=1){
  const c=r.you;if(c.fall>0||r.impactCool>0&&why!=='Looped out')return;
  c.fall=2.3;c.downTime=0;c.fallSpeed=c.v;c.fallSide=side;c.wheelieRate=0;
- if(r.airPay>.01)coinPop('Wheelie lost  ·  '+gel(r.airPay),true);
+ if(r.airPay>=1)coinPop('Wheelie lost  ·  '+price(floor(r.airPay)),true);
  r.airTime=r.airPay=0;c.v*=.62;r.contact(.6,side);r.event('metal',.4);r.hits++;r.message(why,1.7);
  r.scatter(c.ground.x,c.ground.y,c.ground.z,c.v*sin(c.path),c.v*cos(c.path),.5,side)
 }
@@ -350,6 +350,6 @@ function setupStudio(){
 function drawTrick(r){
  const c=r.you,on=!!r.scooter&&c.wheelie>.02&&!c.fall;$('trick').hidden=!on;
  if(!on)return;
- const text='Wheelie '+r.airTime.toFixed(1)+' s   +'+r.airPay.toFixed(2)+' ₾';if($('trickName').textContent!==text)$('trickName').textContent=text;
+ const text='Wheelie '+r.airTime.toFixed(1)+' s   +'+price(max(1,floor(r.airPay)));if($('trickName').textContent!==text)$('trickName').textContent=text;
  $('trickBike').setAttribute('transform','rotate('+(-min(c.wheelie,WHEELIE_MAX)*180/PI).toFixed(1)+' 34 100)')
 }

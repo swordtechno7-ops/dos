@@ -983,6 +983,15 @@ body[data-vista=true]:has(#parkAngles:not([hidden])) .venueCaption strong{font-s
 .chased #world:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #ff1b1b;animation:siren 1.1s linear infinite;opacity:.33}
 @keyframes siren{0%,45%{box-shadow:inset 26px 0 90px -20px #ff2323}55%,100%{box-shadow:inset -26px 0 90px -20px #2b62ff}}
 .arrest #chaseText{color:#ff5b4d;font-size:1.05rem}
+#walletAmount:before,#shopWallet:before,#homeWallet:before{content:"";display:inline-block;width:.92em;height:.92em;margin-right:.32em;vertical-align:-.1em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23b8740c'/%3E%3Ccircle cx='12' cy='11.200' r='10.400' fill='%23ffc62e'/%3E%3Ccircle cx='12' cy='11.200' r='7.600' fill='none' stroke='%23c98a10' stroke-width='1.500'/%3E%3Cpath d='M8 7.500l4 8 4-8' fill='none' stroke='%239a5f05' stroke-width='2.400' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+#modelList .premium small{color:#fff;background:#8a5a00;border-radius:3px;padding:1px 6px;width:max-content}
+#store{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:#05080ccf;padding:14px;overflow:auto}#store[hidden]{display:none}
+#store form{width:min(480px,100%);max-height:100%;overflow:auto;background:#121a22;border-top:3px solid #ffc62e;padding:22px 24px;color:#e8edf1;font:500 .95rem/1.5 Road,sans-serif;display:grid;gap:12px}
+#store h2{font:italic 700 1.9rem/1.05 Racing,Road,sans-serif;margin:0;text-transform:uppercase}#store .sum{font:700 1.5rem Road,sans-serif;color:#ffc62e}#store p{margin:0}
+#store ol{margin:0;padding-left:1.2em;display:grid;gap:6px}#store code{font:700 1.1rem Road,monospace;letter-spacing:.08em;color:#fff;user-select:all;-webkit-user-select:all}
+#store input{width:100%;box-sizing:border-box;min-height:46px;background:#0a0f14;border:1px solid #465664;color:#fff;padding:8px 12px;font:500 16px Road,sans-serif;user-select:text;-webkit-user-select:text}
+#store .row{display:flex;gap:10px;flex-wrap:wrap}#store .row>*{flex:1 1 130px;min-height:46px;border:0;background:#2a3743;color:#fff;font:700 1rem Road,sans-serif;display:flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+#store .go{background:#ffc62e!important;color:#1b1200!important}#store .copy{min-height:36px;padding:0 12px;margin-left:10px;border:0;background:#2a3743;color:#fff;font:600 .85rem Road,sans-serif}#storeNote{min-height:1.5em;color:#ffb19b}#storeNote.ok{color:#8ff0b4}
 #coinFeed{position:absolute;right:max(3vw,14px);top:42%;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none;z-index:6}
 #coinFeed div{font:700 1rem Road,sans-serif;color:#b6ffd1;background:#07110cc9;border-left:3px solid #44dd8a;padding:7px 12px;animation:coinIn 2.6s forwards}
 #coinFeed .bad{color:#ffd2c4;border-color:#ff6a3b}@keyframes coinIn{0%{opacity:0;transform:translateX(24px)}8%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-10px)}}
@@ -993,7 +1002,7 @@ body:not([data-city=true]) #homeCoins,body:not([data-city=true]) #chaseHud{displ
 body[data-city=true] #modelList button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;white-space:nowrap;flex:none;gap:2px}
 #modelList small{font:600 .76rem Road,sans-serif;color:#8ff0b4;letter-spacing:0;text-transform:none}#modelList .locked small{color:#ffc247}
 #rideNote{color:#cfd6dc;margin-left:.6em;text-transform:none}#chips{flex-wrap:wrap}#chips .locked{opacity:.62;position:relative}
-#chips .locked:after{content:"₾";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 .85rem Road;color:#fff;text-shadow:0 1px 3px #000}
+#chips .locked:after{content:"";background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23b8740c'/%3E%3Ccircle cx='12' cy='11.200' r='10.400' fill='%23ffc62e'/%3E%3Ccircle cx='12' cy='11.200' r='7.600' fill='none' stroke='%23c98a10' stroke-width='1.500'/%3E%3Cpath d='M8 7.500l4 8 4-8' fill='none' stroke='%239a5f05' stroke-width='2.400' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") center/52% no-repeat;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 .85rem Road;color:#fff;text-shadow:0 1px 3px #000}
 #raceCar.short{filter:grayscale(.85) brightness(.85)}
 #drawWrap{font:700 .92rem Road,sans-serif;color:#0d1318;background:#8ff0b4;padding:8px 14px;border-radius:3px;margin-top:9px}
 #trick{width:clamp(150px,17vw,230px);margin-top:4px}#trick b{display:block;text-align:right;font:700 1.05rem Road,sans-serif;color:#fff}
@@ -1004,7 +1013,7 @@ body[data-city=true] #modelList button{display:flex;flex-direction:column;align-
 #studio .primary{height:42px;min-width:0;margin:0;font-size:1rem;padding:0 1.6em}
 #sheetArt{flex:0 1 auto;min-height:0;width:auto;height:min(100%,calc(100vh - 210px));aspect-ratio:1;max-width:100%;object-fit:contain;touch-action:none;cursor:crosshair;border-radius:4px;box-shadow:0 0 0 1px #ffffff40}
 #inks{display:flex;flex-wrap:wrap;gap:6px}#inks button{width:31px;height:31px;border-radius:50%;background:var(--paint);border:2px solid #0006;box-shadow:0 0 0 1px #ffffff50;position:relative}
-#inks [aria-pressed=true]{box-shadow:0 0 0 3px #fff}#inks .locked:after{content:"₾";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0008;border-radius:50%;color:#fff;font:700 .85rem Road}
+#inks [aria-pressed=true]{box-shadow:0 0 0 3px #fff}#inks .locked:after{content:"";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='11' fill='%23b8740c'/%3E%3Ccircle cx='12' cy='11.200' r='10.400' fill='%23ffc62e'/%3E%3Ccircle cx='12' cy='11.200' r='7.600' fill='none' stroke='%23c98a10' stroke-width='1.500'/%3E%3Cpath d='M8 7.500l4 8 4-8' fill='none' stroke='%239a5f05' stroke-width='2.400' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") center/52% no-repeat #0008;border-radius:50%;color:#fff;font:700 .85rem Road}
 .tools{display:flex;flex-wrap:wrap;gap:8px 16px}.tools span{display:flex;gap:3px}
 .tools button{min-width:38px;height:36px;padding:0 11px;background:#1c2731;color:#dfe7ee;font:700 .9rem Road,sans-serif;border-radius:3px}.tools [aria-pressed=true]{background:#ff5b1a;color:#101319}
 body.drawing #garage .choose,body.drawing .garageTitle,body.drawing .orbitHint{visibility:hidden}
@@ -1137,7 +1146,7 @@ body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.
   <div id="cityHud"><button id="cityMap" aria-label="Open Vake map" aria-keyshortcuts="G" title="Vake map · G"><canvas id="navigator" width="378" height="206"></canvas><span id="cityName">Vake</span></button><span class="attribution">© OpenStreetMap contributors</span><button id="stadiumView" hidden>View stadium</button></div>
   <div id="chaseHud" hidden>
    <div id="wanted"><div id="stars" role="img" aria-label="Wanted level"></div><small id="chaseText"></small></div>
-   <div id="wallet"><b id="walletAmount">₾ 0.00</b></div>
+   <div id="wallet"><b id="walletAmount">0</b></div>
    <div id="trick" hidden><b id="trickName"></b><svg id="trickGauge" viewBox="0 0 126 114" aria-hidden="true"></svg></div>
   </div>
   <div id="cruise">
@@ -1240,6 +1249,14 @@ body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.
    </div>
   </div>
  </div>
+ <div id="store" role="dialog" aria-modal="true" aria-labelledby="storeName" hidden><form autocomplete="off">
+  <div><h2 id="storeName"></h2><span class="sum" id="storePrice"></span></div>
+  <p>This one costs real money, not game coins. No card details are ever entered in the game.</p>
+  <ol><li id="storePay"></li><li>Send the seller your player code: <br><code id="playerCode"></code><button type="button" class="copy" id="copyCode">Copy</button></li><li>Paste the unlock code you get back:</li></ol>
+  <input id="unlockCode" aria-label="Unlock code" placeholder="Unlock code" spellcheck="false" autocapitalize="off">
+  <p id="storeNote" role="status"></p>
+  <div class="row"><button type="button" id="storeClose">Close</button><a id="storeLink" class="go" target="_blank" rel="noopener" hidden>Pay</a><button type="submit" class="go">Unlock</button></div>
+ </form></div>
  <div id="coinFeed" aria-live="polite"></div>
  <section id="studio" hidden aria-label="Drawing studio">
   <header><b>Draw on your <span id="studioName"></span></b><button id="studioDone" class="primary">Done</button></header>
@@ -2347,8 +2364,8 @@ function prepareMaterials(){
 // Car coordinates are in metres. +Z is forward, Y is up and the rear axle is at .86 m.
 const marque=['Aquila RS','Veloce GT','Tempesta R'];
 // Name, colour, price in Vake (GEL). The track modes offer every finish free.
-const finishes=[['Arancio','#ff6215',0],['Corsa','#ed1c2c',.5],['Glacier','#e7edf1',0],['Riviera','#0675e9',.5],['Acid','#e6ed33',.5],['Graphite','#41454c',0],['Viola','#8c46e9',.6],['Laguna','#0ac8b2',.6],
- ['Matte black','#121315',.8],['Kakheti red','#6d1024',.6],['Mint','#8fe0bd',.6],['Rose','#f08fb4',.6],['Cream','#efdfc0',.4],['Gold','#c8932a',1.5]];
+const finishes=[['Arancio','#ff6215',0],['Corsa','#ed1c2c',50],['Glacier','#e7edf1',0],['Riviera','#0675e9',50],['Acid','#e6ed33',50],['Graphite','#41454c',0],['Viola','#8c46e9',60],['Laguna','#0ac8b2',60],
+ ['Matte black','#121315',100],['Kakheti red','#6d1024',60],['Mint','#8fe0bd',60],['Rose','#f08fb4',60],['Cream','#efdfc0',50],['Gold','#c8932a',150]];
 const garagePicks=[[1,3],[2,1],[1,2],[0,4]];
 const paintRGB=s=>[1,3,5].map(n=>parseInt(s.slice(n,n+2),16)/255);
 const fleet=new Map();
@@ -3110,7 +3127,7 @@ function vehicle(c,main,hide,r,display=false){
  const rearPt=proj(origin);
  if(!display&&!main&&(rearPt[2]<-4.65||!eye.rear&&!eye.inside&&!eye.orbit&&!c.traffic&&c.s<eye.s-4.4&&abs(c.x-eye.x)<1.85||abs(rearPt[0]-eye.px*rearPt[2])>max(0,rearPt[2])*W*.58+eye.f*6))return;
  const dist=rearPt[2],sun=display?1.06:c.ground?(r.roam?driveLight(r):1.06):shadeAt(c.s+1);
- const style=main?playerStyle():c.traffic?c.style??10+c.type:garagePicks[c.id][0],color=main?playerPaint():c.traffic?c.paint:garagePicks[c.id][1];
+ const own=main?playerStyle():0,style=main?(own===20?1:own):c.traffic?c.style??10+c.type:garagePicks[c.id][0],color=main?playerPaint():c.traffic?c.paint:garagePicks[c.id][1];
  const lod=c.traffic&&abs(dist)>(eye.rear?32:software?64:94)?3:eye.rear?2:c.traffic?(dist<(software?15:34)?1:2):display||main&&settings.graphics===1?0:software?(main||dist<5?1:2):main||dist<6?0:dist<24?1:2;
  if(display&&!c.damage)rack(c,.378);
  const wheels=c.wheels;
@@ -4245,7 +4262,7 @@ function setupGarage(){
  $('backHome').onclick=()=>inspecting?leaveInspection():home();
  $('inspectResume').onclick=leaveInspection;
  $('damageButton').onclick=inspectDamage;
- $('raceCar').onclick=garageAction;
+ $('raceCar').onclick=garageAction;setupStore();
  el.onpointerdown=e=>{
   if(view.held!==null||(e.pointerType==='mouse'&&e.button!==0))return;
   view.held=e.pointerId;view.x=e.clientX;view.y=e.clientY;view.turn=0;view.t=performance.now();
@@ -37423,7 +37440,45 @@ const realCars={
    P.both(s=>{P.tail(mirrorX([[.60,.86],[.88,.86],[.86,1.18],[.70,1.18],[.64,1.06]],s),.03).fill(mirrorX([[.64,.93],[.85,.93],[.85,.985],[.65,.985]],s),'#eceff1',.01)});
    P.line([[-.68,1.09],[-.60,.68],[.60,.68],[.68,1.09]],seamInk);P.rect(-.38,.955,.76,.036,chromeInk,.012);P.plate(.85,'FO-212-SU');P.c.save();P.c.translate(0,1.04);P.c.scale(1,.58);P.dot(0,0,.070,'#163f8e').ring(0,0,.070,chromeInk,.012);P.c.restore();P.word('FORESTER',-.42,.735,.038,chromeInk).word('SUBARU',.42,.735,.036,chromeInk);P.rect(-.89,.16,1.78,.42,'#1f2224',.02)
   },
-  rim(P){spokes(P,5,.20,'#ccd3d8')}}
+  rim(P){spokes(P,5,.20,'#ccd3d8')}},
+ // Lamborghini Huracán: one wedge line, Y lamps, side intakes.
+ 20:{name:'Lamborghini Huracán',wb:2.62,width:1.924,r:.340,sill:.13,belt:.72,lean:.36,bow:.22,mirror:[1.98,.86],
+  low:[[-.90,.30],[-.62,.17],[-.40,.13],[3.05,.13],[3.35,.15],[3.56,.18]],
+  top:[[-.90,.55],[-.905,.76],[-.87,.86],[-.55,.90],[-.05,.985],[.45,1.085],[.85,1.145],[1.18,1.165],[1.45,1.14],[1.75,1.045],[2.25,.855],[2.62,.80],[2.95,.70],[3.25,.575],[3.45,.45],[3.54,.34],[3.56,.24]],
+  tail:[-.85,.85],nose:[3.0,.68],panes:[[-.02,.72],[1.48,2.20]],
+  flank(P){
+   P.glass([[1.96,.86],[1.52,1.035],[1.20,1.085],[.92,1.07],[.62,.99],[.50,.90],[.78,.825]],.03);
+   P.line([[2.02,.88],[2.05,.62],[1.92,.22],[1.02,.22],[.74,.50],[.70,.83]],seamInk);
+   P.fill([[.74,.72],[.44,.66],[.30,.52],[.44,.26],[.86,.24],[.70,.46]],meshInk,.02).line([[.74,.72],[.44,.66],[.30,.52]],'#ffffff30',.010);
+   P.fill([[.52,.90],[.10,.90],[.02,.855],[.44,.835]],meshInk,.02);
+   P.line([[3.05,.60],[2.2,.555],[1.5,.52],[.80,.60]],'#0007',.014).line([[3.05,.612],[2.2,.567],[1.5,.532],[.80,.612]],'#ffffff40',.008);
+   P.line([[.28,.66],[-.40,.73],[-.88,.75]],'#0007',.014).line([[.28,.672],[-.40,.742],[-.88,.762]],'#ffffff40',.008);
+   P.fill([[2.24,.10],[2.24,.17],[1.1,.20],[.40,.24],[.40,.10]],'#0c0e10',.01).fill([[3.05,.10],[4,.10],[4,.19],[3.05,.17]],'#0c0e10',.01).fill([[-.42,.10],[-1.2,.10],[-1.2,.40],[-.60,.36],[-.42,.24]],'#0c0e10',.01);
+   P.rect(1.02,.735,.17,.022,'#0009',.008);P.head([[3.40,.50],[3.22,.60],[2.96,.665],[2.93,.635],[3.12,.54]],.01);P.tail([[-.90,.74],[-.70,.77],[-.66,.72],[-.90,.67]],.01);
+   P.rect(2.42,.735,.05,.020,'#e08a24',.005);P.word('HURACAN',2.36,.665,.035,'#0b0d0f')
+  },
+  face(P){
+   // Two big angular intakes joined by a splitter.
+   P.both(s=>{P.fill(mirrorX([[.24,.17],[.90,.17],[.92,.40],[.70,.455],[.40,.33]],s),meshInk,.015);
+    P.bars(s*.36,s*.88,.19,.40,5,'#2b3136',.010);P.line(mirrorX([[.24,.17],[.52,.36],[.90,.40]],s),'#1d2226',.030);
+    P.head(mirrorX([[.40,.485],[.62,.475],[.90,.545],[.90,.635],[.70,.60]],s),.012,[[s*.60,.520,.026],[s*.72,.548,.028]]);
+    P.fill(mirrorX([[.44,.492],[.61,.484],[.88,.552],[.88,.622],[.70,.590]],s),'#14191d',.01);
+    P.line(mirrorX([[.47,.500],[.66,.530],[.87,.556]],s),'#f4faff',.014).line(mirrorX([[.66,.530],[.73,.582],[.86,.612]],s),'#f4faff',.014);
+    P.dot(s*.60,.512,.016,'#e8f2f8').dot(s*.76,.565,.020,'#e8f2f8')});
+   P.fill([[-.92,.13],[.92,.13],[.92,.175],[-.92,.175]],'#0c0e10',.01);P.fill([[-.26,.19],[.26,.19],[.32,.265],[-.32,.265]],meshInk,.01);
+   P.line([[-.36,.66],[0,.475],[.36,.66]],'#0006',.010);
+   P.fill([[-.042,.60],[.042,.60],[.042,.535],[0,.50],[-.042,.535]],'#c9a227',.008).fill([[-.034,.592],[.034,.592],[.034,.540],[0,.512],[-.034,.540]],'#0d0d0d',.006).fill([[-.018,.545],[.004,.580],[.020,.560],[.016,.535]],'#d9b43a',.004);
+   P.plate(.335,'LA-610-MB')
+  },
+  back(P){
+   P.fill([[-.90,.63],[.90,.63],[.88,.79],[-.88,.79]],'#0c0f11',.02).bars(-.86,.86,.645,.78,7,'#262c31',.008);
+   P.both(s=>{P.tail(mirrorX([[.44,.685],[.92,.660],[.92,.765],[.66,.775],[.46,.735]],s),.012,'#7d0b10');P.line(mirrorX([[.48,.712],[.66,.715],[.88,.748]],s),'#ff5146',.016).line(mirrorX([[.66,.715],[.88,.680]],s),'#ff5146',.016);
+    P.fill(mirrorX([[.52,.45],[.90,.45],[.90,.60],[.60,.60]],s),meshInk,.015).bars(s*.58,s*.88,.46,.59,4,'#2b3136',.008);
+    for(const x of [.24,.37])P.dot(s*x,.375,.058,'#9aa3a9').dot(s*x,.375,.047,'#0a0b0c')});
+   P.fill([[-.92,.15],[.92,.15],[.88,.31],[-.88,.31]],'#0c0e10',.01).bars(-.62,.62,.17,.31,7,'#272d32',.016,true);
+   P.plate(.545,'LA-610-MB');P.word('Lamborghini',0,.822,.050,'#0d0f11')
+  },
+  rim(P){P.dot(0,0,1,'#0b0d0f').ring(0,0,.95,'#3b4247',.06);for(let i=0;i<5;i++){const a=i*TAU/5+PI/2,at=(r,t)=>[cos(a+t)*r,sin(a+t)*r];P.line([at(.16,0),at(.50,0)],'#aeb7bd',.17).line([at(.48,0),at(.90,.30)],'#aeb7bd',.10).line([at(.48,0),at(.90,-.30)],'#aeb7bd',.10)}P.dot(0,0,.17,'#1a1d20').dot(0,0,.10,'#c9a227')}}
 };
 </script><script>
 "use strict";
@@ -37771,7 +37826,7 @@ function ridingWheelie(r,dt,gas,brake,pull){
  if(c.wheelie>.2){
   const good=c.wheelie/WHEELIE_MAX>.38&&c.wheelie/WHEELIE_MAX<.72;
   r.airTime+=dt;if(good)r.airGood+=dt;
-  r.airPay+=dt*.013*(good?1.7:.6)*clamp(c.v/7,.35,2)*min(3,1+r.airTime/7)*(r.police?.active?1.5:1)
+  r.airPay+=dt*.65*(good?1.7:.6)*clamp(c.v/7,.35,2)*min(3,1+r.airTime/7)*(r.police?.active?1.5:1)
  }
  if(c.wheelie<=0){
   c.wheelie=c.wheelieRate=0;c.heaveRate-=.35;
@@ -37786,7 +37841,7 @@ function ridingWheelie(r,dt,gas,brake,pull){
 function scooterCrash(r,why,side=1){
  const c=r.you;if(c.fall>0||r.impactCool>0&&why!=='Looped out')return;
  c.fall=2.3;c.downTime=0;c.fallSpeed=c.v;c.fallSide=side;c.wheelieRate=0;
- if(r.airPay>.01)coinPop('Wheelie lost  ·  '+gel(r.airPay),true);
+ if(r.airPay>=1)coinPop('Wheelie lost  ·  '+price(floor(r.airPay)),true);
  r.airTime=r.airPay=0;c.v*=.62;r.contact(.6,side);r.event('metal',.4);r.hits++;r.message(why,1.7);
  r.scatter(c.ground.x,c.ground.y,c.ground.z,c.v*sin(c.path),c.v*cos(c.path),.5,side)
 }
@@ -38034,7 +38089,7 @@ function setupStudio(){
 function drawTrick(r){
  const c=r.you,on=!!r.scooter&&c.wheelie>.02&&!c.fall;$('trick').hidden=!on;
  if(!on)return;
- const text='Wheelie '+r.airTime.toFixed(1)+' s   +'+r.airPay.toFixed(2)+' ₾';if($('trickName').textContent!==text)$('trickName').textContent=text;
+ const text='Wheelie '+r.airTime.toFixed(1)+' s   +'+price(max(1,floor(r.airPay)));if($('trickName').textContent!==text)$('trickName').textContent=text;
  $('trickBike').setAttribute('transform','rotate('+(-min(c.wheelie,WHEELIE_MAX)*180/PI).toFixed(1)+' 34 100)')
 }
 </script><script>
@@ -38315,29 +38370,33 @@ function updateScooterHud(r){
 </script><script>
 "use strict";
 // Coins, the vehicle shop and paint. Vake uses everyday cars and scooters.
+// price is in game coins. cash is real money in lari and goes through store.js.
 // The original sports cars stay available in the four track modes.
 // a scales the drive force, top is the limit in m/s, gears scales the shift points.
 const rides=[
  {id:'g2',name:'KuKirin G2',price:0,scooter:'g2',style:30,top:12.6,note:'45 km/h · 48 V'},
  {id:'lada',name:'Lada 2107',price:0,style:17,a:.36,top:40,gears:.5,voice:[2,.8,.95],note:'The Zhiguli · 145 km/h'},
- {id:'xiaomi',name:'Xiaomi Pro 2',price:1,scooter:'xiaomi',style:31,top:7.2,note:'25 km/h · Light'},
- {id:'max',name:'Ninebot Max G30',price:2,scooter:'max',style:32,top:8.6,note:'30 km/h · Long range'},
- {id:'g3',name:'Ninebot Max G3',price:2.5,scooter:'g3',style:34,top:12.5,note:'45 km/h · 80 km range'},
- {id:'dualtron',name:'Dualtron Thunder 2',price:3,scooter:'dualtron',style:33,top:27.4,note:'98 km/h · Dual motor'},
- {id:'astra',name:'Opel Astra',price:5,style:11,a:.44,top:48,gears:.57,voice:[2,.9,.8],note:'Hatchback · 173 km/h'},
- {id:'zafira',name:'Opel Zafira',price:7,style:15,a:.43,top:49,gears:.57,voice:[2,.85,.8],note:'Family van · 176 km/h'},
- {id:'prius',name:'Toyota Prius',price:10,style:16,a:.46,top:50,gears:.62,voice:[2,.72,.45],note:'Hybrid · 180 km/h'},
- {id:'transit',name:'Ford Transit',price:12,style:14,a:.4,top:45,gears:.5,voice:[2,.62,1],note:'Van · 162 km/h'},
- {id:'octavia',name:'Škoda Octavia',price:15,style:13,a:.54,top:57,gears:.66,voice:[2,.92,.8],note:'Liftback · 205 km/h'},
- {id:'camry',name:'Toyota Camry',price:20,style:10,a:.58,top:58,gears:.68,voice:[3,.8,.75],note:'Saloon · 210 km/h'},
- {id:'forester',name:'Subaru Forester',price:25,style:12,a:.62,top:59,gears:.68,voice:[2,.78,1.1],note:'4×4 · 212 km/h'}
+ {id:'xiaomi',name:'Xiaomi Pro 2',price:50,scooter:'xiaomi',style:31,top:7.2,note:'25 km/h · Light'},
+ {id:'max',name:'Ninebot Max G30',price:100,scooter:'max',style:32,top:8.6,note:'30 km/h · Long range'},
+ {id:'g3',name:'Ninebot Max G3',price:150,scooter:'g3',style:34,top:12.5,note:'45 km/h · 80 km range'},
+ {id:'dualtron',name:'Dualtron Thunder 2',cash:3,scooter:'dualtron',style:33,top:27.4,note:'98 km/h · Dual motor'},
+ {id:'astra',name:'Opel Astra',price:250,style:11,a:.44,top:48,gears:.57,voice:[2,.9,.8],note:'Hatchback · 173 km/h'},
+ {id:'zafira',name:'Opel Zafira',price:350,style:15,a:.43,top:49,gears:.57,voice:[2,.85,.8],note:'Family van · 176 km/h'},
+ {id:'prius',name:'Toyota Prius',price:500,style:16,a:.46,top:50,gears:.62,voice:[2,.72,.45],note:'Hybrid · 180 km/h'},
+ {id:'transit',name:'Ford Transit',price:600,style:14,a:.4,top:45,gears:.5,voice:[2,.62,1],note:'Van · 162 km/h'},
+ {id:'octavia',name:'Škoda Octavia',price:800,style:13,a:.54,top:57,gears:.66,voice:[2,.92,.8],note:'Liftback · 205 km/h'},
+ {id:'camry',name:'Toyota Camry',price:1000,style:10,a:.58,top:58,gears:.68,voice:[3,.8,.75],note:'Saloon · 210 km/h'},
+ {id:'forester',name:'Subaru Forester',price:1300,style:12,a:.62,top:59,gears:.68,voice:[2,.78,1.1],note:'4×4 · 212 km/h'},
+ {id:'lambo',name:'Lamborghini Huracán',cash:4,style:20,a:1.06,top:90,gears:1,voice:[5,1,1.1],note:'V10 · 325 km/h'}
 ];
 const freePaints=[0,2,5];
 let shopPick=null;
-const gel=v=>'₾ '+(floor(v*100+.0001)/100).toFixed(2);
-const price=v=>v?(v%1?v.toFixed(2):v)+' ₾':'Free';
+const coinText=v=>floor(v+.0001).toLocaleString('en-US');
+const price=v=>v?coinText(v)+(v===1?' coin':' coins'):'Free';
+const cashPrice=v=>v.cash+' ₾';
+const priceTag=v=>v.cash?cashPrice(v)+' · real money':price(v.price);
 function rideById(id){return rides.find(v=>v.id===id)||rides[1]}
-function ownsRide(v){return !v.price||settings.owned.includes(v.id)}
+function ownsRide(v){return !v.price&&!v.cash||settings.owned.includes(v.id)}
 function ride(){
  if(!settings.city)return null;
  return state==='garage'&&!inspecting&&shopPick?shopPick:rideById(settings.ride)
@@ -38352,7 +38411,7 @@ function playerVoice(){
 function pay(amount,label){
  if(!(amount>0))return;
  settings.wallet+=amount;pay.dirty=true;
- if(label)coinPop('+'+gel(amount).slice(2)+' ₾   '+label)
+ if(label)coinPop('+'+price(max(1,floor(amount)))+'   '+label)
 }
 function coinPop(text,bad=false){
  const el=document.createElement('div');el.textContent=text;if(bad)el.className='bad';
@@ -38364,14 +38423,14 @@ function economyTick(r,dt){
  r.payClock=(r.payClock||0)+dt;
  if(r.payClock<.5)return;
  const d=r.travelled-(r.paidDistance||0);r.payClock=0;r.paidDistance=r.travelled;
- if(d>0&&d<90)pay(d*.0002);
+ if(d>0&&d<90)pay(d*.01);
  for(const i of r.visited)if(!settings.seen.includes(i)){
-  settings.seen.push(i);if(r.travelled>30)pay(.5,cityLocations[i][0])
+  settings.seen.push(i);if(r.travelled>30)pay(25,cityLocations[i][0])
  }
  if(pay.dirty&&r.clock-(r.savedAt||-9)>3){r.savedAt=r.clock;pay.dirty=false;save()}
 }
 function drawWallet(){
- const text=gel(settings.wallet);
+ const text=coinText(settings.wallet);
  for(const id of ['walletAmount','shopWallet','homeWallet'])if($(id).textContent!==text)$(id).textContent=text
 }
 
@@ -38410,8 +38469,8 @@ function refreshShop(){
  Array.from($('modelList').children).forEach((b,i)=>{
   if(!city){b.setAttribute('aria-pressed',String(settings.model===i));return}
   const item=rides[i],own=ownsRide(item);
-  b.setAttribute('aria-pressed',String(item===v));b.classList.toggle('locked',!own);
-  b.lastChild.textContent=own?item.id===settings.ride?'Selected':'Owned':price(item.price)
+  b.setAttribute('aria-pressed',String(item===v));b.classList.toggle('locked',!own);b.classList.toggle('premium',!!item.cash&&!own);
+  b.lastChild.textContent=own?item.id===settings.ride?'Selected':'Owned':priceTag(item)
  });
  Array.from($('chips').children).forEach((b,i)=>{
   const own=ownsPaint(i),label=b.dataset.name+(own?'':' · '+price(+b.dataset.cost));
@@ -38423,23 +38482,85 @@ function refreshShop(){
  $('rideNote').textContent=v?v.note:'';
  $('drawWrap').hidden=!v?.scooter||!ownsRide(v);
  const button=$('raceCar'),text=button.querySelector('strong');
- const locked=v&&!ownsRide(v),short=locked&&settings.wallet<v.price;
+ const locked=v&&!ownsRide(v),short=locked&&!v.cash&&settings.wallet<v.price;
  button.classList.toggle('short',!!short);
- if(locked)text.textContent=short?'Need '+gel(v.price-settings.wallet).slice(2)+' ₾ more':'Buy · '+price(v.price);
+ if(locked)text.textContent=v.cash?'Get it · '+cashPrice(v):short?'Need '+coinText(Math.ceil(v.price-settings.wallet))+' more coins':'Buy · '+price(v.price);
  else if(state==='garage')text.textContent=settings.city?'Drive now':text.textContent
 }
 function garageAction(){
  const v=ride();
  if(!v||ownsRide(v)){if(v)settings.ride=v.id;shopPick=null;save();start();return}
+ if(v.cash){openStore(v);return}
  if(settings.wallet<v.price){coinPop('Earn coins: outrun the police, wheelie or explore',true);return}
  settings.wallet-=v.price;settings.owned.push(v.id);settings.ride=v.id;save();
  coinPop(v.name+' is yours');engine.event('pass',1);refreshGarage()
 }
 </script><script>
 "use strict";
+// Public half of the unlock key, made by tools/make-store-keys.mjs. Safe to share.
+const storeKeyPublic={"kty":"EC","crv":"P-256","x":"Ij0vVcr_i3nO_AaVZkK7uQZqiWqZCVQb3aUGzYxe8Bc","y":"BQxbowGDhP8MzPeD9t6RFlpofYu7FELI9DpY0DPfYQ8"};
+</script><script>
+"use strict";
+// Premium vehicles cost real money. The game never handles a payment: the
+// buyer pays through the link below, sends a player code, and gets back a
+// signed unlock code that works for that player and that vehicle only.
+const storeFront={
+ // Paste an https payment link for each vehicle here (bank, PayPal, Stripe...).
+ pay:{dualtron:'',lambo:''}
+};
+let storeItem=null;
+function playerCode(){
+ if(!settings.player){
+  const set='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(8));
+  settings.player=[...r].map(v=>set[v%set.length]).join('');save()
+ }
+ return settings.player
+}
+function storeNote(text,ok=false){const el=$('storeNote');el.textContent=text;el.classList.toggle('ok',ok)}
+function openStore(v){
+ storeItem=v;const link=storeFront.pay[v.id]||'',safe=/^https:\/\//.test(link);
+ $('storeName').textContent=v.name;$('storePrice').textContent=cashPrice(v)+' (GEL)';
+ $('storePay').textContent=safe?'Pay '+cashPrice(v)+' with the Pay button.':'Pay the seller '+cashPrice(v)+'. Online payment is not set up yet, so ask them how.';
+ $('storeLink').hidden=!safe;if(safe)$('storeLink').href=link;else $('storeLink').removeAttribute('href');
+ $('playerCode').textContent=playerCode();$('unlockCode').value='';storeNote('');
+ $('store').hidden=false;$('storeClose').focus({preventScroll:true})
+}
+function closeStore(){$('store').hidden=true;storeItem=null;$('raceCar').focus({preventScroll:true})}
+async function checkUnlock(code,player,id){
+ const key=await crypto.subtle.importKey('jwk',storeKeyPublic,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+ const raw=atob(code.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/'));
+ return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,Uint8Array.from(raw,c=>c.charCodeAt(0)),new TextEncoder().encode(player+':'+id))
+}
+async function redeem(){
+ const v=storeItem,code=$('unlockCode').value.trim();if(!v)return;
+ if(!code){storeNote('Paste your unlock code first.');return}
+ if(!globalThis.crypto?.subtle){storeNote('This browser cannot check codes from a local file. Open the game from its web link.');return}
+ let good=false;try{good=await checkUnlock(code,playerCode(),v.id)}catch(e){}
+ if(storeItem!==v)return;
+ if(!good){storeNote('That code does not match this player code and vehicle.');return}
+ if(!settings.owned.includes(v.id))settings.owned.push(v.id);
+ settings.ride=v.id;save();closeStore();coinPop(v.name+' is yours');engine.event('pass',1);refreshGarage()
+}
+function setupStore(){
+ const box=$('store');
+ // Keep typing away from the driving keys.
+ box.addEventListener('keydown',e=>{
+  e.stopPropagation();
+  if(e.key==='Escape'){e.preventDefault();closeStore()}
+  if(e.key==='Tab'){
+   const all=[...box.querySelectorAll('button,input,a')].filter(n=>!n.hidden),i=all.indexOf(document.activeElement);
+   e.preventDefault();all[(i+(e.shiftKey?-1:1)+all.length)%all.length].focus()
+  }
+ });
+ box.querySelector('form').onsubmit=e=>{e.preventDefault();redeem()};
+ $('storeClose').onclick=closeStore;
+ $('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(playerCode());storeNote('Player code copied.',true)}catch(e){storeNote('Select the code and copy it by hand.')}}
+}
+</script><script>
+"use strict";
 // The chase. Patrol cars follow the real street graph, cut across open ground
 // when they can see you, and the wanted level climbs from one star to five.
-const chasePay=[0,.008,.015,.025,.036,.05];
+const chasePay=[0,.4,.75,1.25,1.8,2.5];
 const chaseCars=[0,1,2,3,4,5];
 const chaseRise=[0,.034,.026,.021,.017,0];
 const chasePace=[0,.84,.93,1,1.07,1.13];
@@ -38479,7 +38600,7 @@ class PoliceForce{
  setStars(){
   const n=this.heat<=0?0:min(5,Math.ceil(this.heat));
   if(n>this.stars){
-   if(n>this.peak&&this.peak>0)pay(.1*n,n+' stars');
+   if(n>this.peak&&this.peak>0)pay(5*n,n+' stars');
    this.peak=max(this.peak,n);this.r.event('star',n)
   }
   this.stars=n
@@ -38489,12 +38610,12 @@ class PoliceForce{
   this.r.message('Police! Lose them',2.6)
  }
  end(escaped){
-  if(escaped){const bonus=.35*this.peak;pay(bonus,'Escaped');this.earned+=bonus;this.r.message('You lost them   ·   +'+gel(this.earned).slice(2)+' ₾',3.2)}
+  if(escaped){const bonus=20*this.peak;pay(bonus,'Escaped');this.earned+=bonus;this.r.message('You lost them   ·   +'+price(this.earned),3.2)}
   this.heat=this.stars=this.peak=0;this.cooling=false;this.arrest=0;this.calm=escaped?22:16;
   for(const v of this.units)v.leaving=true
  }
  bust(){
-  const fine=min(settings.wallet,.3*this.stars);
+  const fine=min(floor(settings.wallet),15*this.stars);
   settings.wallet-=fine;save();this.r.bust={fine,stars:this.stars,earned:this.earned};this.end(false);
   this.clear()
  }
@@ -38659,7 +38780,7 @@ function drawPolice(r){
   box.dataset.key=key;box.classList.toggle('cooling',f.cooling);
   Array.from($('stars').children).forEach((el,i)=>el.classList.toggle('on',i<f.stars))
  }
- const text=!f.stars?'':f.arrest>.3?'Busted in '+max(0,3-f.arrest).toFixed(1):f.cooling?'Losing them':!f.seen&&f.lost>1?'Out of sight':'+'+(chasePay[f.stars]*60).toFixed(2)+' ₾ / min';
+ const text=!f.stars?'':f.arrest>.3?'Busted in '+max(0,3-f.arrest).toFixed(1):f.cooling?'Losing them':!f.seen&&f.lost>1?'Out of sight':'+'+chasePay[f.stars]*60+' coins / min';
  if($('chaseText').textContent!==text)$('chaseText').textContent=text;
  body.classList.toggle('chased',f.stars>0&&f.seen);body.classList.toggle('arrest',f.arrest>.3)
 }
@@ -38667,7 +38788,7 @@ function bustedPanel(){
  const {fine,stars,earned}=race.bust;race.bust=null;
  dialog('busted','Patrol Police  ·  პატრული','Busted');
  action('Wanted level',null,'★'.repeat(stars)+'☆'.repeat(5-stars));
- action('Earned in this chase',null,gel(earned));action('Fine',null,'−'+gel(fine));action('Wallet',null,gel(settings.wallet));
+ action('Earned in this chase',null,price(floor(earned)));action('Fine',null,fine?'−'+price(fine):'None');action('Wallet',null,price(floor(settings.wallet)));
  action('Garage',()=>{home();$('garageBtn').click()});action('Main menu',home);
  $('exit').hidden=true;
  action('Drive on',()=>{race.you.v=0;race.police.calm=16;donePanel()},'',true).focus({preventScroll:true})
@@ -38939,9 +39060,11 @@ const nextCamera=n=>(riding()?[1,3,0,0]:[2,3,1,0])[n]??0;
 const camName=()=>riding()&&settings.cam===1?'Rider':cameras[settings.cam];
 const storeKey='redline.alpine.01';
 let settings={roam:true,city:true,sensitivity:1,stable:true,graphics:0,drift:false,density:1,bestHighway:0,bestPad:0,edition:9,mirror:true,sound:true,auto:false,model:0,paint:0,skill:0,cam:0,times:[0,0],trial:true,trialBest:[0,0],trialSectors:[[],[]],bestDrift:0,pedalVersion:2,
- wallet:0,ride:'g2',owned:[],paints:[],coats:{},seen:[],police:true,daytime:1};
+ wallet:0,money:2,player:'',ride:'g2',owned:[],paints:[],coats:{},seen:[],police:true,daytime:1};
 try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.times){Object.assign(settings,saved);
  if(saved.edition!==9){settings.roam=true;settings.drift=false;settings.edition=9;settings.mirror=true}
+ // Version 1 kept coins as lari with decimals.
+ if(saved.money!==2){settings.wallet=Math.round((settings.wallet||0)*50);settings.money=2}
  if(saved.pedalVersion!==2)settings.auto=false;settings.pedalVersion=2}}catch(e){}
 if(!settings.roam||settings.drift)settings.city=false;
 if(settings.roam)settings.trial=false;

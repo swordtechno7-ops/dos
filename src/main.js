@@ -7,9 +7,11 @@ const nextCamera=n=>(riding()?[1,3,0,0]:[2,3,1,0])[n]??0;
 const camName=()=>riding()&&settings.cam===1?'Rider':cameras[settings.cam];
 const storeKey='redline.alpine.01';
 let settings={roam:true,city:true,sensitivity:1,stable:true,graphics:0,drift:false,density:1,bestHighway:0,bestPad:0,edition:9,mirror:true,sound:true,auto:false,model:0,paint:0,skill:0,cam:0,times:[0,0],trial:true,trialBest:[0,0],trialSectors:[[],[]],bestDrift:0,pedalVersion:2,
- wallet:0,ride:'g2',owned:[],paints:[],coats:{},seen:[],police:true,daytime:1};
+ wallet:0,money:2,player:'',ride:'g2',owned:[],paints:[],coats:{},seen:[],police:true,daytime:1};
 try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.times){Object.assign(settings,saved);
  if(saved.edition!==9){settings.roam=true;settings.drift=false;settings.edition=9;settings.mirror=true}
+ // Version 1 kept coins as lari with decimals.
+ if(saved.money!==2){settings.wallet=Math.round((settings.wallet||0)*50);settings.money=2}
  if(saved.pedalVersion!==2)settings.auto=false;settings.pedalVersion=2}}catch(e){}
 if(!settings.roam||settings.drift)settings.city=false;
 if(settings.roam)settings.trial=false;

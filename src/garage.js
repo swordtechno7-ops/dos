@@ -56,7 +56,7 @@ function setupGarage(){
  $('backHome').onclick=()=>inspecting?leaveInspection():home();
  $('inspectResume').onclick=leaveInspection;
  $('damageButton').onclick=inspectDamage;
- $('raceCar').onclick=garageAction;
+ $('raceCar').onclick=garageAction;setupStore();
  el.onpointerdown=e=>{
   if(view.held!==null||(e.pointerType==='mouse'&&e.button!==0))return;
   view.held=e.pointerId;view.x=e.clientX;view.y=e.clientY;view.turn=0;view.t=performance.now();

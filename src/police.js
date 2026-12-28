@@ -2,7 +2,7 @@
 "use strict";
 // The chase. Patrol cars follow the real street graph, cut across open ground
 // when they can see you, and the wanted level climbs from one star to five.
-const chasePay=[0,.008,.015,.025,.036,.05];
+const chasePay=[0,.4,.75,1.25,1.8,2.5];
 const chaseCars=[0,1,2,3,4,5];
 const chaseRise=[0,.034,.026,.021,.017,0];
 const chasePace=[0,.84,.93,1,1.07,1.13];
@@ -42,7 +42,7 @@ class PoliceForce{
  setStars(){
   const n=this.heat<=0?0:min(5,Math.ceil(this.heat));
   if(n>this.stars){
-   if(n>this.peak&&this.peak>0)pay(.1*n,n+' stars');
+   if(n>this.peak&&this.peak>0)pay(5*n,n+' stars');
    this.peak=max(this.peak,n);this.r.event('star',n)
   }
   this.stars=n
@@ -52,12 +52,12 @@ class PoliceForce{
   this.r.message('Police! Lose them',2.6)
  }
  end(escaped){
-  if(escaped){const bonus=.35*this.peak;pay(bonus,'Escaped');this.earned+=bonus;this.r.message('You lost them   ·   +'+gel(this.earned).slice(2)+' ₾',3.2)}
+  if(escaped){const bonus=20*this.peak;pay(bonus,'Escaped');this.earned+=bonus;this.r.message('You lost them   ·   +'+price(this.earned),3.2)}
   this.heat=this.stars=this.peak=0;this.cooling=false;this.arrest=0;this.calm=escaped?22:16;
   for(const v of this.units)v.leaving=true
  }
  bust(){
-  const fine=min(settings.wallet,.3*this.stars);
+  const fine=min(floor(settings.wallet),15*this.stars);
   settings.wallet-=fine;save();this.r.bust={fine,stars:this.stars,earned:this.earned};this.end(false);
   this.clear()
  }
@@ -222,7 +222,7 @@ function drawPolice(r){
   box.dataset.key=key;box.classList.toggle('cooling',f.cooling);
   Array.from($('stars').children).forEach((el,i)=>el.classList.toggle('on',i<f.stars))
  }
- const text=!f.stars?'':f.arrest>.3?'Busted in '+max(0,3-f.arrest).toFixed(1):f.cooling?'Losing them':!f.seen&&f.lost>1?'Out of sight':'+'+(chasePay[f.stars]*60).toFixed(2)+' ₾ / min';
+ const text=!f.stars?'':f.arrest>.3?'Busted in '+max(0,3-f.arrest).toFixed(1):f.cooling?'Losing them':!f.seen&&f.lost>1?'Out of sight':'+'+chasePay[f.stars]*60+' coins / min';
  if($('chaseText').textContent!==text)$('chaseText').textContent=text;
  body.classList.toggle('chased',f.stars>0&&f.seen);body.classList.toggle('arrest',f.arrest>.3)
 }
@@ -230,7 +230,7 @@ function bustedPanel(){
  const {fine,stars,earned}=race.bust;race.bust=null;
  dialog('busted','Patrol Police  ·  პატრული','Busted');
  action('Wanted level',null,'★'.repeat(stars)+'☆'.repeat(5-stars));
- action('Earned in this chase',null,gel(earned));action('Fine',null,'−'+gel(fine));action('Wallet',null,gel(settings.wallet));
+ action('Earned in this chase',null,price(floor(earned)));action('Fine',null,fine?'−'+price(fine):'None');action('Wallet',null,price(floor(settings.wallet)));
  action('Garage',()=>{home();$('garageBtn').click()});action('Main menu',home);
  $('exit').hidden=true;
  action('Drive on',()=>{race.you.v=0;race.police.calm=16;donePanel()},'',true).focus({preventScroll:true})

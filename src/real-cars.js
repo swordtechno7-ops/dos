@@ -186,7 +186,7 @@ function realSkin(style){
 }
 function realFinish(style){
  const T=THREE,{map,lit}=realSkin(style),brake={value:0},night={value:0};
- const body=new T.MeshPhysicalMaterial({map,metalness:.22,roughness:.36,clearcoat:1,clearcoatRoughness:.09,envMapIntensity:.95,side:T.DoubleSide});
+ const body=new T.MeshPhysicalMaterial({map,metalness:.22,roughness:.36,clearcoat:.85,clearcoatRoughness:.24,envMapIntensity:.95,side:T.DoubleSide});
  body.onBeforeCompile=p=>{
   p.uniforms.litMap={value:lit};p.uniforms.brakeGlow=brake;p.uniforms.headGlow=night;
   p.fragmentShader='uniform sampler2D litMap;uniform float brakeGlow,headGlow;float drawn=0.;\n'+p.fragmentShader
