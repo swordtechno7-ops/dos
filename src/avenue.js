@@ -116,7 +116,7 @@ function avenueMaterials(materials,texFor){
    materials[name]=new T.MeshStandardMaterial({...base,metalness:[.33,.35,.24][n],roughness:[.31,.24,.44][n],envMapIntensity:n===2?.23:.44,emissiveMap:map,emissive:n===2?0x273c49:0x515964,color:n===2?0x94c7db:0xffffff})
   }else if(name==='avBusPaint'||name==='avFence'||name==='avIvy')materials[name]=new T.MeshLambertMaterial({...base,alphaTest:.53});
   else{
-   const lit=['avGlow','avSign','avDisplay','avRetail','avVenues','avFlood','avDrape','avLetter','avShops','avPlaces','avWindow','avFuel','avMarket'].includes(name);
+   const lit=['avGlow','avSign','avDisplay','avRetail','avVenues','avFlood','avDrape','avLetter','avShops','avStops','avPlaces','avWindow','avFuel','avMarket'].includes(name);
    materials[name]=new T.MeshLambertMaterial({...base,emissiveMap:map,emissive:lit?0x999088:0x373735})
   }
  }

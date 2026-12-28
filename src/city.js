@@ -2,7 +2,7 @@
 "use strict";
 // Material atlases shared by the PBR and lightweight renderers.
 function citySurfaces(){
- avenueSurfaces();venuePaint();avenueShopsPaint();surveyPaint();groundsPaint();marketPaint();facadePaint();squarePaint();
+ avenueSurfaces();venuePaint();avenueShopsPaint();surveyPaint();groundsPaint();detailPaint();marketPaint();facadePaint();squarePaint();
  bake('vakeAsphalt',512,1024,(c,w,h)=>{
   c.drawImage(tex.road.canvas,0,0,w,h);
   c.fillStyle='#c7b399aa';c.fillRect(0,0,w,h)
@@ -80,7 +80,10 @@ function cityMaterials(materials,texFor){
 }
 function cityTree(b,x,z,h,seed,lite){
  if(shopSightline(x,z)||fuelSites.some(([u,v,a,w,d])=>abs(x-u)<w+1&&abs(z-v)<d*.5+5))return;
+ // A solid tree may never stand in a lane, on a street or on another tree.
+ if(b.streets&&(laneAt(x,z)<.35||b.streets.near(x,z).some(q=>roadDistance(q,x,z)<q.w+.25)||b.trunks.some(t=>abs(t[0]-x)<.9&&abs(t[1]-z)<.9)))return;
  const y=vakeY(x,z)-.23,r=h*.385;
+ b.trunks.push([x,z,.1+h*.014,'Tree']);
  for(let j=0;j<(lite?2:3);j++){
   const a=seed*.79+j*PI/(lite?2:3),dx=cos(a)*r,dz=sin(a)*r;
   const P=(s,t)=>[x+s*dx,y+t*h,z+s*dz];
@@ -232,7 +235,7 @@ function cityRoad(b,e,index,streets,lite){
  function fixture(d,side,signal,sign){
   const [x,z]=streetPoint(e,d,(w+.77)*side);
   if(atRoad(x,z,.41)||stadiumEntry(x,z)||bespokeLot(x,z))return;
-  const p=mountFrame(x,z,e.angle+(side<0?PI:0),vakeY(x,z));
+  const p=mountFrame(x,z,e.angle+(side<0?PI:0),vakeY(x,z));b.trunks.push([x,z,.09,'Lamp post']);
   const pt=(u,h,s=0)=>point(p,u,h,s);
   b.post('metal',p,0,signal?4.78:8.14,.114,0,.114,.66);
   if(signal){
@@ -254,14 +257,6 @@ function cityRoad(b,e,index,streets,lite){
    e.name==='Chavchavadze Ave'?(e.x< -490?0:e.x>501&&e.x<950?3:1):null;
   if(wide||L>48)fixture(L-min(13,L*.32),1,junction(e.v)&&wide,L>40||index%5===0||e.x===-713.4||e.x===-684.8?sign:null);
   if(!e.one&&L>49)fixture(13,-1,junction(e.u)&&wide,null)
- }
- if(!hillside)for(let d=8;d<L-3;d+=rand(12.1,17.2)){
-  for(let side of dual?[1]:[-1,1]){
-   if(rand()>(artery?.97:wide?.79:.44))continue;
-   if(abs(d-(L-min(13,L*.32)))<4.2)continue;
-   const [x,z]=streetPoint(e,d,side*(w+rand(1.69,2.21)));
-   if(!atRoad(x,z,1.32)&&!stadiumEntry(x,z)&&!bespokeLot(x,z))cityTree(b,x,z,rand(7.62,artery?12.1:10.13),floor(rand(0,199)),lite)
-  }
  }
 }
 const CITY_TILE=112;
@@ -300,17 +295,6 @@ function districtIndex(r){
   near.push({x,z});(layer(x,z).crossings??=[]).push({e:hit.edge,d:hit.along});
   hit.edge.marked=true
  }
- const placed=[];
- for(const [x,z] of VakeMap.stops){
-  const h=r.streets.closest(x,z),e=h.edge;
-  if(e.avenue)continue;
-  if(h.d>12||placed.some(p=>hypot(p.x-x,p.z-z)<17))continue;
-  const side=((x-e.x)*e.a-(z-e.z)*e.b)<0?-1:1;
-  const [u,v]=streetPoint(e,h.along,(e.w+1.82)*side);
-  if(r.streets.near(u,v).some(q=>q!==e&&roadDistance(q,u,v)<q.w+.91))continue;
-  const p=mountFrame(u,v,e.angle+(side<0?PI:0),vakeY(u,v));
-  (layer(u,v).stops??=[]).push(p);placed.push(p)
- }
  for(const bay of VakeMap.bays){
   const [x,z]=bay;
   (layer(x,z).bays??=[]).push(bay)
@@ -323,7 +307,7 @@ function districtIndex(r){
    (cell.paths??=[]).push([x,z,X,Z])
   }
  }
- surveyIndex(layer,r.streets);groundsIndex(layer);
+ surveyIndex(layer,r.streets);groundsIndex(layer);detailIndex(layer);
  for(const park of VakeMap.green){
   const xs=park.map(q=>q[0]),zs=park.map(q=>q[1]),mx=min(...xs),Mz=max(...zs);
   for(let x=floor(mx/CITY_TILE);x<=floor(max(...xs)/CITY_TILE);x++)
@@ -337,6 +321,7 @@ function districtIndex(r){
 function cityBlock(r,i,j,lite){
  const x0=i*CITY_TILE,z0=j*CITY_TILE,key=i*4096+j;
  const b=new MountainBatch(),data=districtIndex(r).get(key),rngCell=rng(653742+37*key);
+ b.streets=r.streets;
  const n=lite?6:10,step=CITY_TILE/n;
  const urban=(x,z)=>!data?.parks?.some(p=>inCityPolygon(p,x,z))&&z<360&&z> -562&&(x> -521||z>185)&&!(x>614&&x<1313&&z>14)&&!(x>1270&&z>94)&&!(x>2190&&z> -285);
  const floorPoint=(x,z)=>[x,vakeY(x,z)-.32,z];
@@ -361,7 +346,7 @@ function cityBlock(r,i,j,lite){
    }else cityWall(b,a,rngCell,lite,r.streets)
   }
   for(const mark of data.labels||[])destinationBoard(b,mark);
-  surveyTile(b,data,r.streets,lite)
+  surveyTile(b,data,r.streets,lite);detailTile(b,data,r.streets,lite)
  }
  if(i>=-7&&i<=-3&&j===1)avenueStreetFurniture(b,i,lite);
  if(i===-7&&j===0)memorialWalk(b,lite);
@@ -375,26 +360,12 @@ function cityBlock(r,i,j,lite){
  if(i>=-13&&i<=-8&&j>=-2&&j<=2)stadiumDistrict(b,i,j,lite);
  if(i===-5&&j===-10)turtleLake(b,lite);
  if(i>=-7&&i<=-5&&j>=-9&&j<=1)lakeTram(b,i,j,lite);
- const hill=z0< -385&&x0< -425;
- const woods=x0< -882&&x0> -1577&&z0<117&&z0> -380;
- for(let k=0;k<(woods?(lite?67:172):hill?(lite?27:58):(lite?16:29));k++){
-  const x=x0+rngCell(0,CITY_TILE),z=z0+rngCell(0,CITY_TILE);
-  if(bespokeLot(x,z)||stadiumEntry(x,z)||x>389&&x<577&&z>281&&z<390||x>1480&&x<1587&&z>-62&&z<56||abs(x-1242)<26&&abs(z+301)<26||urban(x,z)||x< -2200||x>2570||z>620||z< -1360)continue;
-  if(!openGround(x,z)||x< -920&&x> -1300&&z<148&&z> -139&&k%3)continue;
-  if(x> -673&&x< -260&&z> -1174&&z< -967&&inTurtleLake(x,z))continue;
-  if(x> -660&&x< -435&&z> -1050&&z< -952&&k%5)continue;
-  if(x< -520&&x> -916&&(abs(x+.016*z+703)<12||x< -663&&x> -751&&z>149||x> -559&&z>152))continue;
-  if(data?.bays?.some(([u,v])=>hypot(u-x,v-z)<4.36))continue;
-  if(r.streets.near(x,z).some(q=>roadDistance(q,x,z)<q.w+3.4||nearApron(q.u,x,z,2)||nearApron(q.v,x,z,2)))continue;
-  if(hill&&k%3===0)b.tree(mountFrame(x,z,0,vakeY(x,z)-.28),0,0,rngCell(10.2,19.3),k%2,rngCell(0,PI),rngCell,lite);
-  else cityTree(b,x,z,rngCell(8.1,17.3),k,lite)
- }
+ canopyTrees(b,key,r.streets,lite);
  if(data){
   for(const {e,d} of data.crossings||[]){
    const at=(u,v)=>{const [x,z]=streetPoint(e,d+v,u);return [x,vakeY(x,z)+.073,z]};
    for(let u=-e.w+.45;u<e.w-.55;u+=.95)b.quad('stripe',at(u,-1.75),at(u+.48,-1.75),at(u+.48,1.75),at(u,1.75),0,0,1,1,1.12)
   }
-  for(const p of data.stops||[])waitingShelter(b,p,lite)
  }
  if(i===11&&j===-3){
   const x=1242,z=-301;
@@ -425,6 +396,9 @@ function vakeTiles(r,stage,rear=false){
  const p=r.vista?{x:eye.focus[0],z:eye.focus[2]}:r.you.ground,i=floor(p.x/CITY_TILE),j=floor(p.z/CITY_TILE),lite=!stage;
  const keep=new Set(),cache=stage?stage.chunks:(r.lite??=new Map());
  const radius=r.vista===1&&(r.landmark===8||r.landmark===6||r.landmark===1||r.landmark===undefined)?421:lite?(rear?164:software?245:304):stage.compact?342:396;
+ // While driving, only one far square per frame gets full detail. The far city
+ // covers the rest, so nothing stutters or appears out of nowhere.
+ const calm=stage&&!r.vista&&cache.size>12,later=[];
  const n=max(Math.ceil(radius/CITY_TILE),!rear&&abs(i+11)<=5&&abs(j+1)<=5?abs(i+11):0,!rear&&i>=-8&&i<=1&&j>=-2&&j<=4?abs(-3-i):0);
  for(let a=i-n;a<=i+n;a++)for(let z=j-n;z<=j+n;z++){
   const k=a*4096+z,x=(a+.5)*CITY_TILE-p.x,y=(z+.5)*CITY_TILE-p.z,d=hypot(x,y);
@@ -437,15 +411,8 @@ function vakeTiles(r,stage,rear=false){
   keep.add(k);
   let batch=cache.get(k);
   if(!batch){
-   batch=cityBlock(r,a,z,lite);
-   if(stage){
-    batch=batch.build(stage.materials);stage.scene.add(batch);
-    for(const o of batch.children){
-     const m=o.material;
-     o.userData.cast=![stage.materials.avJet,stage.materials.avSquare,stage.materials.road,stage.materials.stripe,stage.materials.busLane,stage.materials.grass,stage.materials.paving].includes(m)
-    }
-   }
-   cache.set(k,batch)
+   if(calm&&d>205){later.push([d,a,z,k]);continue}
+   batch=cityTileAdd(r,stage,cache,a,z,k,lite)
   }
   if(lite)projectTerrain(batch,d<126,true);
   else{
@@ -456,6 +423,11 @@ function vakeTiles(r,stage,rear=false){
    }
   }
  }
+ if(later.length){
+  later.sort((a,b)=>a[0]-b[0]);
+  const [d,a,z,k]=later[0],b=cityTileAdd(r,stage,cache,a,z,k,lite);
+  for(const o of b.children){o.castShadow=false;o.receiveShadow=false;o.layers.set(1)}
+ }
  if(!rear)for(const [k,b] of cache)if(!keep.has(k)){
   const u=Math.round(k/4096);
   if(abs(u-i)<=n&&abs(k-u*4096-j)<=n){
@@ -464,6 +436,17 @@ function vakeTiles(r,stage,rear=false){
   if(stage){stage.scene.remove(b);b.traverse(o=>o.geometry?.dispose())}
   cache.delete(k)
  }
+ if(stage&&!rear&&settings.graphics!==2)farCity(stage,r,new Map([...cache].map(([k,b])=>[k,b.visible])))
+}
+function cityTileAdd(r,stage,cache,a,z,k,lite){
+ let batch=cityBlock(r,a,z,lite);
+ plantTrunks(r,k,batch.trunks);
+ if(stage){
+  const skip=['avJet','avSquare','road','stripe','busLane','grass','paving','avCycle'].map(n=>stage.materials[n]);
+  batch=batch.build(stage.materials);stage.scene.add(batch);
+  for(const o of batch.children)o.userData.cast=!skip.includes(o.material)
+ }
+ cache.set(k,batch);return batch
 }
 function cityStage(stage,r){
  if(stage.environment!==r){

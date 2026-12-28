@@ -243,7 +243,9 @@ class Summit{
   for(const chunk of this.chunks.values()){
    this.scene.remove(chunk);chunk.traverse(o=>o.geometry?.dispose())
   }
-  this.chunks.clear()
+  this.chunks.clear();
+  for(const g of this.far?.values()||[]){this.scene.remove(g);g.traverse(o=>o.geometry?.dispose())}
+  this.far?.clear()
  }
  pass(s,mode){
   if(this.environment!==mode){

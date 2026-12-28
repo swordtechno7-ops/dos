@@ -62,7 +62,7 @@ function edgeHasShop(x,z,X,Z){
 function barrierPieces(streets){
  if(barrierPieces.list)return barrierPieces.list;
  const list=[],paths=new Map(),cell=(x,z)=>floor(x/16)*8192+floor(z/16);
- for(const path of VakeMap.paths)for(let i=1;i<path.length;i++){
+ for(const path of [...VakeMap.paths,...VakeExtra.walks.map(w=>ringOf(w.slice(1)))])for(let i=1;i<path.length;i++){
   const [x,z]=path[i-1],[X,Z]=path[i],n=Math.ceil(hypot(X-x,Z-z)/2);
   for(let j=0;j<=n;j++){
    const p=[mix(x,X,j/max(n,1)),mix(z,Z,j/max(n,1))],k=cell(...p);
@@ -79,7 +79,7 @@ function barrierPieces(streets){
   const flush=end=>{if(start!==null&&end>start)list.push({kind,h,x:mix(x,X,start/n),z:mix(z,Z,start/n),X:mix(x,X,end/n),Z:mix(z,Z,end/n)});start=null};
   for(let j=0;j<n;j++){
    const u=mix(x,X,(j+.5)/n),v=mix(z,Z,(j+.5)/n);
-   const open=venueNear(u,v)||u>-835&&u<-540&&v>90&&v<262||bespokeLot(u,v)||onPath(u,v)||laneAt(u,v)<.7||
+   const open=venueNear(u,v)||u>-835&&u<-540&&v>90&&v<262||bespokeLot(u,v)||onPath(u,v)||gateAt(u,v)||laneAt(u,v)<.7||
     streets.near(u,v).some(e=>roadDistance(e,u,v)<e.w+2.6||nearApron(e.u,u,v,2.4)||nearApron(e.v,u,v,2.4));
    if(open)flush(j);else start??=j
   }
@@ -88,7 +88,7 @@ function barrierPieces(streets){
  return barrierPieces.list=list
 }
 function drawBarrier(b,{kind,h,x,z,X,Z},lite){
- const w=hypot(X-x,Z-z),n=max(1,Math.ceil(w/6)),half=[.03,.11,.2,.34][kind],mat=['avFence','stone','concrete','avGreen'][kind];
+ const w=hypot(X-x,Z-z),n=max(1,Math.ceil(w/6)),half=[.03,.11,.2,.34][kind],mat=['avFence','stone','concrete','avHedge'][kind];
  const u=(Z-z)/w*half,v=(x-X)/w*half;
  for(let i=0;i<n;i++){
   const P=(t,y,s=0)=>{const a=mix(x,X,t),c=mix(z,Z,t);return [a+u*s,vakeY(a,c)+y,c+v*s]},s=i/n,t=(i+1)/n,r=w/n;
@@ -96,7 +96,7 @@ function drawBarrier(b,{kind,h,x,z,X,Z},lite){
    b.quad(mat,P(s,.04),P(t,.04),P(t,h),P(s,h),0,0,r/1.4,h/1.4,.9);
    if(!lite)b.post('avInk',mountFrame(P(s,0)[0],P(s,0)[2],0,P(s,0)[1]),0,h+.06,.07,-.2)
   }else{
-   for(const k of [-1,1])b.quad(mat,P(s,-.6,k),P(t,-.6,k),P(t,h,k),P(s,h,k),0,0,r/3,h/3,kind===3?.8:.86);
+   for(const k of [-1,1])b.quad(mat,P(s,-.6,k),P(t,-.6,k),P(t,h,k),P(s,h,k),0,0,r/3,h/3,kind===3?.92:.86);
    b.quad(kind===3?mat:'concrete',P(s,h,-1),P(t,h,-1),P(t,h,1),P(s,h,1),0,0,r/3,.2,kind===3?1:.98)
   }
  }
@@ -107,16 +107,11 @@ function mappedBench(b,[x,z],lite){
  if(!lite)for(const s of [-.68,.68])box('avInk',s,-.1,0,.07,.5,.44)
 }
 function surveyIndex(layer,streets){
- for(const [x,z] of VakeExtra.trees)(layer(x,z).trees??=[]).push([x,z]);
  for(const p of barrierPieces(streets))(layer((p.x+p.X)/2,(p.z+p.Z)/2).barriers??=[]).push(p);
  for(const p of VakeExtra.benches)(layer(p[0],p[1]).benches??=[]).push(p);
  surveySigns().forEach((s,i)=>(layer(s[2],s[3]).shops??=[]).push([...s.slice(0,6),i]))
 }
 function surveyTile(b,data,streets,lite){
- for(const [x,z] of data.trees||[]){
-  if(streets.near(x,z).some(e=>roadDistance(e,x,z)<e.w+.6)||bespokeLot(x,z)||stadiumEntry(x,z)||laneAt(x,z)<.5)continue;
-  const k=floor(abs(x*3+z*7));cityTree(b,x,z,7.4+k%9*.62,k,lite)
- }
  for(const p of data.barriers||[])drawBarrier(b,p,lite);
  for(const p of data.benches||[])mappedBench(b,p,lite);
  for(const s of data.shops||[])shopFront(b,s,lite)

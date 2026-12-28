@@ -482,7 +482,7 @@ function inCityPolygon(p,x,z){
 }
 function sidePath(b,[x,z,X,Z],streets,lite){
  const d=hypot(X-x,Z-z);if(d<.23)return;
- const width=.93+.21*sin(x*.1),m=Math.ceil(d/8),a=(Z-z)*width/d,f=(x-X)*width/d;
+ const width=promenade((x+X)/2,(z+Z)/2)?1.8:.93+.21*sin(x*.1),m=Math.ceil(d/8),a=(Z-z)*width/d,f=(x-X)*width/d;
  const p=(s,t)=>{
   const u=mix(x,X,s)+t*a,v=mix(z,Z,s)+t*f;return [u,vakeY(u,v)-.09,v]
  };

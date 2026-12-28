@@ -3,7 +3,7 @@
 // Reusable, indexed batches keep draw calls proportional to visible materials,
 // independent of how many rail supports, pines or rocks a section contains.
 class MountainBatch{
- constructor(){this.layers=new Map()}
+ constructor(){this.layers=new Map();this.trunks=[]}
  part(key){
   if(!this.layers.has(key))this.layers.set(key,{xyz:[],uv:[],indices:[],tint:[]});
   return this.layers.get(key)
@@ -35,6 +35,7 @@ class MountainBatch{
  }
  tree(p,x,y,h,idx,angle,rand,far=false){
   const pos=point(p,x,y),w=h*(idx===2?.51:.445)*rand(.93,1.11);
+  this.trunks.push([pos[0],pos[2],.09+h*.012,'Tree']);
   for(let i=0;i<(far?2:3);i++){
    const a=angle+i*(far?1.571:1.0472),dx=cos(a)*w*.5,dz=sin(a)*w*.5;
    const at=(u,v)=>[pos[0]+u*dx,pos[1]+v*h,pos[2]+u*dz];

@@ -68,7 +68,7 @@ function citySolids(streets){
   const p=i=>[-705+7.66*cos(i*PI/24),232.8+7.66*sin(i*PI/24)];
   add(...p(j),...p(j+1),'Fountain')
  }
- stadiumSolids(add);groundsSolids(add);
+ stadiumSolids(add);groundsSolids(add);detailSolids(add);
  box(-1085.6,138.6,-.123,34,1.3,0,0,'Gate');
  box(-1096,119.1,-.11,3.24,2.49);
  box(-741,174.4,-.092,7.29,4.78);
@@ -83,8 +83,8 @@ function wallsAt(r,x,z){
 // Resolve normal motion only. Road widths, junction radii and GPS snapping
 // play no part in the collision and cannot push the driver back to a lane.
 function facadeContact(r,x,z){
- const c=r.you,fx=sin(c.angle),fz=cos(c.angle),edges=wallsAt(r,x,z);
- const reach=c.slim?.34:.918,arm=c.slim?.44:1.338,r2=reach*reach,sign=r.rev?-1:1;
+ const c=r.you,fx=sin(c.angle),fz=cos(c.angle),edges=[...wallsAt(r,x,z),...trunksAt(r,x,z)];
+ const reach=c.slim?.34:.918,arm=c.slim?.44:1.338,sign=r.rev?-1:1;
  let impact=0,nx=0,nz=0,kind=null;
  for(let pass=0;pass<3;pass++){
   let moved=false;
@@ -93,12 +93,12 @@ function facadeContact(r,x,z){
    for(let k=-1;k<=1;k++){
     const u=x+k*arm*fx-w.x,v=z+k*arm*fz-w.z,t=clamp((u*w.dx+v*w.dz)/w.len);
     let a=u-w.dx*t,b=v-w.dz*t,d2=a*a+b*b;
-    if(d2>=r2)continue;
+    const R=reach+(w.rad||0);if(d2>=R*R)continue;
     const dist=Math.sqrt(d2);
     if(dist<.0001)continue;
     a/=dist;b/=dist;
     if((a*(c.ground.x-x)+b*(c.ground.z-z)+dist)<-.012){a=-a;b=-b}
-    const depth=reach+.001-dist;
+    const depth=R+.001-dist;
     x+=a*depth;z+=b*depth;moved=true;
     const speed=-sign*(a*sin(c.path)+b*cos(c.path))*c.v;
     if(speed>impact){impact=speed;nx=a;nz=b;kind=w.type}

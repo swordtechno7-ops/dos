@@ -48,7 +48,7 @@ function drapePolygon(b,mat,ring,h,tone,rep=7){
  for(const t of tri)cut(...t,0)
 }
 function drawLane(b,l,lite){
- const w=l[0]/2,mat=l[1]?'avTan':'tarmac',tone=l[1]?.74:1.12;
+ const w=l[0]/2,mat=l[1]?'gravel':'tarmac',tone=l[1]?1.05:1.12;
  const P=(x,z,h)=>[x,vakeY(x,z)+h,z];
  let far=0;
  for(let i=4;i<l.length;i+=2){
@@ -69,7 +69,7 @@ function drawLane(b,l,lite){
 function drawWalk(b,[steps,...p],lite){
  for(let i=2;i<p.length;i+=2){
   const [x,z,X,Z]=[p[i-2],p[i-1],p[i],p[i+1]],d=hypot(X-x,Z-z);if(d<.1)continue;
-  const w=steps?1.5:1.05,a=(Z-z)/d*w,c=(x-X)/d*w,n=Math.ceil(d/7);
+  const w=steps?1.5:promenade((x+X)/2,(z+Z)/2)?1.8:1.05,a=(Z-z)/d*w,c=(x-X)/d*w,n=Math.ceil(d/7);
   const P=(t,k,h)=>{const u=mix(x,X,t)+a*k,v=mix(z,Z,t)+c*k;return [u,vakeY(u,v)+h,v]};
   for(let j=0;j<n;j++)b.quad(steps?'avStone':'avPavement',P(j/n,-1,-.04),P(j/n,1,-.04),P((j+1)/n,1,-.04),P((j+1)/n,-1,-.04),0,0,.7,d/n/4,.86);
   if(steps&&!lite)for(let t=.5;t<d;t+=.62){

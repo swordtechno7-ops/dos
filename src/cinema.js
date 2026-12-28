@@ -80,7 +80,7 @@ function setMood(stage,r,display){
  for(const [name,mat] of Object.entries(stage.materials)){
   if(!mat.emissive)continue;
   mat.userData.shine??=mat.emissiveIntensity;
-  const lit=/^(lamp|amber|citySignal|avGlow|avSign|avDisplay|avRetail|avVenues|avLetter|avShops|avPlaces|avWindow|avFuel|avMarket)$/.test(name);
+  const lit=/^(lamp|amber|citySignal|avGlow|avSign|avDisplay|avRetail|avVenues|avLetter|avShops|avStops|avPlaces|avWindow|avFuel|avMarket)$/.test(name);
   mat.emissiveIntensity=mat.userData.shine*(lit?signs:glow)
  }
  stage.cityNight.value=stage.night;
