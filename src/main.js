@@ -49,7 +49,7 @@ function updateSettings(){
  $('tipKey').innerHTML=riding()?'<kbd>Space</kbd> Wheelie':'<kbd>F</kbd> Drift';
  $('handLabel').textContent=riding()?'Wheelie':'Handbrake';$('hand').setAttribute('aria-label',riding()?'Wheelie':'Handbrake');
  body.dataset.vista=String(!!race?.vista);
- body.dataset.state=state;body.classList.toggle('touch',mobile);
+ body.dataset.state=state;body.classList.toggle('touch',mobile);body.dataset.steer=steerNames[steerMode()];if(state==='home')drawHomeLevel();
  body.dataset.camera=cameras[settings.cam];
  if(settings.cam!==2){
   $('mirrorRim').style.removeProperty('--glassOffset');glance.stamp=''
@@ -83,7 +83,7 @@ function updateSettings(){
 function icon(id,key,label){
  const b=$(id);b.title=label;b.setAttribute('aria-label',label);b.querySelector('use').setAttribute('href','#'+key)
 }
-const pads=['brake','gas','hand'];
+const pads=['brake','gas','hand','left','right'],flat=id=>id==='left'||id==='right';
 function refreshPads(){
  for(let id of pads){
   let pressure=0;
@@ -98,10 +98,11 @@ function clearInput(){
 }
 function inputState(){
  const press=(a,b,c)=>keyboard.has(a)||keyboard.has(b)||keyboard.has(c);
+ const keys=Number(press('ArrowRight','KeyD'))-Number(press('ArrowLeft','KeyA')),phone=phoneAxis();
  return {
   sensitivity:settings.sensitivity,
-  axis:wheelInput.axis(Number(press('ArrowRight','KeyD'))-Number(press('ArrowLeft','KeyA'))),
-  wheel:wheelInput.pointer!==null,
+  axis:wheelInput.axis(keys||phone),
+  wheel:wheelInput.pointer!==null||!keys&&steerMode()===2&&phone!==0,
   brake:press('KeyS','ArrowDown')?1:held.brake||0,
   hand:press('Space','KeyH')?1:held.hand||0,
   gas:press('ArrowUp','KeyW')?1:held.gas||0
@@ -114,7 +115,7 @@ function bindControls(){
   b.onpointerdown=e=>{
    if(panel||state!=='drive'||(e.pointerType==='mouse'&&e.button!==0))return;
    e.preventDefault();
-   touch.set(e.pointerId,{id,origin:e.clientY,travel:max(55,b.clientHeight*.8),level:1});
+   touch.set(e.pointerId,{id,origin:e.clientY,travel:max(55,b.clientHeight*.8),level:1});buzz(7);
    try{b.setPointerCapture(e.pointerId)}catch(_){}
    refreshPads()
   };
@@ -127,7 +128,7 @@ function bindControls(){
    if(active.id!==over&&pads.includes(over)){
     active.id=over;active.origin=e.clientY;active.travel=max(55,$(over).clientHeight*.8)
    }
-   active.level=clamp(1-(e.clientY-active.origin-8)/active.travel);
+   active.level=flat(active.id)?1:clamp(1-(e.clientY-active.origin-8)/active.travel);
    refreshPads()
   }
   b.onlostpointercapture=releasePad
@@ -341,7 +342,7 @@ function donePanel(){
 function backToGame(){
  if(panel==='finish')return home();
  if(panel==='busted')return;
- if((panel==='settings'||panel==='controls'||panel==='restart')&&race){panel='';pause();return}
+ if((panel==='settings'||panel==='controls'||panel==='restart'||panel==='missions')&&race){panel='';pause();return}
  donePanel()
 }
 function home(){
@@ -357,8 +358,10 @@ function pause(){
  if(state!=='drive'||!race||race.done||panel||loading)return;
  updateBest();
  dialog('pause',race.city?'Vake  /  Tbilisi':race.roam?race.drift?'Drift park':'Highway':race.trial?'Downhill time trial':'Alpine Rush','Paused');
+ if(race.city)action('Missions',()=>{panel='';missionsPanel()},'Level '+playerLevel().n);
  if(race.city)action('Vake map',cityGuide,race.visited.size+' of '+cityLocations.length+' explored');
  else if(race.roam)action('Score',null,driveScore(race).toLocaleString('en-US')+'   /   Best '+(race.drift?settings.bestPad:settings.bestHighway).toLocaleString('en-US'));
+ phoneRows(()=>{panel='';pause()});
  if(race.city)action('Traffic',()=>{cycleTraffic();panel='';pause()},settings.quiet?'Off':trafficLevel());
  if(race.city&&summit)action('Time of day',()=>{cycleTime();panel='';pause()},moods[settings.daytime].name);
  if(race.city&&summit)action('Cinema camera',()=>{donePanel();toggleDirector()},director.on?'On':'Off');
@@ -410,6 +413,7 @@ function controls(){
  info('Turn the rim with your finger or drag across the center. Release to straighten up. In Vake or Highway, pause to choose Calm, Medium or Quick steering.');
  info(!settings.roam&&settings.auto?'Auto throttle is on. Hold Gas for full power. Brake always takes priority.':'Release Gas to coast. Slide your finger down a pedal to ease the pressure.');
  if(!settings.roam)info('Turn into a bend, tap the handbrake, then steer gently into the slide. Use the camera to switch between Chase, Bumper, Rear quarter and Cockpit.');
+ if(settings.city)info('Map © OpenStreetMap contributors, ODbL. Trees from canopy height maps by WRI and Meta, CC BY 4.0.');
  action(state==='home'?(settings.roam?settings.drift?'Start drift':'Drive now':settings.trial?'Start run':'Start race'):'Resume',state==='home'?start:donePanel,'',true)
 }
 function preferences(){
@@ -417,6 +421,7 @@ function preferences(){
  function toggle(key){
   settings[key]=key==='cam'?nextCamera(settings.cam):key==='auto'?!settings[key]:1-settings[key];save();updateSettings();preferences()
  }
+ phoneRows(preferences);
  action('Difficulty',()=>toggle('skill'),settings.skill?'Pro':'Sport');
  if(settings.city)action('Time of day',()=>{cycleTime();preferences()},moods[settings.daytime].name);
  if(settings.city)action('Police chase',()=>{settings.police=!settings.police;save();preferences()},settings.police?'On':'Off');
@@ -502,8 +507,8 @@ async function init(){
  resize();await prepareTrack()
 }
 async function start(entry){
- if(loading)return;
- loading=true;if(settings.sound)engine.init();donePanel();
+ if(loading||askSteering(entry))return;
+ loading=true;phoneStage();if(settings.sound)engine.init();donePanel();
  if(!ready||summit&&!summit.tick)$('loading').hidden=false;
  try{
   if(loadError){loadError=false;resources=prepareTrack()}
@@ -527,7 +532,7 @@ function drawCruise(r,input){
  $('keytips').style.opacity=!r.started&&W/H>1.26?'1':'0';
  $('chaseHud').hidden=!r.city;
  if(r.city){
-  drawPolice(r);drawTrick(r);drawCityMap(r);
+  drawPolice(r);drawTrick(r);drawCityMap(r);drawMission();
   const nearby=p.v>.65?-1:nearbyVenue(p.ground);
   $('stadiumView').hidden=nearby<0;
   if(nearby>=0){
@@ -622,9 +627,9 @@ function onTick(now){
  let n=max(1,Math.ceil(dt*120));for(let j=0;j<n;j++)race.update(dt/n,data);
  wheelInput.animate(race.clock<0?data.axis:race.steer,dt,data.wheel?0:data.axis);
  race.you.rimAngle=wheelInput.degrees*D2R;
- engine.update(race,settings.sound&&!panel);
+ engine.update(race,settings.sound&&!panel);missionTick(race,dt);
  for(let ev of race.notify){
-  engine.event(ev.name,ev.val);
+  engine.event(ev.name,ev.val);phoneEvent(ev.name,ev.val);
   if(ev.name==='sector'){
    const duration=race.splits[ev.val-1]-(race.splits[ev.val-2]||0),prior=settings.trialSectors[settings.skill]?.[ev.val-1];
    notifyText='Sector '+ev.val+'   ·   '+fmt(duration)+(race.trial&&prior?'   '+(duration>=prior?'+':'')+(duration-prior).toFixed(2)+' s':'');
@@ -636,7 +641,7 @@ function onTick(now){
  if(race.done)finish();
  if(race?.bust)bustedPanel()
 }
-setupInstruments();bindControls();setupGarage();setupCabin();setupStudio();updateSettings();
+setupInstruments();bindControls();setupGarage();setupCabin();setupStudio();setupMissions();updateSettings();
 wheelInput.onDrag=degrees=>{
  if(settings.cam===2&&eye?.inside&&!panel)paintHands(degrees)
 };

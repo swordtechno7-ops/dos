@@ -7,7 +7,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const src=name=>readFileSync(resolve(root,'src',name),'utf8');
 export const order=('three core pipeline assets cars dents vehicle-render pass hud-draw audio wheel garage noise '+
  'pbr-cars batch film highway traffic-bodies landscape mirror summit cabin hands vake-map vake-extra vake-detail vake-streets '+
- 'avenue frontage market buildings park landmarks city atlas survey grounds detail stadium real-car-data real-cars scooters scooter-models scooter-hud economy store-key store police cinema main').split(' ');
+ 'avenue frontage market buildings park landmarks city atlas survey grounds detail stadium real-car-data real-cars scooters scooter-models scooter-hud economy store-key store police cinema phone missions main').split(' ');
 let page=src('shell.html');
 for(const name of order){
  const code=src(name+'.js');

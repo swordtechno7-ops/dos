@@ -1058,6 +1058,21 @@ body[data-scooter=true] #hand{border-radius:999px;border-color:var(--ride)}
 body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.9em;height:1.9em}body[data-scooter=true] #hand.pressed{background:var(--ride);border-color:#fff}body[data-scooter=true] #hand.pressed .rideArt{color:#fff}
 @media(max-width:710px) and (orientation:portrait){body[data-scooter=true] #steering{width:calc(100vw - var(--left) - var(--right) - var(--pedalWidth) - 16px)}body[data-scooter=true] #glance{left:var(--left);transform:none;bottom:calc(var(--floor) + var(--unit)*1.65)}}
 @media(max-height:560px) and (orientation:landscape){#trick{position:absolute;right:calc(100% + 26px);top:0;white-space:nowrap}#trickGauge{width:92px}}
+/* phone controls and missions */
+#missionChip{display:block;width:100%;margin-top:6px;padding:5px 8px 6px;text-align:left;background:#101923c9;border:1px solid #ffffff38;border-radius:6px;color:#eef3f6;font:600 .69rem/1.28 Road,sans-serif;pointer-events:auto}
+#missionChip b{color:#ffc93c;font-weight:700}#missionChip span{display:block}
+#missionChip>i{display:block;height:3px;margin-top:4px;border-radius:2px;background:#ffffff2b;overflow:hidden}#missionBar{display:block;height:100%;background:#ffc93c;transform-origin:left;transition:transform .3s}
+body.cinema #missionChip,body:not([data-city=true]) #missionsBtn{display:none}
+#missionsBtn{position:relative}#missionBadge{position:absolute;right:-9px;top:2px;width:9px;height:9px;border-radius:50%;background:#ffc93c;box-shadow:0 0 0 3px #ffc93c44}
+.item .missionLine{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,#ffc93c calc(var(--part)*100%),transparent 0)}.item:has(.missionLine){position:relative}
+#arrows{display:none;position:absolute;left:var(--left);bottom:var(--floor);gap:12px;z-index:4;pointer-events:none}
+#arrows button{width:clamp(74px,11.5vw,112px);height:clamp(74px,11.5vw,112px);border-radius:20px;pointer-events:auto;touch-action:none;color:#fff;background:linear-gradient(160deg,#1c2834d9,#0c131bd9);border:1px solid #ffffff4a;box-shadow:0 6px 16px #0007}
+#arrows svg{width:52%;height:52%;stroke-width:2.6;pointer-events:none}#arrows button.pressed{background:#ee4f17;border-color:#ffae72;transform:scale(.96)}
+body.touch[data-steer=Arrows] #arrows{display:flex}
+body.touch:is([data-steer=Arrows],[data-steer=Tilt]):not([data-camera=Cockpit]) #steering{display:none}
+body.touch[data-steer=Arrows]:not([data-camera=Cockpit]) #glance{left:var(--left);transform:none;bottom:calc(var(--floor) + clamp(74px,11.5vw,112px) + 10px)}
+body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);transform:none;bottom:var(--floor)}
+@media(max-width:710px) and (orientation:portrait){#arrows button{width:20vw;height:20vw}[data-city=true] #cityHud #missionChip{position:absolute;top:192px;left:0;width:140px;font-size:.66rem}.actions{gap:12px!important}.actions .ghost{font-size:.8rem;gap:.35em}#missionBadge{right:-4px;top:-3px}}
 </style>
 </head>
 <body data-state="home">
@@ -1097,9 +1112,10 @@ body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.
    <div class="actions">
     <button class="primary" id="start"><svg aria-hidden="true"><use href="#check"/></svg><strong>Drive now</strong></button>
     <button class="ghost" id="garageBtn"><svg aria-hidden="true"><use href="#car"/></svg>Garage</button>
+    <button class="ghost" id="missionsBtn"><svg aria-hidden="true"><use href="#check"/></svg>Missions<i id="missionBadge" hidden></i></button>
    </div>
   </div>
-  <div class="coinTag" id="homeCoins">Wallet <b id="homeWallet"></b></div>
+  <div class="coinTag" id="homeCoins"><span id="homeLevel"></span> &nbsp;·&nbsp; Wallet <b id="homeWallet"></b></div>
   <div id="record" hidden><svg aria-hidden="true"><use href="#clock"/></svg>Best time <strong id="bestTime"></strong></div>
  </div>
  <section id="garage" aria-label="Garage">
@@ -1143,7 +1159,7 @@ body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.
   <div class="wing" id="wingL" aria-hidden="true"><canvas id="wingGlassL"></canvas><i></i></div>
   <div class="wing" id="wingR" aria-hidden="true"><canvas id="wingGlassR"></canvas><i></i></div>
   <button id="damageButton" title="Inspect damage · I" aria-label="Inspect damage" aria-keyshortcuts="I" hidden><svg><use href="#car"/></svg><span>Damage</span></button>
-  <div id="cityHud"><button id="cityMap" aria-label="Open Vake map" aria-keyshortcuts="G" title="Vake map · G"><canvas id="navigator" width="378" height="206"></canvas><span id="cityName">Vake</span></button><span class="attribution">© OpenStreetMap contributors</span><button id="stadiumView" hidden>View stadium</button></div>
+  <div id="cityHud"><button id="cityMap" aria-label="Open Vake map" aria-keyshortcuts="G" title="Vake map · G"><canvas id="navigator" width="378" height="206"></canvas><span id="cityName">Vake</span></button><span class="attribution">© OpenStreetMap contributors</span><button id="missionChip" title="Next mission"><span id="missionText"></span><b id="missionPart"></b><i><i id="missionBar"></i></i></button><button id="stadiumView" hidden>View stadium</button></div>
   <div id="chaseHud" hidden>
    <div id="wanted"><div id="stars" role="img" aria-label="Wanted level"></div><small id="chaseText"></small></div>
    <div id="wallet"><b id="walletAmount">0</b></div>
@@ -1201,6 +1217,7 @@ body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.
      <path d="M110 2v6 M2 110h6m204 0h6" stroke="#fff"/>
     </svg>
    </div>
+   <div id="arrows" role="group" aria-label="Steering"><button id="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button id="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
    <div id="glance" role="group" aria-label="Look around">
     <button id="lookL" aria-label="Look left" title="Look left · Q"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button id="lookAhead" aria-label="Look forward" title="Look ahead · X"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Look</span></button>
@@ -6808,7 +6825,7 @@ function gpuMirror(stage,r,now){
  uniforms.rightGlass.value.set(...(box.wings?.[1]||[0,0,0,0]));
  // Reuse the previous frame between 18–30 Hz updates. The reflected image
  // stays in graphics memory all the way through the tone mapping pass.
- const interval=1/(stage.quality===2?16:stage.compact?22:30);
+ const interval=1/(stage.quality>=2?16:stage.compact?22:30);
  if(stage.lastDrive===r&&stage.lastGlass===box&&now>=stage.lastGlassTime&&now-stage.lastGlassTime<interval)return;
  stage.lastGlassTime=now;stage.lastDrive=r;stage.lastGlass=box;
  const rear=stage.backLens,view=mirrorPose(r),[x,y,z]=view.position;
@@ -7203,15 +7220,16 @@ class Summit{
     const average=this.budget/this.frames;
     this.frames=0;this.budget=0;
     this.updates=average<.019?this.updates+1:0;
-    if(average>.037&&this.quality<2)this.quality++;
-    if(this.updates>8&&this.quality>0){this.quality--;this.updates=0}
+    // Phones aim for 60 frames a second and have two smaller steps in reserve.
+    if(average>(this.compact?.0225:.037)&&this.quality<(this.compact?4:2))this.quality++;
+    if(this.updates>(this.compact?22:8)&&this.quality>0){this.quality--;this.updates=0}
    }
   }else this.budget=this.frames=this.updates=0;
   const tier=display||settings.graphics===1?0:settings.graphics===2?max(1,this.quality):this.quality;
   if(this.w!==W||this.h!==H||this.scale!==tier){
    if(this.w!==W||this.h!==H)this.gpu.setSize(W,H,false);
    this.w=W;this.h=H;this.scale=tier;
-   const ratio=[1,.825,.665][tier];
+   const ratio=[1,.825,.665,.56,.48][tier];
    this.layer.full.samples=tier?0:this.samples;
    this.layer.resize(max(1,Math.round(W*ratio)),max(1,Math.round(H*ratio)))
   }
@@ -36985,7 +37003,9 @@ function vakeTiles(r,stage,rear=false){
  if(!rear)updatePlaza(stage,r);
  const p=r.vista?{x:eye.focus[0],z:eye.focus[2]}:r.you.ground,i=floor(p.x/CITY_TILE),j=floor(p.z/CITY_TILE),lite=!stage;
  const keep=new Set(),cache=stage?stage.chunks:(r.lite??=new Map());
- const radius=r.vista===1&&(r.landmark===8||r.landmark===6||r.landmark===1||r.landmark===undefined)?421:lite?(rear?164:software?245:304):stage.compact?342:396;
+ const radius=r.vista===1&&(r.landmark===8||r.landmark===6||r.landmark===1||r.landmark===undefined)?421:lite?(rear?164:software?245:304):stage.compact?(stage.quality>2?250:342):396;
+ // A phone that struggles gives up distant shadows before anything else.
+ const shade=stage?.compact&&!r.vista?[130,130,100,72,58][stage.quality]:147;
  // While driving, only one far square per frame gets full detail. The far city
  // covers the rest, so nothing stutters or appears out of nowhere.
  const calm=stage&&!r.vista&&cache.size>12,later=[];
@@ -37008,7 +37028,7 @@ function vakeTiles(r,stage,rear=false){
   else{
    batch.visible=true;
    for(const o of batch.children){
-    o.castShadow=o.userData.cast&&d<(r.vista?195:147);
+    o.castShadow=o.userData.cast&&d<(r.vista?195:shade);
     o.receiveShadow=d<154;o.layers.set(d<144?0:1)
    }
   }
@@ -40190,7 +40210,7 @@ class PoliceForce{
   this.r.message('Police! Lose them',2.6)
  }
  end(escaped){
-  if(escaped){const bonus=20*this.peak;pay(bonus,'Escaped');this.earned+=bonus;this.r.message('You lost them   ·   +'+price(this.earned),3.2)}
+  if(escaped){const bonus=20*this.peak;pay(bonus,'Escaped');missionEscape(this.r,this.peak);this.earned+=bonus;this.r.message('You lost them   ·   +'+price(this.earned),3.2)}
   this.heat=this.stars=this.peak=0;this.cooling=false;this.arrest=0;this.calm=escaped?22:16;
   for(const v of this.units)v.leaving=true
  }
@@ -40631,6 +40651,195 @@ function openingEye(r,view,t){
  const back=eye.arm;aimEye([mix(base[0],X,min(1,q*3)),y,mix(base[2],Z,min(1,q*3))],[p.x,p.y+.9,p.z],f);
  eye.mid=mix(H*.5-f*slope,eye.mid,min(1,q*2.5));eye.angle=yaw;eye.a=cos(yaw);eye.b=sin(yaw)
 }
+</script><script>"use strict";
+// Phone layer: three ways to steer, vibration, full screen in landscape and
+// a screen that stays awake while driving.
+const steerNames=['Wheel','Arrows','Tilt'];
+const handheld=()=>mobile&&matchMedia('(pointer:coarse)').matches;
+const tilt={value:0,seen:0,on:false};
+function buzz(pattern){
+ if(settings.haptics===false||!mobile)return;
+ try{navigator.vibrate?.(pattern)}catch(e){}
+}
+// The up direction expressed in screen axes needs no calibration: turning the
+// phone like a wheel steers, however far back the driver holds it.
+function readTilt(e){
+ if(e.beta===null||e.gamma===null||e.beta===undefined)return;
+ const b=e.beta*D2R,g=e.gamma*D2R,a=(screen.orientation?.angle??window.orientation??0)*D2R;
+ const x=-cos(b)*sin(g),y=sin(b),right=x*cos(a)-y*sin(a);
+ const roll=Math.asin(clamp(-right,-1,1))/D2R,k=clamp((abs(roll)-1.6)/[30,25,20][settings.sensitivity]);
+ tilt.value=Math.sign(roll)*k**1.18;tilt.seen=performance.now()
+}
+async function startTilt(){
+ if(tilt.on)return true;
+ try{
+  const E=window.DeviceOrientationEvent;
+  if(!E)return false;
+  if(E.requestPermission&&await E.requestPermission()!=='granted')return false;
+  addEventListener('deviceorientation',readTilt);tilt.on=true;return true
+ }catch(e){return false}
+}
+function steerMode(){return mobile?settings.touchSteer||0:0}
+async function pickSteering(n,again){
+ settings.touchSteer=n;save();updateSettings();
+ let works=n!==2||await startTilt();
+ // Some pages and tablets allow the sensor but never send a reading.
+ if(n===2&&works&&!tilt.seen){await new Promise(done=>setTimeout(done,700));works=tilt.seen>0}
+ if(!works&&settings.touchSteer===2){settings.touchSteer=1;save();updateSettings();coinPop('Tilt is not available here. Arrows are on.',true)}
+ again?.()
+}
+// Analog steering from the arrows or the phone's tilt, -1 to 1.
+function phoneAxis(){
+ const m=steerMode();
+ if(m===1)return (held.right||0)-(held.left||0);
+ return m===2&&performance.now()-tilt.seen<700?tilt.value:0
+}
+function phoneRows(again){
+ if(!mobile)return;
+ action('Touch steering',()=>pickSteering((steerMode()+1)%3,again),steerNames[steerMode()]);
+ if(navigator.vibrate)action('Vibration',()=>{settings.haptics=settings.haptics===false;save();buzz(25);again()},settings.haptics===false?'Off':'On')
+}
+async function phoneStage(){
+ if(!mobile)return;
+ if(steerMode()===2)startTilt();
+ if(!phoneStage.done&&handheld()&&!window.VakeApp){
+  phoneStage.done=true;
+  try{
+   const el=document.documentElement;
+   if(!document.fullscreenElement&&el.requestFullscreen)await el.requestFullscreen({navigationUI:'hide'});
+   await screen.orientation?.lock?.('landscape')
+  }catch(e){}
+ }
+ try{phoneStage.awake??=await navigator.wakeLock?.request('screen');phoneStage.awake?.addEventListener('release',()=>phoneStage.awake=null,{once:true})}catch(e){}
+}
+// The first drive on a phone asks how to steer. Settings can change it later.
+function askSteering(entry){
+ if(!handheld()||settings.touchSteer!==undefined)return false;
+ dialog('steer','Before you drive','How do you want to steer?');
+ [['Arrows','Two big buttons'],['Tilt','Turn the phone like a wheel'],['Wheel','Drag the wheel or handlebars']].forEach(([name,note])=>
+  action(name,async()=>{$('options').inert=true;await pickSteering(steerNames.indexOf(name));$('options').inert=false;donePanel();start(entry)},note,false,'steerPick'));
+ info('You can change this any time in the pause menu.');
+ return true
+}
+function phoneEvent(name,val){
+ if(name==='metal')buzz(min(120,24+70*(val||0)));
+ else if(name==='bump')buzz(35);
+ else if(name==='star')buzz([28,40,28]);
+ else if(name==='coin')buzz(16)
+}
+// The Android app calls this for the Back button. False lets the app close.
+function phoneBack(){
+ if(state==='garage'&&!panel){if(studio.open)closeStudio();else home();return true}
+ if(panel){if($('store')&&!$('store').hidden)closeStore();else backToGame();return true}
+ if(state==='drive'){if(race?.vista)stadiumCamera(0);else pause();return true}
+ return false
+}
+</script><script>"use strict";
+// Three running missions, a player level and a daily gift. Everything pays in
+// game coins and is saved with the rest of the progress.
+const missionKinds={
+ drive:{goals:[1,2,4,7],pay:20,text:n=>'Drive '+n+' km',unit:'km'},
+ wheelie:{goals:[3,5,8,12],pay:25,text:n=>'Hold a wheelie for '+n+' s',unit:'s',best:true},
+ escape:{goals:[1,2,3,4,5],pay:30,text:n=>'Lose the police at '+n+(n===1?' star':' stars'),unit:'★',best:true},
+ stops:{goals:[2,3,5,8],pay:25,text:n=>'Stop at '+n+' bus stops',unit:''},
+ clean:{goals:[1,2,3,5],pay:25,text:n=>'Drive '+n+' km without a crash',unit:'km',best:true},
+ earn:{goals:[25,60,120,250],pay:30,text:n=>'Earn '+n+' coins in one chase',unit:'',best:true},
+ link:{goals:[1],pay:40,text:()=>'Ride from Meskhi gate to the park fountain',unit:''}
+};
+const missionOrder=['drive','stops','wheelie','escape','link','clean','earn'];
+const dailyGifts=[25,40,60,80,100,150,250];
+function missionState(){
+ const m=settings.missions??={slots:[],done:{},next:0,xp:0,day:'',streak:0,shown:0};
+ for(let guard=0;m.slots.length<3&&guard<20;guard++){
+  const k=missionOrder[m.next++%missionOrder.length],i=m.done[k]||0;
+  if(m.slots.some(s=>s.k===k)||k==='link'&&i)continue;
+  m.slots.push({k,i:min(i,missionKinds[k].goals.length-1),p:0})
+ }
+ return m
+}
+const missionGoal=s=>missionKinds[s.k].goals[s.i];
+const missionText=s=>missionKinds[s.k].text(missionGoal(s));
+const missionPay=s=>Math.round(missionKinds[s.k].pay*(1+.6*s.i)/5)*5;
+function playerLevel(xp=missionState().xp){
+ let n=1,need=100;
+ while(xp>=need){xp-=need;n++;need=100+40*(n-1)}
+ return {n,xp,need}
+}
+// Kinds marked best keep the highest single attempt, the others add up.
+function missionAdd(kind,value,r){
+ const m=missionState(),at=m.slots.findIndex(s=>s.k===kind);
+ if(at<0||!(value>0))return;
+ const s=m.slots[at],goal=missionGoal(s);
+ s.p=missionKinds[kind].best?max(s.p,value):s.p+value;
+ if(s.p<goal-1e-6)return;
+ const before=playerLevel(m.xp).n,coins=missionPay(s),text=missionText(s);
+ m.xp+=40+20*s.i;m.done[kind]=(m.done[kind]||0)+1;m.slots.splice(at,1);missionState();m.shown=at%m.slots.length;
+ pay(coins,'Mission');r?.message('Mission done   ·   '+text,2.8);r?.event('coin',1);
+ const now=playerLevel(m.xp).n;
+ if(now>before){pay(25*now,'Level '+now);r?.event('star',1)}
+ save()
+}
+function missionTick(r,dt){
+ if(!r.city||!r.started)return;
+ const c=r.you,q=r.quest??={far:r.travelled,hits:r.hits||0,clean:0,stops:new Set(),clock:0,gate:-99,chase:0,peak:0};
+ const f=r.police;
+ if(f?.stars){q.peak=max(q.peak,f.peak);q.chase=f.earned||0}
+ q.clock+=dt;if(q.clock<.25)return;q.clock=0;
+ const d=r.travelled-q.far;q.far=r.travelled;
+ if((r.hits||0)!==q.hits||c.fall>0){q.hits=r.hits||0;q.clean=0}
+ if(d>0&&d<40){q.clean+=d*.001;missionAdd('drive',d*.001,r);missionAdd('clean',q.clean,r)}
+ if(r.airTime>0&&c.wheelie>.2)missionAdd('wheelie',r.airTime,r);
+ if(q.chase)missionAdd('earn',q.chase,r);
+ const {x,z}=c.ground;
+ if(c.v<1.3)for(const [i,s] of VakeDetail.stops.entries())if(!q.stops.has(i)&&abs(s[0]-x)<9&&abs(s[1]-z)<9){
+  q.stops.add(i);missionAdd('stops',1,r);r.message('Bus stop   ·   '+(s[3]||'№'+s[4]),1.8);break
+ }
+ if(hypot(x+975,z+85)<22)q.gate=r.clock;
+ if(r.clock-q.gate<150&&hypot(x+705,z-30)<27)missionAdd('link',1,r)
+}
+function missionEscape(r,peak){missionAdd('escape',peak,r);if(r.quest)r.quest.chase=r.quest.peak=0}
+function missionPart(s){
+ const goal=missionGoal(s),p=min(s.p,goal),u=missionKinds[s.k].unit;
+ return (goal<=12&&(u==='km'||u==='s')?p.toFixed(1):floor(p))+' / '+goal+(u?' '+u:'')
+}
+function drawMission(){
+ const m=missionState(),s=m.slots[m.shown%m.slots.length],el=$('missionChip');
+ const stamp=s.k+s.i+missionPart(s);
+ if(el.dataset.stamp===stamp)return;
+ el.dataset.stamp=stamp;$('missionText').textContent=missionText(s);
+ $('missionPart').textContent=missionPart(s);
+ $('missionBar').style.transform='scaleX('+clamp(s.p/missionGoal(s))+')'
+}
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+function giftReady(){return missionState().day!==dayKey()}
+function giftDay(){
+ const m=missionState(),y=new Date();y.setDate(y.getDate()-1);
+ return m.day===dayKey(y)?m.streak%7:0
+}
+function claimGift(){
+ if(!giftReady())return;
+ const m=missionState(),i=giftDay();m.streak=i+1;m.day=dayKey();
+ pay(dailyGifts[i],'Daily gift');save();buzz(30);missionsPanel();drawHomeLevel()
+}
+function missionsPanel(){
+ const m=missionState(),l=playerLevel();
+ dialog('missions','Level '+l.n+'   ·   '+l.xp+' / '+l.need+' XP','Missions');
+ if(giftReady()){const i=giftDay();action('Take today’s gift · '+dailyGifts[i]+' coins',claimGift,'',true,'gift')}
+ m.slots.forEach((s,i)=>{
+  const b=action(missionText(s),()=>{m.shown=i;save();missionsPanel()},missionPart(s)+'   ·   '+missionPay(s)+' coins',false,i===m.shown%m.slots.length?'you':'');
+  const bar=document.createElement('i');bar.className='missionLine';bar.style.setProperty('--part',clamp(s.p/missionGoal(s)));b.append(bar)
+ });
+ if(!giftReady())info('Next daily gift tomorrow: '+dailyGifts[m.streak%7]+' coins. Tap a mission to follow it while you drive.');
+ else info('Come back every day: the gift grows to '+dailyGifts[6]+' coins on day 7.');
+ action(race?'Back':'Done',backToGame,'',true)
+}
+function drawHomeLevel(){
+ const l=playerLevel();$('homeLevel').textContent='Level '+l.n;$('missionBadge').hidden=!giftReady()
+}
+function setupMissions(){
+ $('missionsBtn').onclick=missionsPanel;
+ $('missionChip').onclick=()=>{const m=missionState();m.shown=(m.shown+1)%m.slots.length;save();drawMission();$('missionChip').blur()}
+}
 </script><script>
 "use strict";
 const $=id=>document.getElementById(id),body=document.body,engine=new DriveAudio();
@@ -40682,7 +40891,7 @@ function updateSettings(){
  $('tipKey').innerHTML=riding()?'<kbd>Space</kbd> Wheelie':'<kbd>F</kbd> Drift';
  $('handLabel').textContent=riding()?'Wheelie':'Handbrake';$('hand').setAttribute('aria-label',riding()?'Wheelie':'Handbrake');
  body.dataset.vista=String(!!race?.vista);
- body.dataset.state=state;body.classList.toggle('touch',mobile);
+ body.dataset.state=state;body.classList.toggle('touch',mobile);body.dataset.steer=steerNames[steerMode()];if(state==='home')drawHomeLevel();
  body.dataset.camera=cameras[settings.cam];
  if(settings.cam!==2){
   $('mirrorRim').style.removeProperty('--glassOffset');glance.stamp=''
@@ -40716,7 +40925,7 @@ function updateSettings(){
 function icon(id,key,label){
  const b=$(id);b.title=label;b.setAttribute('aria-label',label);b.querySelector('use').setAttribute('href','#'+key)
 }
-const pads=['brake','gas','hand'];
+const pads=['brake','gas','hand','left','right'],flat=id=>id==='left'||id==='right';
 function refreshPads(){
  for(let id of pads){
   let pressure=0;
@@ -40731,10 +40940,11 @@ function clearInput(){
 }
 function inputState(){
  const press=(a,b,c)=>keyboard.has(a)||keyboard.has(b)||keyboard.has(c);
+ const keys=Number(press('ArrowRight','KeyD'))-Number(press('ArrowLeft','KeyA')),phone=phoneAxis();
  return {
   sensitivity:settings.sensitivity,
-  axis:wheelInput.axis(Number(press('ArrowRight','KeyD'))-Number(press('ArrowLeft','KeyA'))),
-  wheel:wheelInput.pointer!==null,
+  axis:wheelInput.axis(keys||phone),
+  wheel:wheelInput.pointer!==null||!keys&&steerMode()===2&&phone!==0,
   brake:press('KeyS','ArrowDown')?1:held.brake||0,
   hand:press('Space','KeyH')?1:held.hand||0,
   gas:press('ArrowUp','KeyW')?1:held.gas||0
@@ -40747,7 +40957,7 @@ function bindControls(){
   b.onpointerdown=e=>{
    if(panel||state!=='drive'||(e.pointerType==='mouse'&&e.button!==0))return;
    e.preventDefault();
-   touch.set(e.pointerId,{id,origin:e.clientY,travel:max(55,b.clientHeight*.8),level:1});
+   touch.set(e.pointerId,{id,origin:e.clientY,travel:max(55,b.clientHeight*.8),level:1});buzz(7);
    try{b.setPointerCapture(e.pointerId)}catch(_){}
    refreshPads()
   };
@@ -40760,7 +40970,7 @@ function bindControls(){
    if(active.id!==over&&pads.includes(over)){
     active.id=over;active.origin=e.clientY;active.travel=max(55,$(over).clientHeight*.8)
    }
-   active.level=clamp(1-(e.clientY-active.origin-8)/active.travel);
+   active.level=flat(active.id)?1:clamp(1-(e.clientY-active.origin-8)/active.travel);
    refreshPads()
   }
   b.onlostpointercapture=releasePad
@@ -40974,7 +41184,7 @@ function donePanel(){
 function backToGame(){
  if(panel==='finish')return home();
  if(panel==='busted')return;
- if((panel==='settings'||panel==='controls'||panel==='restart')&&race){panel='';pause();return}
+ if((panel==='settings'||panel==='controls'||panel==='restart'||panel==='missions')&&race){panel='';pause();return}
  donePanel()
 }
 function home(){
@@ -40990,8 +41200,10 @@ function pause(){
  if(state!=='drive'||!race||race.done||panel||loading)return;
  updateBest();
  dialog('pause',race.city?'Vake  /  Tbilisi':race.roam?race.drift?'Drift park':'Highway':race.trial?'Downhill time trial':'Alpine Rush','Paused');
+ if(race.city)action('Missions',()=>{panel='';missionsPanel()},'Level '+playerLevel().n);
  if(race.city)action('Vake map',cityGuide,race.visited.size+' of '+cityLocations.length+' explored');
  else if(race.roam)action('Score',null,driveScore(race).toLocaleString('en-US')+'   /   Best '+(race.drift?settings.bestPad:settings.bestHighway).toLocaleString('en-US'));
+ phoneRows(()=>{panel='';pause()});
  if(race.city)action('Traffic',()=>{cycleTraffic();panel='';pause()},settings.quiet?'Off':trafficLevel());
  if(race.city&&summit)action('Time of day',()=>{cycleTime();panel='';pause()},moods[settings.daytime].name);
  if(race.city&&summit)action('Cinema camera',()=>{donePanel();toggleDirector()},director.on?'On':'Off');
@@ -41043,6 +41255,7 @@ function controls(){
  info('Turn the rim with your finger or drag across the center. Release to straighten up. In Vake or Highway, pause to choose Calm, Medium or Quick steering.');
  info(!settings.roam&&settings.auto?'Auto throttle is on. Hold Gas for full power. Brake always takes priority.':'Release Gas to coast. Slide your finger down a pedal to ease the pressure.');
  if(!settings.roam)info('Turn into a bend, tap the handbrake, then steer gently into the slide. Use the camera to switch between Chase, Bumper, Rear quarter and Cockpit.');
+ if(settings.city)info('Map © OpenStreetMap contributors, ODbL. Trees from canopy height maps by WRI and Meta, CC BY 4.0.');
  action(state==='home'?(settings.roam?settings.drift?'Start drift':'Drive now':settings.trial?'Start run':'Start race'):'Resume',state==='home'?start:donePanel,'',true)
 }
 function preferences(){
@@ -41050,6 +41263,7 @@ function preferences(){
  function toggle(key){
   settings[key]=key==='cam'?nextCamera(settings.cam):key==='auto'?!settings[key]:1-settings[key];save();updateSettings();preferences()
  }
+ phoneRows(preferences);
  action('Difficulty',()=>toggle('skill'),settings.skill?'Pro':'Sport');
  if(settings.city)action('Time of day',()=>{cycleTime();preferences()},moods[settings.daytime].name);
  if(settings.city)action('Police chase',()=>{settings.police=!settings.police;save();preferences()},settings.police?'On':'Off');
@@ -41135,8 +41349,8 @@ async function init(){
  resize();await prepareTrack()
 }
 async function start(entry){
- if(loading)return;
- loading=true;if(settings.sound)engine.init();donePanel();
+ if(loading||askSteering(entry))return;
+ loading=true;phoneStage();if(settings.sound)engine.init();donePanel();
  if(!ready||summit&&!summit.tick)$('loading').hidden=false;
  try{
   if(loadError){loadError=false;resources=prepareTrack()}
@@ -41160,7 +41374,7 @@ function drawCruise(r,input){
  $('keytips').style.opacity=!r.started&&W/H>1.26?'1':'0';
  $('chaseHud').hidden=!r.city;
  if(r.city){
-  drawPolice(r);drawTrick(r);drawCityMap(r);
+  drawPolice(r);drawTrick(r);drawCityMap(r);drawMission();
   const nearby=p.v>.65?-1:nearbyVenue(p.ground);
   $('stadiumView').hidden=nearby<0;
   if(nearby>=0){
@@ -41255,9 +41469,9 @@ function onTick(now){
  let n=max(1,Math.ceil(dt*120));for(let j=0;j<n;j++)race.update(dt/n,data);
  wheelInput.animate(race.clock<0?data.axis:race.steer,dt,data.wheel?0:data.axis);
  race.you.rimAngle=wheelInput.degrees*D2R;
- engine.update(race,settings.sound&&!panel);
+ engine.update(race,settings.sound&&!panel);missionTick(race,dt);
  for(let ev of race.notify){
-  engine.event(ev.name,ev.val);
+  engine.event(ev.name,ev.val);phoneEvent(ev.name,ev.val);
   if(ev.name==='sector'){
    const duration=race.splits[ev.val-1]-(race.splits[ev.val-2]||0),prior=settings.trialSectors[settings.skill]?.[ev.val-1];
    notifyText='Sector '+ev.val+'   ·   '+fmt(duration)+(race.trial&&prior?'   '+(duration>=prior?'+':'')+(duration-prior).toFixed(2)+' s':'');
@@ -41269,7 +41483,7 @@ function onTick(now){
  if(race.done)finish();
  if(race?.bust)bustedPanel()
 }
-setupInstruments();bindControls();setupGarage();setupCabin();setupStudio();updateSettings();
+setupInstruments();bindControls();setupGarage();setupCabin();setupStudio();setupMissions();updateSettings();
 wheelInput.onDrag=degrees=>{
  if(settings.cam===2&&eye?.inside&&!panel)paintHands(degrees)
 };
@@ -41600,5 +41814,9 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Tree positions and heights
+Derived from High Resolution Canopy Height Maps by WRI and Meta, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Changes were made.
 </script>
 </body></html>

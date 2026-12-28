@@ -59,7 +59,7 @@ function gpuMirror(stage,r,now){
  uniforms.rightGlass.value.set(...(box.wings?.[1]||[0,0,0,0]));
  // Reuse the previous frame between 18–30 Hz updates. The reflected image
  // stays in graphics memory all the way through the tone mapping pass.
- const interval=1/(stage.quality===2?16:stage.compact?22:30);
+ const interval=1/(stage.quality>=2?16:stage.compact?22:30);
  if(stage.lastDrive===r&&stage.lastGlass===box&&now>=stage.lastGlassTime&&now-stage.lastGlassTime<interval)return;
  stage.lastGlassTime=now;stage.lastDrive=r;stage.lastGlass=box;
  const rear=stage.backLens,view=mirrorPose(r),[x,y,z]=view.position;

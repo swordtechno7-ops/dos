@@ -326,15 +326,16 @@ class Summit{
     const average=this.budget/this.frames;
     this.frames=0;this.budget=0;
     this.updates=average<.019?this.updates+1:0;
-    if(average>.037&&this.quality<2)this.quality++;
-    if(this.updates>8&&this.quality>0){this.quality--;this.updates=0}
+    // Phones aim for 60 frames a second and have two smaller steps in reserve.
+    if(average>(this.compact?.0225:.037)&&this.quality<(this.compact?4:2))this.quality++;
+    if(this.updates>(this.compact?22:8)&&this.quality>0){this.quality--;this.updates=0}
    }
   }else this.budget=this.frames=this.updates=0;
   const tier=display||settings.graphics===1?0:settings.graphics===2?max(1,this.quality):this.quality;
   if(this.w!==W||this.h!==H||this.scale!==tier){
    if(this.w!==W||this.h!==H)this.gpu.setSize(W,H,false);
    this.w=W;this.h=H;this.scale=tier;
-   const ratio=[1,.825,.665][tier];
+   const ratio=[1,.825,.665,.56,.48][tier];
    this.layer.full.samples=tier?0:this.samples;
    this.layer.resize(max(1,Math.round(W*ratio)),max(1,Math.round(H*ratio)))
   }

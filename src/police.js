@@ -52,7 +52,7 @@ class PoliceForce{
   this.r.message('Police! Lose them',2.6)
  }
  end(escaped){
-  if(escaped){const bonus=20*this.peak;pay(bonus,'Escaped');this.earned+=bonus;this.r.message('You lost them   ·   +'+price(this.earned),3.2)}
+  if(escaped){const bonus=20*this.peak;pay(bonus,'Escaped');missionEscape(this.r,this.peak);this.earned+=bonus;this.r.message('You lost them   ·   +'+price(this.earned),3.2)}
   this.heat=this.stars=this.peak=0;this.cooling=false;this.arrest=0;this.calm=escaped?22:16;
   for(const v of this.units)v.leaving=true
  }

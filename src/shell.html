@@ -1058,6 +1058,21 @@ body[data-scooter=true] #hand{border-radius:999px;border-color:var(--ride)}
 body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.9em;height:1.9em}body[data-scooter=true] #hand.pressed{background:var(--ride);border-color:#fff}body[data-scooter=true] #hand.pressed .rideArt{color:#fff}
 @media(max-width:710px) and (orientation:portrait){body[data-scooter=true] #steering{width:calc(100vw - var(--left) - var(--right) - var(--pedalWidth) - 16px)}body[data-scooter=true] #glance{left:var(--left);transform:none;bottom:calc(var(--floor) + var(--unit)*1.65)}}
 @media(max-height:560px) and (orientation:landscape){#trick{position:absolute;right:calc(100% + 26px);top:0;white-space:nowrap}#trickGauge{width:92px}}
+/* phone controls and missions */
+#missionChip{display:block;width:100%;margin-top:6px;padding:5px 8px 6px;text-align:left;background:#101923c9;border:1px solid #ffffff38;border-radius:6px;color:#eef3f6;font:600 .69rem/1.28 Road,sans-serif;pointer-events:auto}
+#missionChip b{color:#ffc93c;font-weight:700}#missionChip span{display:block}
+#missionChip>i{display:block;height:3px;margin-top:4px;border-radius:2px;background:#ffffff2b;overflow:hidden}#missionBar{display:block;height:100%;background:#ffc93c;transform-origin:left;transition:transform .3s}
+body.cinema #missionChip,body:not([data-city=true]) #missionsBtn{display:none}
+#missionsBtn{position:relative}#missionBadge{position:absolute;right:-9px;top:2px;width:9px;height:9px;border-radius:50%;background:#ffc93c;box-shadow:0 0 0 3px #ffc93c44}
+.item .missionLine{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,#ffc93c calc(var(--part)*100%),transparent 0)}.item:has(.missionLine){position:relative}
+#arrows{display:none;position:absolute;left:var(--left);bottom:var(--floor);gap:12px;z-index:4;pointer-events:none}
+#arrows button{width:clamp(74px,11.5vw,112px);height:clamp(74px,11.5vw,112px);border-radius:20px;pointer-events:auto;touch-action:none;color:#fff;background:linear-gradient(160deg,#1c2834d9,#0c131bd9);border:1px solid #ffffff4a;box-shadow:0 6px 16px #0007}
+#arrows svg{width:52%;height:52%;stroke-width:2.6;pointer-events:none}#arrows button.pressed{background:#ee4f17;border-color:#ffae72;transform:scale(.96)}
+body.touch[data-steer=Arrows] #arrows{display:flex}
+body.touch:is([data-steer=Arrows],[data-steer=Tilt]):not([data-camera=Cockpit]) #steering{display:none}
+body.touch[data-steer=Arrows]:not([data-camera=Cockpit]) #glance{left:var(--left);transform:none;bottom:calc(var(--floor) + clamp(74px,11.5vw,112px) + 10px)}
+body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);transform:none;bottom:var(--floor)}
+@media(max-width:710px) and (orientation:portrait){#arrows button{width:20vw;height:20vw}[data-city=true] #cityHud #missionChip{position:absolute;top:192px;left:0;width:140px;font-size:.66rem}.actions{gap:12px!important}.actions .ghost{font-size:.8rem;gap:.35em}#missionBadge{right:-4px;top:-3px}}
 </style>
 </head>
 <body data-state="home">
@@ -1097,9 +1112,10 @@ body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.
    <div class="actions">
     <button class="primary" id="start"><svg aria-hidden="true"><use href="#check"/></svg><strong>Drive now</strong></button>
     <button class="ghost" id="garageBtn"><svg aria-hidden="true"><use href="#car"/></svg>Garage</button>
+    <button class="ghost" id="missionsBtn"><svg aria-hidden="true"><use href="#check"/></svg>Missions<i id="missionBadge" hidden></i></button>
    </div>
   </div>
-  <div class="coinTag" id="homeCoins">Wallet <b id="homeWallet"></b></div>
+  <div class="coinTag" id="homeCoins"><span id="homeLevel"></span> &nbsp;·&nbsp; Wallet <b id="homeWallet"></b></div>
   <div id="record" hidden><svg aria-hidden="true"><use href="#clock"/></svg>Best time <strong id="bestTime"></strong></div>
  </div>
  <section id="garage" aria-label="Garage">
@@ -1143,7 +1159,7 @@ body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.
   <div class="wing" id="wingL" aria-hidden="true"><canvas id="wingGlassL"></canvas><i></i></div>
   <div class="wing" id="wingR" aria-hidden="true"><canvas id="wingGlassR"></canvas><i></i></div>
   <button id="damageButton" title="Inspect damage · I" aria-label="Inspect damage" aria-keyshortcuts="I" hidden><svg><use href="#car"/></svg><span>Damage</span></button>
-  <div id="cityHud"><button id="cityMap" aria-label="Open Vake map" aria-keyshortcuts="G" title="Vake map · G"><canvas id="navigator" width="378" height="206"></canvas><span id="cityName">Vake</span></button><span class="attribution">© OpenStreetMap contributors</span><button id="stadiumView" hidden>View stadium</button></div>
+  <div id="cityHud"><button id="cityMap" aria-label="Open Vake map" aria-keyshortcuts="G" title="Vake map · G"><canvas id="navigator" width="378" height="206"></canvas><span id="cityName">Vake</span></button><span class="attribution">© OpenStreetMap contributors</span><button id="missionChip" title="Next mission"><span id="missionText"></span><b id="missionPart"></b><i><i id="missionBar"></i></i></button><button id="stadiumView" hidden>View stadium</button></div>
   <div id="chaseHud" hidden>
    <div id="wanted"><div id="stars" role="img" aria-label="Wanted level"></div><small id="chaseText"></small></div>
    <div id="wallet"><b id="walletAmount">0</b></div>
@@ -1201,6 +1217,7 @@ body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.
      <path d="M110 2v6 M2 110h6m204 0h6" stroke="#fff"/>
     </svg>
    </div>
+   <div id="arrows" role="group" aria-label="Steering"><button id="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button id="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button></div>
    <div id="glance" role="group" aria-label="Look around">
     <button id="lookL" aria-label="Look left" title="Look left · Q"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button id="lookAhead" aria-label="Look forward" title="Look ahead · X"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Look</span></button>

@@ -395,7 +395,9 @@ function vakeTiles(r,stage,rear=false){
  if(!rear)updatePlaza(stage,r);
  const p=r.vista?{x:eye.focus[0],z:eye.focus[2]}:r.you.ground,i=floor(p.x/CITY_TILE),j=floor(p.z/CITY_TILE),lite=!stage;
  const keep=new Set(),cache=stage?stage.chunks:(r.lite??=new Map());
- const radius=r.vista===1&&(r.landmark===8||r.landmark===6||r.landmark===1||r.landmark===undefined)?421:lite?(rear?164:software?245:304):stage.compact?342:396;
+ const radius=r.vista===1&&(r.landmark===8||r.landmark===6||r.landmark===1||r.landmark===undefined)?421:lite?(rear?164:software?245:304):stage.compact?(stage.quality>2?250:342):396;
+ // A phone that struggles gives up distant shadows before anything else.
+ const shade=stage?.compact&&!r.vista?[130,130,100,72,58][stage.quality]:147;
  // While driving, only one far square per frame gets full detail. The far city
  // covers the rest, so nothing stutters or appears out of nowhere.
  const calm=stage&&!r.vista&&cache.size>12,later=[];
@@ -418,7 +420,7 @@ function vakeTiles(r,stage,rear=false){
   else{
    batch.visible=true;
    for(const o of batch.children){
-    o.castShadow=o.userData.cast&&d<(r.vista?195:147);
+    o.castShadow=o.userData.cast&&d<(r.vista?195:shade);
     o.receiveShadow=d<154;o.layers.set(d<144?0:1)
    }
   }

@@ -17,6 +17,18 @@ Open the file in a browser with WebGL2. Older devices fall back to a simpler ren
 | Handbrake (cars) | Space |
 | Map | G |
 
+On a phone the first drive asks how to steer: arrows, tilt or the wheel. The pause menu changes it later and also switches vibration.
+
+## Android app
+
+    android/build.sh          # writes dist/Vake-Rush.apk
+
+The script lists the packages it needs. It signs with your own key from `VAKE_KEYSTORE`. Keep that key safe and out of this repository, because Android only installs updates signed with the same key. Raise `VERSION_CODE` for every update. The app shows the same HTML file full screen and has no internet permission.
+
+## Coins and real money
+
+Game coins are earned by playing and cannot be bought. The Dualtron and the Lamborghini cost real money instead. `src/store.js` holds the shop. Put your payment page addresses in `storeFront.pay` there. `node tools/make-store-keys.mjs <folder outside this repository>` makes a new signing key and a private page that creates unlock codes for buyers. The game checks codes offline, so a determined person can still bypass them.
+
 ## Where things are
 
 | File | What it does |
@@ -27,6 +39,9 @@ Open the file in a browser with WebGL2. Older devices fall back to a simpler ren
 | `src/real-car-data.js`, `real-cars.js` | outlines and graphics of the everyday cars |
 | `src/vake-*.js`, `grounds.js`, `stadium.js` | the district and the stadium surroundings |
 | `src/cinema.js` | time of day, lighting, colour, intro |
-| `tools/fetch_overture.py`, `build_vake_data.py` | download and convert the map data |
+| `src/vake-detail.js`, `detail.js` | bus stops, real trees, gates, street furniture, far city |
+| `src/missions.js` | missions, player level, daily gift |
+| `src/phone.js` | touch and tilt steering, vibration, full screen |
+| `tools/fetch_overture.py`, `build_vake_data.py`, `build_vake_detail.py` | download and convert the map data |
 
 See `CREDITS.md` for data sources.
