@@ -8,6 +8,7 @@ const rides=[
  {id:'lada',name:'Lada 2107',price:0,style:17,a:.36,top:40,gears:.5,voice:[2,.8,.95],note:'The Zhiguli · 145 km/h'},
  {id:'xiaomi',name:'Xiaomi Pro 2',price:1,scooter:'xiaomi',style:31,top:7.2,note:'25 km/h · Light'},
  {id:'max',name:'Ninebot Max G30',price:2,scooter:'max',style:32,top:8.6,note:'30 km/h · Long range'},
+ {id:'g3',name:'Ninebot Max G3',price:2.5,scooter:'g3',style:34,top:12.5,note:'45 km/h · 80 km range'},
  {id:'dualtron',name:'Dualtron Thunder 2',price:3,scooter:'dualtron',style:33,top:27.4,note:'98 km/h · Dual motor'},
  {id:'astra',name:'Opel Astra',price:5,style:11,a:.44,top:48,gears:.57,voice:[2,.9,.8],note:'Hatchback · 173 km/h'},
  {id:'zafira',name:'Opel Zafira',price:7,style:15,a:.43,top:49,gears:.57,voice:[2,.85,.8],note:'Family van · 176 km/h'},

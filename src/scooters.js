@@ -3,10 +3,11 @@
 // Electric scooters. Sizes follow the manufacturers' figures: wheel radius r,
 // tyre width w, wheelbase, deck, bar height, plus what each motor can do.
 const scooterSpecs={
- g2:{name:'KuKirin G2',r:.127,w:.075,base:.86,deck:[.52,.2,.2,.075],bar:1.19,barW:.29,stem:.027,spring:true,accent:0xf46a12,power:3.7,brake:6.6,range:55,lift:1},
- xiaomi:{name:'Xiaomi Pro 2',r:.108,w:.052,base:.84,deck:[.5,.15,.155,.055],bar:1.13,barW:.215,stem:.024,accent:0xd2202f,power:2.1,brake:5.4,range:45,lift:.86},
- max:{name:'Ninebot Max G30',r:.127,w:.062,base:.88,deck:[.52,.172,.175,.075],bar:1.17,barW:.235,stem:.031,accent:0xf2c314,power:2.3,brake:5.8,range:65,lift:.88},
- dualtron:{name:'Dualtron Thunder 2',r:.143,w:.108,base:.94,deck:[.56,.265,.225,.105],bar:1.25,barW:.33,stem:.034,spring:true,twin:true,accent:0x18a8ff,power:6.6,brake:8.4,range:170,lift:1.18}
+ g2:{name:'KuKirin G2',r:.127,w:.07,base:.88,deck:[.48,.185,.212,.092],bar:1.17,barW:.295,stem:.0245,headY:.45,headZ:.352,rake:.2,words:'down',spring:true,accent:0xf47a14,power:3.7,brake:6.6,range:55,lift:1},
+ xiaomi:{name:'Xiaomi Pro 2',r:.108,w:.05,base:.84,deck:[.53,.15,.155,.055],bar:1.13,barW:.215,stem:.022,headY:.36,headZ:.362,rake:.2,accent:0xd2202f,power:2.1,brake:5.4,range:45,lift:.86},
+ max:{name:'Ninebot Max G30',r:.127,w:.062,base:.88,deck:[.56,.172,.175,.075],bar:1.17,barW:.235,stem:.029,headY:.44,headZ:.37,rake:.19,accent:0xf2c314,power:2.3,brake:5.8,range:65,lift:.88},
+ dualtron:{name:'Dualtron Thunder 2',r:.143,w:.102,base:.95,deck:[.6,.265,.235,.105],bar:1.25,barW:.33,stem:.034,headY:.42,headZ:.32,rake:.16,spring:true,twin:true,accent:0x18a8ff,power:6.6,brake:8.4,range:170,lift:1.18},
+ g3:{name:'Ninebot Max G3',r:.14,w:.0635,base:.93,deck:[.62,.185,.215,.105],bar:1.299,barW:.295,stem:.027,headY:.57,headZ:.4,rake:.19,spring:true,accent:0xe0202c,power:4.4,brake:7,range:80,lift:1.05}
 };
 function riding(){const v=ride();return v?.scooter?scooterSpecs[v.scooter]:null}
 const WHEELIE_MAX=1.3,WHEELIE_BALANCE=.86;
@@ -115,7 +116,7 @@ function scooterHit(r,dx,dz,power,other){
 
 // ---------------------------------------------------------------- appearance
 // One 1024 px sheet wraps the whole scooter: deck, sides, stem and guards.
-const wrapZones=[['Deck',0,0,1024,340],['Sides',0,360,1024,180],['Stem',0,560,1024,220],['Guards',0,800,1024,224]];
+const wrapZones=[['Deck',0,0,1024,340],['Left side',0,350,1024,120],['Right side',0,480,1024,120],['Stem',0,612,1024,188],['Arms & guards',0,812,1024,212]];
 const wrapKey=id=>storeKey+'.wrap.'+id;
 const wraps={};
 function wrapFor(id){
@@ -132,6 +133,8 @@ function dressWrap(w,paint){
  // Grip tape with a painted border under the drawing.
  c.fillStyle='#17191c';c.fillRect(26,22,972,296);
  const rand=rng(71);c.fillStyle='#ffffff12';for(let i=0;i<2600;i++)c.fillRect(rand(26,996),rand(22,316),2,2);
+ // The maker's own graphics sit under the drawing.
+ c.save();factoryArt[w.id]?.(c);c.restore();
  c.drawImage(w.art,0,0);
  return true
 }
@@ -164,84 +167,6 @@ class ScooterRig{
   w.skin??=new THREE.MeshPhysicalMaterial({map:w.map,roughness:.34,metalness:.12,clearcoat:.8,clearcoatRoughness:.16,side:THREE.DoubleSide});
   w.skin.roughness=playerPaint()===8?.8:.34;w.skin.clearcoat=playerPaint()===8?0:.8;
   return w.skin
- }
- build(id){
-  const T=THREE,s=scooterSpecs[id],m={...this.mats,skin2:this.texture(id)},g=new T.Group(),steer=new T.Group();
-  m.accent=this.mats.accent.clone();m.accent.color.setHex(s.accent);m.glow=this.mats.glow.clone();m.glow.emissive.setHex(s.accent);
-  const B=s.base/2,[dl,dw,dy,dt]=s.deck,R=s.r,W=s.w;
-  const put=(geo,mat,x,y,z,parent=g)=>{const q=new T.Mesh(geo,mat);q.position.set(x,y,-z);q.castShadow=q.receiveShadow=true;parent.add(q);return q};
-  const box=(mat,x,y,z,w,h,d,parent=g)=>put(new T.BoxGeometry(w,h,d),mat,x,y,z,parent);
-  const rod=(mat,a,b,r,parent=g,r2=r)=>{
-   const A=new T.Vector3(a[0],a[1],-a[2]),C=new T.Vector3(b[0],b[1],-b[2]),v=C.clone().sub(A);
-   const q=new T.Mesh(new T.CylinderGeometry(r2,r,v.length(),16),mat);q.position.copy(A).lerp(C,.5);q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());q.castShadow=true;parent.add(q);return q
-  };
-  const uv=(q,fn)=>{const a=q.geometry.attributes,n=a.uv;for(let i=0;i<n.count;i++){const [u,v]=fn(a.position.getX(i),a.position.getY(i),a.position.getZ(i),n.getX(i),n.getY(i),i);n.setXY(i,u/1024,1-v/1024)}n.needsUpdate=true;return q};
-  // Deck: a rounded slab. The top uses the first zone, the edges the second.
-  const plan=new T.Shape(),c=.045,X=dw/2,L=dl/2;
-  plan.moveTo(-X+c,-L);plan.lineTo(X-c,-L);plan.quadraticCurveTo(X,-L,X,-L+c);plan.lineTo(X,L-c);plan.quadraticCurveTo(X,L,X-c,L);plan.lineTo(-X+c,L);plan.quadraticCurveTo(-X,L,-X,L-c);plan.lineTo(-X,-L+c);plan.quadraticCurveTo(-X,-L,-X+c,-L);
-  const slab=new T.ExtrudeGeometry(plan,{depth:dt-.012,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:2,curveSegments:6});slab.rotateX(-PI/2);
-  const normals=slab.attributes.normal,deck=new T.Mesh(slab,m.skin2);
-  uv(deck,(x,y,z,_,__,i)=>normals.getY(i)>.7?[512-z/dl*1010,170+x/dw*336]:normals.getY(i)<-.7?[4,900]:[512-z/dl*1010*Math.sign(x||1),540-(y/dt)*176]);
-  deck.position.set(0,dy-dt+.006,0);deck.castShadow=deck.receiveShadow=true;g.add(deck);
-  if(s.twin||id==='g2')for(const q of [-1,1])box(m.glow,q*(X+.007),dy-dt*.72,0,.005,.012,dl*.8);
-  box(m.black,0,dy-dt-.006,0,dw*.82,.016,dl*.9);
-  // Wheels: tyre, rim, hub motor and disc.
-  const wheel=(parent,z,y)=>{
-   const spin=new T.Group();spin.position.set(0,y,-z);parent.add(spin);
-   const tyre=new T.Mesh(new T.TorusGeometry(R-W*.42,W*.42,14,36),m.rubber);tyre.rotation.y=PI/2;tyre.scale.z=1.1;tyre.castShadow=true;spin.add(tyre);
-   for(let i=0;i<30;i++){const q=new T.Mesh(new T.BoxGeometry(W*.62,.005,.012),m.rubber),a=i*TAU/30;q.position.set(0,cos(a)*(R-.001),sin(a)*(R-.001));q.rotation.x=a;spin.add(q)}
-   const cyl=(mat,r,w,x=0)=>{const q=new T.Mesh(new T.CylinderGeometry(r,r,w,28),mat);q.rotation.z=PI/2;q.position.x=x;spin.add(q)};
-   cyl(m.dark,R-W*.72,W*.62);cyl(m.black,R*.52,W*.9);cyl(m.alloy,.016,W+.05);cyl(m.alloy,R*.6,.003,W*.62);
-   for(let i=0;i<6;i++){const a=i*TAU/6,q=new T.Mesh(new T.BoxGeometry(W*.66,R*.32,.014),m.accent);q.position.set(0,cos(a)*R*.6,sin(a)*R*.6);q.rotation.x=a;if(s.spring)spin.add(q)}
-   return spin
-  };
-  const rear=wheel(g,-B,R),fz=B;
-  // Rear arms, springs, guard and lamp.
-  const guard=(parent,z,y,from,to,back)=>{
-   const q=new T.Mesh(new T.CylinderGeometry(R+.022,R+.022,W+.03,24,1,true,from,to-from),m.skin2);
-   q.rotation.z=PI/2;q.position.set(0,y,-z);q.castShadow=true;
-   uv(q,(x,h,d,u,v)=>[u*500+(back?512:6),806+v*212]);parent.add(q);return q
-  };
-  for(const q of [-1,1]){
-   const x=q*(W/2+.02);
-   rod(s.spring?m.accent:m.dark,[x,dy-dt*.55,-L+.03],[x,R,-B],.013);
-   if(s.spring){rod(m.alloy,[x,dy+.005,-L+.04],[x,R+.05,-B+.035],.008);
-    for(let i=0;i<6;i++){const t=(i+.5)/6,k=put(new T.TorusGeometry(.018,.0045,6,14),m.accent,x,mix(dy+.005,R+.05,t),mix(-L+.04,-B+.035,t));k.rotation.x=PI/2-.5}}
-  }
-  guard(g,-B,R,PI*.5-1.75,PI*.5+.55,true);
-  box(m.red,0,R*2+.012,-B-R*.72,.05,.026,.016);box(m.skin2,0,dy-.02,-L-.03,min(dw*.8,.17),dt*.6,.07);
-  // Folding neck, then everything that turns with the bar.
-  const headZ=B-.095,headY=dy+.13,rake=.2;
-  rod(m.black,[0,dy-dt*.4,L-.02],[0,headY-.04,headZ+.0],.034);rod(m.dark,[0,dy-.01,L-.06],[0,headY-.02,headZ],.024);
-  const pivot=new T.Group();pivot.position.set(0,headY,-headZ);pivot.rotation.x=rake;g.add(pivot);pivot.add(steer);
-  const H=(s.bar-headY)/cos(rake);
-  const collar=new T.Mesh(new T.CylinderGeometry(.04,.043,.09,20),m.dark);collar.position.y=.0;steer.add(collar);
-  box(m.accent,0,.055,-.035,.03,.05,.03,steer);
-  const post=new T.Mesh(new T.CylinderGeometry(s.stem,s.stem*1.08,H-.02,24,1),m.skin2);post.position.y=H/2;post.castShadow=true;
-  uv(post,(x,y,z,u,v)=>[14+v*996,566+((u+.25)%1)*208]);steer.add(post);
-  if(s.twin){const led=box(m.glow,0,H*.52,-s.stem-.002,.012,H*.62,.004,steer);led.castShadow=false;const front=box(m.glow,0,H*.52,s.stem+.002,.012,H*.62,.004,steer);front.castShadow=false}
-  const bar=new T.Mesh(new T.CylinderGeometry(.0145,.0145,s.barW*2,14),m.black);bar.rotation.z=PI/2;bar.position.y=H;steer.add(bar);
-  for(const q of [-1,1]){
-   const grip=new T.Mesh(new T.CylinderGeometry(.0205,.0205,.12,14),m.rubber);grip.rotation.z=PI/2;grip.position.set(q*(s.barW-.06),H,0);grip.castShadow=true;steer.add(grip);
-   const end=new T.Mesh(new T.CylinderGeometry(.0225,.0225,.01,14),m.accent);end.rotation.z=PI/2;end.position.set(q*(s.barW+.004),H,0);steer.add(end);
-   rod(m.alloy,[q*(s.barW-.15),H-.006,.018],[q*(s.barW-.02),H-.02,.05],.005,steer)
-  }
-  box(m.black,0,H+.014,.005,.075,.03,.06,steer);const screen=box(m.screen,0,H+.0305,.0,.056,.003,.036,steer);screen.castShadow=false;
-  const lampY=id==='dualtron'?.12:H-.13;
-  const lamp=new T.Mesh(new T.CylinderGeometry(.026,.022,.035,18),m.black);lamp.rotation.x=PI/2;lamp.position.set(0,lampY,-s.stem-.018);steer.add(lamp);
-  const lens=new T.Mesh(new T.CircleGeometry(.021,18),m.lamp);lens.rotation.y=PI;lens.position.set(0,lampY,-s.stem-.037);steer.add(lens);
-  // The fork reaches the front axle from the raked neck.
-  const axle=new T.Vector3(0,R-headY,-(fz-headZ)).applyAxisAngle(new T.Vector3(1,0,0),-rake);
-  for(const q of [-1,1]){
-   const x=q*(W/2+.022);
-   rod(s.spring?m.accent:m.dark,[x*.8,-.02,0],[x,axle.y,-axle.z],.013,steer);
-   if(s.spring)for(let i=0;i<6;i++){const t=(i+1)/9,k=new T.Mesh(new T.TorusGeometry(.019,.0045,6,14),m.dark);k.position.set(x*(.8+.2*t),mix(-.02,axle.y,t),mix(0,axle.z,t));k.rotation.x=PI/2;steer.add(k)}
-  }
-  box(m.dark,0,-.03,.0,W+.075,.03,.05,steer);
-  const front=wheel(steer,-axle.z,axle.y);guard(steer,-axle.z,axle.y,PI*.5-.35,PI*.5+1.35,false).rotation.x=-.1;
-  rod(m.black,[.012,H-.05,.03],[.02,.02,.045],.0045,steer);
-  const model={g,steer,rear,front,s,H,headY,headZ,rake,B};
-  this.models.set(id,model);this.pitcher.add(g);return model
  }
  show(c,display=false,first=false){
   const T=THREE,V=T.Vector3,id=ride().scooter;this.texture(id);
