@@ -4,7 +4,7 @@
 // asks for that. Then change store/LISTING.md and the screenshots to match.
 const realNames=true;
 const vehicles={
- 'KuKirin G2':'Falcon X1','Xiaomi Pro 2':'Metro Lite','Ninebot Max G3':'Metro Ultra','Dualtron Thunder 2':'Twin Storm',
+ 'KuKirin G2':'Falcon X1','Xiaomi Pro 2':'Metro Lite','Ninebot Max G3':'Metro Ultra','Dualtron Thunder 2':'Twin Storm','KuKirin G4':'Falcon X4','Teverun Blade Mini Ultra':'Amber Blade',
  'Lada 2107':'Retro 07','Opel Astra':'Comet Hatch','Opel Zafira':'Comet Family','Toyota Prius':'Eco Hybrid','Ford Transit':'Cargo Van',
  'Škoda Octavia':'Boreal Liftback','Toyota Camry':'Regent Saloon','Subaru Forester':'Ridge 4×4','Lamborghini Huracán':'Furia V10','The Zhiguli':'Classic saloon'
 };
@@ -52,7 +52,7 @@ const bodywork=[
  [`P.dot(0,0,.070,'#163f8e').ring(0,0,.070,chromeInk,.012)`,`P.dot(0,0,.06,'#20262b').ring(0,0,.06,chromeInk,.012)`],[`P.word('FORESTER',-.42,.735,.038,chromeInk).word('SUBARU',.42,.735,.036,chromeInk)`,`P.word('RIDGE',-.42,.735,.038,chromeInk)`],
  [`P.word('HURACAN',`,`P.word('FURIA',`],[`P.word('Lamborghini',0`,`P.word('FURIA',0`],['LA-610-MB','FU-510-RA'],['SK-205-OC','BO-205-RL'],['FO-212-SU','RI-212-DG'],['TR-206-FD','CG-206-VN'],['PR-300-US','EC-300-OO'],['ZA-701-FI','CO-701-MT'],['CA-040-MR','RG-040-NT']
 ];
-const scooterWords=[["'G2'","'X1'"],["'KuKirin G2'","'FALCON X1'"],["'SEGWAY'","'METRO'"],["'MI PRO 2'","'LITE'"],["'ninebot'","'metro'"],["'DUALTRON'","'TWIN'"],["'THUNDER 2'","'STORM'"]];
+const scooterWords=[["'KuKirin'","'FALCON'"],["'G2'","'X1'"],["'KuKirin G2'","'FALCON X1'"],["'KuKirin G4'","'FALCON X4'"],["'TEVERUN'","'AMBER'"],["'TEVERUN BLADE MINI'","'AMBER BLADE MINI'"],["'SEGWAY'","'METRO'"],["'MI PRO 2'","'LITE'"],["'DUALTRON'","'TWIN'"],["'THUNDER 2'","'STORM'"]];
 // Several hundred small businesses become plain descriptions.
 const trades=[[/hotel|hostel|apart|suites/i,['HOTEL','CITY HOTEL','GUEST HOUSE']],[/coffee|cafe|кофе|ყავა|კაფე|ქოფი/i,['CAFE','COFFEE','COFFEE & CAKE']],[/barber|men.s cut/i,['BARBER']],[/beauty|salon|nail|hair|brow|esthet|aesthetic|სილამაზ/i,['BEAUTY SALON','NAIL STUDIO','HAIR STUDIO']],
  [/bar|wine|vintage|havana|lounge|pub|smuggl/i,['WINE BAR','BAR & GRILL']],[/fitness|fit |yoga|pilates|boxing|fittmix/i,['FITNESS','YOGA STUDIO']],[/flower|roses|bloom|flora/i,['FLOWERS']],[/bike|velo/i,['BIKE SHOP']],[/pet|animal|zoo|groom/i,['PET SHOP']],[/book|photo/i,['BOOKS','PHOTO']],

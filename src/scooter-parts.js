@@ -15,7 +15,7 @@ const slotOf=id=>partSlots.find(s=>s.id===id);
 const partInks=()=>[['Factory',null,-3],['Black','#101113',-2],['White','#f2f2ee',-1],...finishes.map(([n,c],i)=>[n,c,i])];
 const bench={open:false,id:null,slot:'grips',style:null};
 // Where the wheelie bar bolts on, at the back of the deck: [z,y].
-const tailMount={g2:[-.305,.281],xiaomi:[-.26,.172],g3:[-.315,.288],dualtron:[-.335,.332]},TAIL_TILT=.58;
+const tailMount={g2:[-.305,.281],xiaomi:[-.26,.172],g3:[-.315,.288],dualtron:[-.335,.332],g4:[-.35,.336],teverun:[-.3,.306]},TAIL_TILT=.58;
 // The angle where its upper end meets the road, turning about the rear axle.
 // The bar is cut to the length that makes this true on each scooter.
 function tailCatch(id){const style=partOf(id,'wheelie').style;return style==='long'?1.17:style?1.27:0}
@@ -77,7 +77,7 @@ function fitParts(id,k){
   box(m.black,0,H-.11,.055,.05,.045,.05,steer)
  }
  const light=partOf(id,'lights').style;
- if((light==='stem'||light==='full')&&id!=='dualtron')for(const q of [-1,1]){const l=box(m.glow,0,H*.5,q*(s.stem*(id==='g2'?1:.98)+.0015),.007,H*.62,.004,steer);l.castShadow=false}
+ if((light==='stem'||light==='full')&&id!=='dualtron')for(const q of [-1,1]){const l=box(m.glow,0,H*.5,q*(s.stem*(s.words==='down'?1:.98)+.0015),.007,H*.62,.004,steer);l.castShadow=false}
  if(light==='stem'&&id==='dualtron'||light==='full'&&id==='dualtron')for(const q of [-1,1]){const l=box(m.glow,q*(s.stem+.001),H*.5,0,.004,H*.7,.008,steer);l.castShadow=false}
  if(light==='under'||light==='full'){
   const [len,dw,dy,dt]=s.deck;for(const q of [-1,1]){const l=box(m.glow,q*(dw/2-.012),dy-dt-.004,-.03,.01,.008,len*.8);l.castShadow=false}

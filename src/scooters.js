@@ -6,7 +6,9 @@ const scooterSpecs={
  g2:{name:'KuKirin G2',r:.127,w:.07,base:.88,deck:[.48,.185,.212,.092],bar:1.17,barW:.295,stem:.0245,headY:.45,headZ:.352,rake:.2,words:'down',spring:true,accent:0xf47a14,power:3.7,brake:6.6,range:55,lift:1},
  xiaomi:{name:'Xiaomi Pro 2',r:.108,w:.05,base:.84,deck:[.53,.15,.155,.055],bar:1.13,barW:.215,stem:.022,headY:.36,headZ:.362,rake:.2,accent:0xd2202f,power:2.1,brake:5.4,range:45,lift:.86},
  dualtron:{name:'Dualtron Thunder 2',r:.143,w:.102,base:.95,deck:[.6,.265,.235,.105],bar:1.25,barW:.33,stem:.034,headY:.42,headZ:.32,rake:.16,spring:true,twin:true,accent:0x18a8ff,power:6.6,brake:8.4,range:170,lift:1.18},
- g3:{name:'Ninebot Max G3',r:.14,w:.0635,base:.93,deck:[.62,.185,.215,.105],bar:1.299,barW:.295,stem:.027,headY:.57,headZ:.4,rake:.19,spring:true,accent:0xe0202c,power:4.4,brake:7,range:80,lift:1.05}
+ g3:{name:'Ninebot Max G3',r:.14,w:.0635,base:.93,deck:[.62,.185,.215,.105],bar:1.299,barW:.295,stem:.027,headY:.57,headZ:.4,rake:.19,spring:true,accent:0xe0202c,power:4.4,brake:7,range:80,lift:1.05},
+ g4:{name:'KuKirin G4',r:.14,w:.08,base:1.03,deck:[.515,.215,.24,.1],bar:1.215,barW:.32,stem:.0275,headY:.485,headZ:.445,rake:.22,words:'down',spring:true,accent:0xf47a14,power:5.2,brake:7.6,range:75,lift:1.08},
+ teverun:{name:'Teverun Blade Mini Ultra',r:.127,w:.076,base:.94,deck:[.5,.195,.22,.095],bar:1.19,barW:.31,stem:.026,headY:.485,headZ:.362,rake:.19,words:'down',spring:true,twin:true,accent:0xffb400,power:5.7,brake:7.8,range:90,lift:1.12}
 };
 function riding(){const v=ride();return v?.scooter?scooterSpecs[v.scooter]:null}
 const WHEELIE_MAX=1.3,WHEELIE_BALANCE=.86;

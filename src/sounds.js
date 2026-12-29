@@ -63,7 +63,7 @@ class GameAudio extends DriveAudio{
    to(this.hub2.g,(.024+.08*load)*moving);to(this.hub3.g,(.006+.022*load+.022*(cut<1?c.brake:0))*smooth(1,5,v));
    // Tyres: hiss, plus the drumming of a knobbly tread.
    to(this.roll.g,(.03+.11*smooth(2,14,v)+.12*r.off*smooth(1,6,v))*moving*(1-.35*up));this.roll.f.frequency.setTargetAtTime(170+v*24,t,.1);
-   hz(this.tread.o,30+v*9.5);to(this.tread.g,s===scooterSpecs.g2||r.off>.4?.05*smooth(2,9,v)*(1-.4*up):.012*smooth(2,9,v));
+   hz(this.tread.o,30+v*9.5);to(this.tread.g,s===scooterSpecs.g2||s===scooterSpecs.g4||r.off>.4?.05*smooth(2,9,v)*(1-.4*up):.012*smooth(2,9,v));
    // Brake disc rubs, then squeals just before you stop.
    const rub=fallen?0:c.brake*smooth(.25,1.2,v);hz(this.disc.o,2280+60*sin(t*31)+v*22);hz(this.disc2.o,3120+v*31);
    to(this.disc.g,.02*rub*smooth(4.5,1.4,v),.03);to(this.disc2.g,.009*rub*smooth(3.5,1,v),.03);
