@@ -50,6 +50,7 @@ Game coins are earned by playing and cannot be bought. The Dualtron and the Lamb
 | `src/missions.js` | missions, player level, daily gift |
 | `src/phone.js` | touch and tilt steering, vibration, full screen |
 | `src/turn.js` | plays sideways when a phone is held upright |
+| `src/memory.js` | keeps phones within their memory, light mode after a crash |
 | `src/pool.js` | shared buffers that keep the city to a few hundred draw calls |
 | `src/curb.js` | cars parked along the side streets, ground-floor windows |
 | `tools/fetch_overture.py`, `build_vake_data.py`, `build_vake_detail.py` | download and convert the map data |

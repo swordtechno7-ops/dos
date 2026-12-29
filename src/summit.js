@@ -14,18 +14,26 @@ function stageSurfaces(renderer,stage){
   const c=canvasOf(w,h);fn(c.getContext('2d'),w,h);
   return finish(new T.CanvasTexture(c),repeat)
  };
- const texFor=(name,repeat=true)=>maps[name]??=finish(new T.CanvasTexture(tex[name].canvas),repeat);
+ const texFor=(name,repeat=true)=>{
+  if(maps[name])return maps[name];
+  const q=tex[name],k=phoneScale(name,q.canvas.width,q.canvas.height,stage.compact);
+  if(k<1){const small=shrinkImage(q.canvas,k);q.canvas.width=q.canvas.height=0;q.canvas=small}
+  const t=maps[name]=finish(new T.CanvasTexture(q.canvas),repeat);
+  return name==='avLED'?t:releaseAfterUpload(t)
+ };
  const base={vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide};
  const pbr=(props)=>new T.MeshStandardMaterial({...base,...props});
  for(let name of ['road','rock','steel']){
-  const {base:swatch,w,h,normal,rough}=tex[name].surface;
+  let {base:swatch,w,h,normal,rough}=tex[name].surface;
+  if(stage.compact&&h>=1024){normal=halveBytes(normal,w,h);rough=halveBytes(rough,w,h);const big=swatch;swatch=shrinkImage(big,.5);if(big===tex[name].canvas)tex[name].canvas=swatch;big.width=big.height=0;w>>=1;h>>=1}
+  tex[name].surface=null;
   const metric=bytes=>{
    const t=new T.DataTexture(bytes,w,h,T.RGBAFormat);
    t.flipY=true;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;
-   return finish(t,true,false)
+   return releaseAfterUpload(finish(t,true,false))
   };
   const amp=name==='rock'?1.54:name==='road'?.57:.39;
-  materials[name]=new T.MeshPhysicalMaterial({...base,map:finish(new T.CanvasTexture(swatch)),normalMap:metric(normal),
+  materials[name]=new T.MeshPhysicalMaterial({...base,map:releaseAfterUpload(finish(new T.CanvasTexture(swatch))),normalMap:metric(normal),
    normalScale:new T.Vector2(amp,amp),roughnessMap:metric(rough),roughness:1,metalness:name==='steel'?.84:.025,
    envMapIntensity:name==='road'?.58:name==='steel'?1.32:.63})
  }
@@ -196,7 +204,7 @@ class Summit{
   this.lightPlane=[right,new T.Vector3().crossVectors(this.sunDir,right)];
   this.sun=new T.DirectionalLight(0xffd4a1,5.01);this.sun.castShadow=true;
   const shadow=this.sun.shadow;
-  const size=min(gpu.capabilities.maxTextureSize,compact?2048:3072);
+  const size=min(gpu.capabilities.maxTextureSize,compact?settings.lean?1024:2048:3072);
   shadow.mapSize.set(size,size);shadow.normalBias=.035;shadow.bias=-.000175;
   Object.assign(shadow.camera,{left:-41,right:41,top:32,bottom:-32,near:.8,far:232});shadow.camera.updateProjectionMatrix();
   this.dome=new T.HemisphereLight(0xfff6ee,0xb5bed3,1.37);scene.add(this.sun,this.sun.target,this.dome);skyLights(this);
@@ -205,7 +213,7 @@ class Summit{
   this.probe=new T.CubeCamera(.55,320,this.probeTarget);this.face=-1;this.tick=0;
   this.layer=new SpeedFilm(gpu,this.float,compact);
   this.samples=this.layer.full.samples;
-  this.quality=compact?1:0;this.budget=0;this.frames=0;this.updates=0;this.last=0;
+  this.quality=compact?settings.lean?2:1:0;this.budget=0;this.frames=0;this.updates=0;this.last=0;
  }
  prepare(){
   const T=THREE;
@@ -339,7 +347,7 @@ class Summit{
   this.apply(display)
  }
  apply(display){
-  const tier=display||settings.graphics===1?0:settings.graphics===2?max(2,this.quality):this.quality;
+  const tier=display||settings.graphics===1?0:settings.graphics===2||settings.lean&&this.compact?max(2,this.quality):this.quality;
   if(this.w!==W||this.h!==H||this.scale!==tier){
    if(this.w!==W||this.h!==H)this.gpu.setSize(W,H,false);
    this.w=W;this.h=H;this.scale=tier;
@@ -358,7 +366,7 @@ class Summit{
   const mood=moodOf(r,display);
   this.scene.fog.density=mood?(r.vista?.00082:mood.mist):r.roam?.00343:.00357;
   this.scene.fog.color.setHex(mood?mood.fog:0xe7cbaa);
-  const horizon=r.city?art.tbilisiSky:art.alps;
+  const horizon=r.city?this.compact?this.smallSky??=shrinkImage(art.tbilisiSky,.5):art.tbilisiSky:art.alps;
   if(this.pano.image!==horizon){this.pano.dispose();this.pano.image=horizon;this.pano.needsUpdate=true}
   if(r.city)cityStage(this,r);else if(r.roam)drawValleyStage(this,r,t);else this.pass(c.s,display?2:r.trial?1:0);
   this.fit(t,display);

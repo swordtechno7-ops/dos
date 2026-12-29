@@ -351,7 +351,7 @@ function backToGame(){
  donePanel()
 }
 function home(){
- updateBest();director.on=false;body.classList.remove('cinema');race=null;state='home';donePanel();updateSettings();engine.update(null,false)
+ updateBest();director.on=false;body.classList.remove('cinema');race=null;state='home';markRun(false);donePanel();updateSettings();engine.update(null,false)
 }
 function steeringSetting(){
  action('Steering',()=>{
@@ -380,7 +380,7 @@ function pause(){
  action('Camera',()=>{changeCamera();$('options').replaceChildren();panel='';pause()},camName());
  if(race.roam&&!race.drift)steeringSetting();
  action('Camera motion',()=>{settings.stable=!settings.stable;save();dirty=true;panel='';pause()},settings.stable?'Steady':'Dynamic');
- action('Graphics',()=>{settings.graphics=(settings.graphics+1)%3;save();resize();panel='';pause()},['Auto','High','Performance'][settings.graphics]);
+ action('Graphics',()=>{settings.graphics=(settings.graphics+1)%3;settings.lean=false;save();resize();panel='';pause()},['Auto','High','Performance'][settings.graphics]);
  action('Sound',()=>{toggleAudio();panel='';pause()},settings.sound?'On':'Off');
  action('Controls',controls);action(race.roam?race.drift?'Restart drift':'Restart drive':race.trial?'Restart run':'Restart race',restartNow);action('Main menu',home);
  action(race.roam?'Resume drive':'Resume race',donePanel,'',true)
@@ -436,7 +436,7 @@ function preferences(){
  action('Camera',()=>toggle('cam'),camName());
  if(settings.roam&&!settings.drift)steeringSetting();
  action('Camera motion',()=>{settings.stable=!settings.stable;save();preferences()},settings.stable?'Steady':'Dynamic');
- action('Graphics',()=>{settings.graphics=(settings.graphics+1)%3;save();resize();preferences()},['Auto','High','Performance'][settings.graphics]);
+ action('Graphics',()=>{settings.graphics=(settings.graphics+1)%3;settings.lean=false;save();resize();preferences()},['Auto','High','Performance'][settings.graphics]);
  action('Sound',()=>{toggleAudio();preferences()},settings.sound?'On':'Off');
  info(settings.city?'Start at Axis Towers and follow the map west to Mikheil Meskhi Stadium. The Shops tab includes two fuel stops. You can cross the curb and explore the walkways. Streets and buildings follow open map data. Some lanes and heights are adjusted for play.':settings.roam?settings.drift?'Hold Gas and turn above 45 km/h to slide. Release the wheel to recover.':'The left lanes are faster. Switch Drift on during your drive to slide through traffic.':settings.auto?'The car accelerates on its own. Hold Gas for full power.':'Hold Gas to accelerate. Release it to coast.');
  if(settings.skill)info(settings.trial||settings.roam?'Pro gives you less steering assistance.':'Pro rivals brake later and carry more speed through corners.');
@@ -507,8 +507,7 @@ async function init(){
  }catch(e){console.warn('WebGL initialization failed',e)}
  if(!summit&&!graphics)fallbackEngine();
  body.dataset.engine=summit?'pbr':'standard';
- world.addEventListener('webglcontextlost',e=>{e.preventDefault();pause()});
- world.addEventListener('webglcontextrestored',()=>location.reload());
+ world.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();graphicsLost()});
  resize();await prepareTrack()
 }
 async function start(entry){
@@ -521,7 +520,7 @@ async function start(entry){
   if(summit&&!summit.tick)await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
   if(!ready)throw Error('Resource unavailable');
   race=entry==='park'?new VakeDrive(settings.skill,vakeDensity(),0,settings.cam===2):settings.roam?newDrive():new Race(settings.skill,settings.auto,settings.trial);state='drive';resetLook();notifyTime=0;updateSettings();
-  lastTime=0;dirty=true;resize();
+  lastTime=0;dirty=true;resize();markRun(true);
   $('banner').hidden=true;$('cue').hidden=true;
   if(entry==='park'){race.landmark=0;stadiumCamera(1)}else draw(0)
  }catch(err){

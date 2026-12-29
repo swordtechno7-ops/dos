@@ -161,8 +161,10 @@ function realPens(c,glow,q,ends){
  }
  return P
 }
-function realSkin(style){
- if(realSkins.has(style))return realSkins.get(style);
+// Everyday traffic on a phone uses half-size artwork; the driver's car keeps it full.
+function realSkin(style,hero=false){
+ const small=!!summit?.compact&&(!hero||settings.lean),kind=style+(small?'s':'');
+ if(realSkins.has(kind))return realSkins.get(kind);
  const T=THREE,q=realCar(style),art=canvasOf(2048,1024),shine=canvasOf(1024,512),c=art.getContext('2d'),g=shine.getContext('2d');
  g.fillStyle='#000';g.fillRect(0,0,1024,512);
  const lamps={head:[],tail:[]},on=(box,x0,x1,y0,y1,draw,ends)=>{
@@ -179,13 +181,15 @@ function realSkin(style){
   for(const z of [0,q.wb])P.ring(z,q.r,q.arch+.010,q.archTrim||'#0009',q.archTrim?.05:.022)
  },lamps);
  on(q.uv.wheel,-1,1,-1,1,q.rim);
- const map=new T.CanvasTexture(art),lit=new T.CanvasTexture(shine);
+ let own=[art,shine];if(small){own=own.map(c=>shrinkImage(c,.5));art.width=art.height=shine.width=shine.height=0}
+ const map=new T.CanvasTexture(own[0]),lit=new T.CanvasTexture(own[1]);
  for(const m of [map,lit]){m.flipY=false;m.anisotropy=8;m.generateMipmaps=true;m.minFilter=T.LinearMipmapLinearFilter}
  map.colorSpace=T.SRGBColorSpace;map.premultiplyAlpha=true;
- const skin={map,lit};realSkins.set(style,skin);return skin
+ releaseAfterUpload(map);releaseAfterUpload(lit);
+ const skin={map,lit};realSkins.set(kind,skin);return skin
 }
-function realFinish(style){
- const T=THREE,{map,lit}=realSkin(style),brake={value:0},night={value:0};
+function realFinish(style,hero){
+ const T=THREE,{map,lit}=realSkin(style,hero),brake={value:0},night={value:0};
  const body=new T.MeshPhysicalMaterial({map,metalness:.22,roughness:.36,clearcoat:.85,clearcoatRoughness:.24,envMapIntensity:.95,side:T.DoubleSide});
  body.onBeforeCompile=p=>{
   p.uniforms.litMap={value:lit};p.uniforms.brakeGlow=brake;p.uniforms.headGlow=night;
@@ -200,7 +204,7 @@ function realFinish(style){
 // Put the body and its wheels into a vehicle. Dents bend the same mesh.
 function dressRealCar(car,style,detail,driver,color){
  const T=THREE,q=realCar(style),looks=car.realLooks??=new Map();
- if(!looks.has(style))looks.set(style,realFinish(style));
+ if(!looks.has(style))looks.set(style,realFinish(style,car.hero));
  const look=looks.get(style),clean=realShell(style,min(1,detail));let shell=clean;car.look=look;
  look.body.color.set(car.hero?finishes[color][1]:civilPaint[color]);
  if(driver?.damage?.marks.length){
