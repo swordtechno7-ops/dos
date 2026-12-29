@@ -411,6 +411,7 @@ class VakeDrive extends HighwayDrive{
   this.off=smooth(.63,-.48,max(g.margin,.3-laneAt(x,z)));
   const lift=inBusway(x,z)?(x< -758.36?.158:.021):this.off*.116,delta=lift-(this.curbLift||0);
   this.curbLift=lift-delta*exp(-dt*19);
+  if(lift>.06!==!!this.onCurb){this.onCurb=lift>.06;if(c.v>1.4)this.event('curb',clamp(c.v/9))}
   c.heaveRate+=delta*dt*16;
   for(let i=0;i<cityLocations.length;i++){
    if(this.visited.has(i))continue;

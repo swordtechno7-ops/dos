@@ -21,7 +21,7 @@ function newJob(r){
 function takeJob(r){
  const j=r.job;if(!j||j.stage!=='offer')return;
  j.stage='pick';j.goal=jobStop(r,j.shop.name,j.shop.x,j.shop.z);r.navigation=j.goal.nav;r.navTime=undefined;j.hold=0;
- r.message('Pick up at '+j.shop.name,2.4);r.event('coin',1);buzz(20)
+ r.message('Pick up at '+j.shop.name,2.4);r.event('job',1);buzz(20)
 }
 function dropJob(r,text){if(r.navigation&&r.navigation===r.job?.goal?.nav)r.navigation=null;r.job=null;r.nextJob=r.clock+35;r.navTime=undefined;if(text)r.message(text,2.6)}
 function jobTick(r,dt){
@@ -49,10 +49,10 @@ function jobTick(r,dt){
   const speed=min(12,(r.topSpeed||15)*.7);
   j.stage='drop';j.total=j.way/speed+28;j.end=r.clock+j.total;j.seen=r.hits||0;j.lost=false;
   j.goal=jobStop(r,j.home.name,j.home.x,j.home.z);r.navigation=j.goal.nav;r.navTime=undefined;
-  r.message('Order on board   ·   '+j.home.name,2.6);r.event('coin',1);buzz(30);return
+  r.message('Order on board   ·   '+j.home.name,2.6);r.event('job',1);buzz(30);return
  }
  const left=clamp((j.end-r.clock)/j.total),tip=j.late?0:Math.round(j.pay*(.15+.6*left)*max(0,1-.34*j.hits)),base=j.late?Math.round(j.pay/2):j.pay;
- pay(base+tip,'Delivery');missionAdd('deliver',1,r);r.event('star',1);buzz([30,40,30]);
+ pay(base+tip,'Delivery');missionAdd('deliver',1,r);r.event('level',1);buzz([30,40,30]);
  dropJob(r,'Delivered   ·   +'+price(base+tip)+(tip?'   ·   tip '+tip:''));save()
 }
 function drawJob(r){

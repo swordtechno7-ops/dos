@@ -74,10 +74,11 @@ function askSteering(entry){
  return true
 }
 function phoneEvent(name,val){
- if(name==='metal')buzz(min(120,24+70*(val||0)));
+ if(name==='metal'||name==='fall')buzz(min(120,24+70*(val||0)));
  else if(name==='bump')buzz(35);
- else if(name==='star')buzz([28,40,28]);
- else if(name==='coin')buzz(16)
+ else if(name==='star'||name==='level')buzz([28,40,28]);
+ else if(name==='coin'||name==='job')buzz(16);
+ else if(name==='curb')buzz(9)
 }
 // The Android app calls this for the Back button. False lets the app close.
 function phoneBack(){

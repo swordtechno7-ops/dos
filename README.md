@@ -14,6 +14,7 @@ Open the file in a browser with WebGL2. Older devices fall back to a simpler ren
 |---|---|
 | Gas / brake / steer | W / S / A D |
 | Wheelie (scooters) | hold Space, release near the red |
+| Wheelie style (scooters) | F: auto, stand, sit low, foot up, one hand, no hands |
 | Handbrake (cars) | Space |
 | Map | G |
 
@@ -42,6 +43,8 @@ Game coins are earned by playing and cannot be bought. The Dualtron and the Lamb
 | `src/police.js` | wanted stars, patrol cars, roadblocks, helicopter, arrest |
 | `src/economy.js` | coins, prices, garage shop, paint, drawing studio |
 | `src/scooters.js`, `scooter-models.js`, `scooter-hud.js` | scooter handling, models, riding display |
+| `src/tricks.js` | wheelie styles and when the rider uses them |
+| `src/sounds.js` | motor, wheelie, street, police and menu sounds, all synthesised |
 | `src/scooter-parts.js` | parts workshop: grips, bars, wheelie bar, wheels, lights, extras |
 | `src/real-car-data.js`, `real-cars.js` | outlines and graphics of the everyday cars |
 | `src/vake-*.js`, `grounds.js`, `stadium.js` | the district and the stadium surroundings |

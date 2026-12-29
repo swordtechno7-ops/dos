@@ -38,7 +38,7 @@ async function redeem(){
  if(storeItem!==v)return;
  if(!good){storeNote('That code does not match this player code and vehicle.');return}
  if(!settings.owned.includes(v.id))settings.owned.push(v.id);
- settings.ride=v.id;save();closeStore();coinPop(v.name+' is yours');engine.event('pass',1);refreshGarage()
+ settings.ride=v.id;save();closeStore();coinPop(v.name+' is yours');refreshGarage()
 }
 function setupStore(){
  const box=$('store');

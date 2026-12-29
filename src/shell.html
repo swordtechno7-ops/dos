@@ -1070,8 +1070,13 @@ body[data-scooter=true] #brake{width:calc(var(--unit)*.97)}
 body[data-scooter=true] .pedal b{font-size:max(.13em,.62rem);letter-spacing:-.01em}
 body[data-scooter=true] #hand{border-radius:999px;border-color:var(--ride)}
 body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.9em;height:1.9em}body[data-scooter=true] #hand.pressed{background:var(--ride);border-color:#fff}body[data-scooter=true] #hand.pressed .rideArt{color:#fff}
+#trickButton{display:none}
+body[data-scooter=true] #trickButton{appearance:none;display:flex;align-items:center;justify-content:center;gap:.5em;pointer-events:auto;position:absolute;right:var(--right);width:var(--pedalWidth);bottom:calc(var(--floor) + var(--unit)*1.65 + clamp(41px,calc(var(--vh)*5.4),58px) + 17px);height:36px;padding:0 .5em;border-radius:999px;border:1px solid #ffffff59;background:#0b1118e0;color:#dfe6eb;font:600 .78rem/1 Road,sans-serif;white-space:nowrap}
+body[data-scooter=true] #trickButton strong{font-weight:600;color:#a9b4bd}#trickStatus{font-weight:700;color:#fff}
+body[data-scooter=true] #trickButton[aria-pressed=true]{border-color:var(--ride);box-shadow:inset 0 0 0 1px var(--ride)}
+body[data-scooter=true] #trickButton:active{transform:translateY(2px)}
 @media(max-width:710px) and (orientation:portrait){body[data-scooter=true] #steering{width:calc(calc(var(--vw)*100) - var(--left) - var(--right) - var(--pedalWidth) - 16px)}body[data-scooter=true] #glance{left:var(--left);transform:none;bottom:calc(var(--floor) + var(--unit)*1.65)}}
-@media(max-height:560px) and (orientation:landscape){#trick{position:absolute;right:calc(100% + 26px);top:0;white-space:nowrap}#trickGauge{width:92px}}
+@media(max-height:560px) and (orientation:landscape){#trick{position:absolute;right:calc(100% + 20px);top:0;width:max-content;white-space:nowrap}body[data-scooter=true] #coinFeed{top:29%}#trickGauge{width:92px}}
 /* phone controls and missions */
 #missionChip{display:block;width:100%;margin-top:6px;padding:5px 8px 6px;text-align:left;background:#101923c9;border:1px solid #ffffff38;border-radius:6px;color:#eef3f6;font:600 .69rem/1.28 Road,sans-serif;pointer-events:auto}
 #missionChip b{color:#ffc93c;font-weight:700}#missionChip span{display:block}
@@ -1273,6 +1278,7 @@ body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);
     <div class="linearTach"><div id="lineRev"></div></div>
    </div>
    <button id="slideToggle" aria-label="Drift mode" aria-pressed="false" aria-keyshortcuts="F" title="Toggle drift mode · F"><svg aria-hidden="true"><use href="#slideIcon"/></svg><strong>Drift</strong><span id="slideStatus">Off</span></button>
+   <button id="trickButton" aria-label="Wheelie style" aria-pressed="false" aria-keyshortcuts="F" title="Wheelie style · F"><strong>Trick</strong><span id="trickStatus">Auto</span></button>
    <button id="hand" aria-label="Handbrake" aria-keyshortcuts="Space H"><svg class="rideArt" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-33 6 19)"><circle cx="6" cy="19" r="2.400"/><circle cx="19" cy="19" r="2.400"/><path d="M6 16.500h9.500l2.500-1L15.500 4H12"/></g></svg><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M4 5a11 11 0 0 0 0 14M20 5a11 11 0 0 1 0 14M10 15V9h2.7a2 2 0 0 1 0 4H10"/></svg><span id="handLabel">Handbrake</span></button>
    <div class="pedals" role="group" aria-label="Pedals">
     <button id="brake" class="pedal" aria-label="Brake" aria-keyshortcuts="S ArrowDown">

@@ -7,7 +7,7 @@ class DriveAudio{
   try{
    const c=this.c=new (window.AudioContext||window.webkitAudioContext)();
    const gain=(v,dest)=>{let g=c.createGain();g.gain.value=v;g.connect(dest);return g};
-   const compressor=c.createDynamicsCompressor();compressor.connect(c.destination);compressor.threshold.value=-16;
+   const compressor=this.press=c.createDynamicsCompressor();const lift=gain(1.75,c.destination),limit=c.createDynamicsCompressor();limit.threshold.value=-4;limit.ratio.value=20;limit.attack.value=.002;limit.release.value=.12;limit.knee.value=2;lift.disconnect();lift.connect(limit);limit.connect(c.destination);compressor.connect(lift);compressor.threshold.value=-16;
    this.main=gain(0,compressor);
    let lp=this.lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1000;lp.Q.value=.88;
    this.engine=gain(.22,this.main);lp.connect(this.engine);this.voices=[];
@@ -19,7 +19,7 @@ class DriveAudio{
    for(let i=0;i<3;i++){
     let o=c.createOscillator();o.setPeriodicWave(wave);o.frequency.value=20;o.connect(gain([.58,.36,.19][i],lp));o.start();this.voices.push(o)
    }
-   let noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate),buf=noise.getChannelData(0);
+   let noise=this.noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate),buf=noise.getChannelData(0);
    for(let i=0;i<buf.length;i++)buf[i]=Math.random()*2-1;
    const filtered=(type,freq,q)=>{
     let src=c.createBufferSource(),f=c.createBiquadFilter();src.buffer=noise;src.loop=true;src.connect(f);src.start();
@@ -99,21 +99,7 @@ class DriveAudio{
   if(name==='coin')this.tone(1180,1760,.16,.1);
   if(name==='shift'){this.tone(105,45,.154,.18);this.vent(this.boost*.78)}
  }
- // Electric hub motor for scooters, and the siren of the nearest patrol car.
- chase(r,voice,t){
-  if(!this.hub){
-   const c=this.c,node=(type,hz)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=hz;g.gain.value=0;o.connect(g);g.connect(this.main);o.start();return {o,g}};
-   this.hub=node('sawtooth',90);this.hub2=node('sine',400);this.siren=node('triangle',700);this.blades=node('sawtooth',19)
-  }
-  const v=r.you.v,e=voice.electric;
-  this.hub.o.frequency.setTargetAtTime(60+v*21,t,.05);this.hub2.o.frequency.setTargetAtTime(320+v*74,t,.05);
-  this.hub.g.gain.setTargetAtTime(e?(.012+.03*r.throttle)*smooth(.2,3,v):0,t,.06);this.hub2.g.gain.setTargetAtTime(e?(.014+.034*r.throttle)*smooth(.2,4,v):0,t,.06);
-  const f=r.police,d=f&&f.stars?f.near:999,phase=r.clock%(f?.stars>3?.72:1.5);
-  const hz=f?.stars>3?(phase<.36?880:1230):660+560*(.5-.5*cos(phase/1.5*TAU));
-  this.siren.o.frequency.setTargetAtTime(hz,t,.03);
-  this.siren.g.gain.setTargetAtTime(.15*smooth(130,8,d)**2+(f?.stars?.012:0),t,.12);
-  this.blades.g.gain.setTargetAtTime(f?.chopper.on>.1?.1*f.chopper.on:0,t,.2)
- }
+ chase(){}
  update(r,on){
   if(!this.ready)return;
   let t=this.c.currentTime;

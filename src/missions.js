@@ -39,9 +39,9 @@ function missionAdd(kind,value,r){
  if(s.p<goal-1e-6)return;
  const before=playerLevel(m.xp).n,coins=missionPay(s),text=missionText(s);
  m.xp+=40+20*s.i;m.done[kind]=(m.done[kind]||0)+1;m.slots.splice(at,1);missionState();m.shown=at%m.slots.length;
- pay(coins,'Mission');r?.message('Mission done   ·   '+text,2.8);r?.event('coin',1);
+ pay(coins,'Mission');r?.message('Mission done   ·   '+text,2.8);r?.event('job',1);
  const now=playerLevel(m.xp).n;
- if(now>before){pay(25*now,'Level '+now);r?.event('star',1)}
+ if(now>before){pay(25*now,'Level '+now);r?.event('level',1)}
  save()
 }
 function missionTick(r,dt){

@@ -45,6 +45,7 @@ function pay(amount,label){
 }
 function coinPop(text,bad=false){
  const el=document.createElement('div');el.textContent=text;if(bad)el.className='bad';
+ const cue=bad?'deny':text[0]==='+'?'cash':/yours$/.test(text)?'buy':'';if(cue)engine.event(cue);
  const box=$('coinFeed');box.prepend(el);while(box.children.length>4)box.lastChild.remove();
  setTimeout(()=>el.remove(),2600)
 }
@@ -123,5 +124,5 @@ function garageAction(){
  if(v.cash){openStore(v);return}
  if(settings.wallet<v.price){coinPop('Earn coins: outrun the police, wheelie or explore',true);return}
  settings.wallet-=v.price;settings.owned.push(v.id);settings.ride=v.id;save();
- coinPop(v.name+' is yours');engine.event('pass',1);refreshGarage()
+ coinPop(v.name+' is yours');refreshGarage()
 }

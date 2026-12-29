@@ -181,6 +181,6 @@ function buyPart(){
  const slot=slotOf(bench.slot),item=slot.styles.find(s=>s[0]===bench.style);if(!item)return;
  if(settings.wallet<item[2]){coinPop('Earn coins: outrun the police, wheelie or explore',true);return}
  settings.wallet-=item[2];settings.kit.push(slot.id+'.'+item[0]);fitPart(bench.id,slot.id,item[0]);
- coinPop(item[1]+' is yours');engine.event('pass',1);buzz(20);drawBench()
+ coinPop(item[1]+' is yours');buzz(20);drawBench()
 }
 function setupBench(){$('benchDone').onclick=closeBench;$('partsBtn').onclick=openBench;$('benchBuy').onclick=buyPart}

@@ -1070,8 +1070,13 @@ body[data-scooter=true] #brake{width:calc(var(--unit)*.97)}
 body[data-scooter=true] .pedal b{font-size:max(.13em,.62rem);letter-spacing:-.01em}
 body[data-scooter=true] #hand{border-radius:999px;border-color:var(--ride)}
 body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.9em;height:1.9em}body[data-scooter=true] #hand.pressed{background:var(--ride);border-color:#fff}body[data-scooter=true] #hand.pressed .rideArt{color:#fff}
+#trickButton{display:none}
+body[data-scooter=true] #trickButton{appearance:none;display:flex;align-items:center;justify-content:center;gap:.5em;pointer-events:auto;position:absolute;right:var(--right);width:var(--pedalWidth);bottom:calc(var(--floor) + var(--unit)*1.65 + clamp(41px,calc(var(--vh)*5.4),58px) + 17px);height:36px;padding:0 .5em;border-radius:999px;border:1px solid #ffffff59;background:#0b1118e0;color:#dfe6eb;font:600 .78rem/1 Road,sans-serif;white-space:nowrap}
+body[data-scooter=true] #trickButton strong{font-weight:600;color:#a9b4bd}#trickStatus{font-weight:700;color:#fff}
+body[data-scooter=true] #trickButton[aria-pressed=true]{border-color:var(--ride);box-shadow:inset 0 0 0 1px var(--ride)}
+body[data-scooter=true] #trickButton:active{transform:translateY(2px)}
 @media(max-width:710px) and (orientation:portrait){body[data-scooter=true] #steering{width:calc(calc(var(--vw)*100) - var(--left) - var(--right) - var(--pedalWidth) - 16px)}body[data-scooter=true] #glance{left:var(--left);transform:none;bottom:calc(var(--floor) + var(--unit)*1.65)}}
-@media(max-height:560px) and (orientation:landscape){#trick{position:absolute;right:calc(100% + 26px);top:0;white-space:nowrap}#trickGauge{width:92px}}
+@media(max-height:560px) and (orientation:landscape){#trick{position:absolute;right:calc(100% + 20px);top:0;width:max-content;white-space:nowrap}body[data-scooter=true] #coinFeed{top:29%}#trickGauge{width:92px}}
 /* phone controls and missions */
 #missionChip{display:block;width:100%;margin-top:6px;padding:5px 8px 6px;text-align:left;background:#101923c9;border:1px solid #ffffff38;border-radius:6px;color:#eef3f6;font:600 .69rem/1.28 Road,sans-serif;pointer-events:auto}
 #missionChip b{color:#ffc93c;font-weight:700}#missionChip span{display:block}
@@ -1273,6 +1278,7 @@ body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);
     <div class="linearTach"><div id="lineRev"></div></div>
    </div>
    <button id="slideToggle" aria-label="Drift mode" aria-pressed="false" aria-keyshortcuts="F" title="Toggle drift mode · F"><svg aria-hidden="true"><use href="#slideIcon"/></svg><strong>Drift</strong><span id="slideStatus">Off</span></button>
+   <button id="trickButton" aria-label="Wheelie style" aria-pressed="false" aria-keyshortcuts="F" title="Wheelie style · F"><strong>Trick</strong><span id="trickStatus">Auto</span></button>
    <button id="hand" aria-label="Handbrake" aria-keyshortcuts="Space H"><svg class="rideArt" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-33 6 19)"><circle cx="6" cy="19" r="2.400"/><circle cx="19" cy="19" r="2.400"/><path d="M6 16.500h9.500l2.500-1L15.500 4H12"/></g></svg><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M4 5a11 11 0 0 0 0 14M20 5a11 11 0 0 1 0 14M10 15V9h2.7a2 2 0 0 1 0 4H10"/></svg><span id="handLabel">Handbrake</span></button>
    <div class="pedals" role="group" aria-label="Pedals">
     <button id="brake" class="pedal" aria-label="Brake" aria-keyshortcuts="S ArrowDown">
@@ -4034,7 +4040,7 @@ class DriveAudio{
   try{
    const c=this.c=new (window.AudioContext||window.webkitAudioContext)();
    const gain=(v,dest)=>{let g=c.createGain();g.gain.value=v;g.connect(dest);return g};
-   const compressor=c.createDynamicsCompressor();compressor.connect(c.destination);compressor.threshold.value=-16;
+   const compressor=this.press=c.createDynamicsCompressor();const lift=gain(1.75,c.destination),limit=c.createDynamicsCompressor();limit.threshold.value=-4;limit.ratio.value=20;limit.attack.value=.002;limit.release.value=.12;limit.knee.value=2;lift.disconnect();lift.connect(limit);limit.connect(c.destination);compressor.connect(lift);compressor.threshold.value=-16;
    this.main=gain(0,compressor);
    let lp=this.lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1000;lp.Q.value=.88;
    this.engine=gain(.22,this.main);lp.connect(this.engine);this.voices=[];
@@ -4046,7 +4052,7 @@ class DriveAudio{
    for(let i=0;i<3;i++){
     let o=c.createOscillator();o.setPeriodicWave(wave);o.frequency.value=20;o.connect(gain([.58,.36,.19][i],lp));o.start();this.voices.push(o)
    }
-   let noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate),buf=noise.getChannelData(0);
+   let noise=this.noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate),buf=noise.getChannelData(0);
    for(let i=0;i<buf.length;i++)buf[i]=Math.random()*2-1;
    const filtered=(type,freq,q)=>{
     let src=c.createBufferSource(),f=c.createBiquadFilter();src.buffer=noise;src.loop=true;src.connect(f);src.start();
@@ -4126,21 +4132,7 @@ class DriveAudio{
   if(name==='coin')this.tone(1180,1760,.16,.1);
   if(name==='shift'){this.tone(105,45,.154,.18);this.vent(this.boost*.78)}
  }
- // Electric hub motor for scooters, and the siren of the nearest patrol car.
- chase(r,voice,t){
-  if(!this.hub){
-   const c=this.c,node=(type,hz)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=hz;g.gain.value=0;o.connect(g);g.connect(this.main);o.start();return {o,g}};
-   this.hub=node('sawtooth',90);this.hub2=node('sine',400);this.siren=node('triangle',700);this.blades=node('sawtooth',19)
-  }
-  const v=r.you.v,e=voice.electric;
-  this.hub.o.frequency.setTargetAtTime(60+v*21,t,.05);this.hub2.o.frequency.setTargetAtTime(320+v*74,t,.05);
-  this.hub.g.gain.setTargetAtTime(e?(.012+.03*r.throttle)*smooth(.2,3,v):0,t,.06);this.hub2.g.gain.setTargetAtTime(e?(.014+.034*r.throttle)*smooth(.2,4,v):0,t,.06);
-  const f=r.police,d=f&&f.stars?f.near:999,phase=r.clock%(f?.stars>3?.72:1.5);
-  const hz=f?.stars>3?(phase<.36?880:1230):660+560*(.5-.5*cos(phase/1.5*TAU));
-  this.siren.o.frequency.setTargetAtTime(hz,t,.03);
-  this.siren.g.gain.setTargetAtTime(.15*smooth(130,8,d)**2+(f?.stars?.012:0),t,.12);
-  this.blades.g.gain.setTargetAtTime(f?.chopper.on>.1?.1*f.chopper.on:0,t,.2)
- }
+ chase(){}
  update(r,on){
   if(!this.ready)return;
   let t=this.c.currentTime;
@@ -4194,6 +4186,157 @@ class DriveAudio{
  }
 }
 
+</script><script>
+"use strict";
+// Every sound is made here from tones and noise; there are no recordings.
+// Hub motor, tyres, wheelies, falls, horns, the city around you, and the menu.
+class GameAudio extends DriveAudio{
+ init(){
+  const first=!this.c;super.init();if(!first||!this.ready)return;
+  const c=this.c,gain=(v,to)=>{const g=c.createGain();g.gain.value=v;g.connect(to);return g};
+  this.menu=gain(1,this.press);this.fx=gain(1.9,this.main);this.world=gain(1.5,this.main);
+  const osc=(type,hz,to)=>{const o=c.createOscillator(),g=gain(0,to);o.type=type;o.frequency.value=hz;o.connect(g);o.start();return {o,g}};
+  const hiss=(type,hz,q,to)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=gain(0,to);s.buffer=this.noise;s.loop=true;s.loopStart=.3*Math.random();f.type=type;f.frequency.value=hz;f.Q.value=q;s.connect(f);f.connect(g);s.start();return {f,g}};
+  // Hub motor: rotor hum, winding whine and a gritty growl under load.
+  const body=this.motorTone=c.createBiquadFilter();body.type='lowpass';body.frequency.value=900;body.Q.value=1.1;body.connect(this.main);
+  this.hub=osc('sawtooth',70,body);this.growl=osc('square',46,body);this.hub2=osc('triangle',420,body);this.hub3=osc('sine',900,this.main);
+  this.roll=hiss('bandpass',240,.8,this.main);this.tread=osc('triangle',60,this.main);this.disc=osc('sine',2350,this.main);this.disc2=osc('sine',3140,this.main);
+  this.drag=hiss('bandpass',2600,1.4,this.main);this.gust=hiss('bandpass',620,.7,this.main);
+  this.siren=osc('triangle',700,this.main);this.siren2=osc('sawtooth',700,this.main);
+  // Rotor blades: low noise switched on and off by a slow square wave.
+  const chop=gain(0,this.main),air=hiss('lowpass',210,1.2,chop),lfo=osc('square',12.5,chop.gain);air.g.gain.value=1;this.blades={chop,lfo};
+  this.hum=hiss('lowpass',170,.5,this.world);this.leaves=hiss('highpass',3800,.4,this.world);
+  this.nextBird=0;this.nextTick=0
+ }
+ // Browsers only let sound start after a tap, and phones stop it after a call
+ // or a visit to another app. Any tap brings it back.
+ wake(){if(!settings.sound)return;if(!this.c||this.c.state!=='running'){this.init();this.update(race,state==='drive'&&!panel)}}
+ out(pan,to){
+  if(!pan||!this.c.createStereoPanner)return to;
+  const p=this.c.createStereoPanner();p.pan.value=clamp(pan,-1,1);p.connect(to);return p
+ }
+ note(hz,end,time,volume,{type='sine',wait=0,pan=0,to=this.fx,attack=.004}={}){
+  const c=this.c,t=c.currentTime+wait,o=c.createOscillator(),g=c.createGain();
+  o.type=type;o.frequency.setValueAtTime(hz,t);if(end!==hz)o.frequency.exponentialRampToValueAtTime(max(12,end),t+time);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+time);
+  o.connect(g);g.connect(this.out(pan,to));o.start(t);o.stop(t+time+.02)
+ }
+ puff(type,hz,end,q,time,volume,{wait=0,pan=0,to=this.fx,attack=.004}={}){
+  const c=this.c,t=c.currentTime+wait,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=this.noise;s.loop=true;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(hz,t);f.frequency.exponentialRampToValueAtTime(max(20,end),t+time);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(volume,t+attack);g.gain.exponentialRampToValueAtTime(.0001,t+time);
+  s.connect(f);f.connect(g);g.connect(this.out(pan,to));s.start(t,Math.random()*1.4);s.stop(t+time+.02)
+ }
+ click(){if(this.ready&&settings.sound){this.puff('bandpass',2600,1500,1.6,.035,.34,{to:this.menu});this.note(520,340,.045,.12,{to:this.menu})}}
+ event(name,value=0){
+  if(!this.ready||!settings.sound)return;
+  const own=this.cues[name];own?own.call(this,value):super.event(name,value)
+ }
+ update(r,on){
+  super.update(r,on);if(!this.ready)return;
+  const t=this.c.currentTime;this.menu.gain.setTargetAtTime(settings.sound?1:0,t,.03);
+  if(r&&on&&r.city)this.city(r,t);else if(this.world)this.world.gain.setTargetAtTime(0,t,.1)
+ }
+ // Called by the base class every frame.
+ chase(r,voice,t){
+  const c=r.you,v=c.v,s=r.scooter,to=(g,x,k=.06)=>g.gain.setTargetAtTime(x,t,k),hz=(o,x,k=.04)=>o.frequency.setTargetAtTime(x,t,k);
+  const up=s?clamp(c.wheelie*1.6):0,moving=smooth(.15,2.5,v),fallen=c.fall>0;
+  if(s){
+   const size=s.twin?.8:1,load=fallen?0:max(r.throttle*(1-.45*clamp(v/r.topSpeed)),up*.75*(r.pulling?1:.55)),spin=v/s.r;
+   // Pole pairs times wheel turns: the note you hear rises with the speed.
+   const base=(48+spin*2.55)*size,cut=c.brake>.05&&v>1?.6:1;
+   hz(this.hub.o,base);hz(this.growl.o,base*.5);hz(this.hub2.o,190+base*3.02);hz(this.hub3.o,420+base*6.05*cut);
+   this.motorTone.frequency.setTargetAtTime(420+base*4+1500*load,t,.06);
+   to(this.hub.g,(.026+.13*load)*moving);to(this.growl.g,.08*load**1.5*smooth(.1,1.4,v));
+   to(this.hub2.g,(.024+.08*load)*moving);to(this.hub3.g,(.006+.022*load+.022*(cut<1?c.brake:0))*smooth(1,5,v));
+   // Tyres: hiss, plus the drumming of a knobbly tread.
+   to(this.roll.g,(.03+.11*smooth(2,14,v)+.12*r.off*smooth(1,6,v))*moving*(1-.35*up));this.roll.f.frequency.setTargetAtTime(170+v*24,t,.1);
+   hz(this.tread.o,30+v*9.5);to(this.tread.g,s===scooterSpecs.g2||r.off>.4?.05*smooth(2,9,v)*(1-.4*up):.012*smooth(2,9,v));
+   // Brake disc rubs, then squeals just before you stop.
+   const rub=fallen?0:c.brake*smooth(.25,1.2,v);hz(this.disc.o,2280+60*sin(t*31)+v*22);hz(this.disc2.o,3120+v*31);
+   to(this.disc.g,.02*rub*smooth(4.5,1.4,v),.03);to(this.disc2.g,.009*rub*smooth(3.5,1,v),.03);
+   to(this.drag.g,r.onBar?.2*smooth(.2,5,v):fallen&&c.downTime>.25?.2*smooth(.3,4,v):.022*rub,.03);this.drag.f.frequency.setTargetAtTime(r.onBar?3300+500*sin(t*47):fallen?1500+400*sin(t*39):4200,t,.02);
+   to(this.gust.g,.075*up*smooth(2,10,v)*(1+.3*sin(t*5)),.1);
+   if(v>3&&!fallen&&t>this.nextTick){
+    // Joints and small stones under the wheels.
+    this.nextTick=t+(.25+1.3*Math.random())*8/v;this.puff('bandpass',500+900*Math.random(),260,1.2,.05,.05+.07*Math.random());
+    if(Math.random()<.3)this.note(1900+1400*Math.random(),1500,.05,.006)
+   }
+  }else for(const n of [this.hub,this.growl,this.hub2,this.hub3,this.roll,this.tread,this.disc,this.disc2,this.drag,this.gust])to(n.g,0);
+  const f=r.police,d=f&&f.stars?f.near:999,fast=f?.stars>3,phase=r.clock%(fast?.34:2.6);
+  const wail=fast?(phase<.17?1240:830):620+760*(.5-.5*cos(phase/2.6*TAU));
+  hz(this.siren.o,wail,.015);hz(this.siren2.o,wail*1.006,.015);
+  const near=smooth(130,8,d)**2;to(this.siren.g,.13*near+(f?.stars?.01:0),.12);to(this.siren2.g,.03*near,.12);
+  const heli=f?.chopper.on>.1?f.chopper.on:0;to(this.blades.lfo.g,.13*heli,.2);this.blades.chop.gain.setTargetAtTime(.13*heli,t,.2)
+ }
+ // The street: distant traffic, wind in the trees, birds by day and crickets
+ // at night, impatient drivers, and people who like a long wheelie.
+ city(r,t){
+  const night=settings.daytime===2,dt=clamp(t-(this.cityAt||t),0,.2),pan=()=>1.7*Math.random()-.85;this.cityAt=t;
+  this.world.gain.setTargetAtTime(settings.cam===2?.5:1.5,t,.1);
+  this.hum.g.gain.setTargetAtTime((night?.09:.16)+.03*sin(t*.31),t,.3);this.leaves.g.gain.setTargetAtTime(.007+.005*sin(t*.47)*sin(t*.23),t,.3);
+  if(t>this.nextBird){
+   const at=pan(),volume=.012+.02*Math.random();
+   if(night){this.nextBird=t+.7+1.6*Math.random();const hz=4100+500*Math.random();for(let i=0;i<4;i++)this.note(hz,hz*1.01,.035,volume*.5,{wait:i*.052,pan:at,to:this.world})}
+   else{
+    this.nextBird=t+1.1+4.5*Math.random();const hz=2500+1900*Math.random(),n=2+floor(5*Math.random()),drop=Math.random()<.5?.72:1.32;
+    for(let i=0;i<n;i++)this.note(hz*(1+.06*(i%2)),hz*drop,.07+.05*Math.random(),volume,{wait:i*(.1+.03*Math.random()),pan:at,to:this.world,attack:.015})
+   }
+  }
+  const p=r.you.ground,yaw=r.mount||0;
+  for(const v of r.flow?.active||[]){
+   if(v.police||v.parked||!v.ground)continue;
+   const x=p.x-v.ground.x,z=p.z-v.ground.z,d=hypot(x,z),ahead=x*sin(v.angle)+z*cos(v.angle),side=x*cos(v.angle)-z*sin(v.angle);
+   if(!(ahead>1&&ahead<11&&abs(side)<1.7&&v.v<1.4&&r.started)){v.wait=min(0,(v.wait||0)+dt);continue}
+   v.wait=(v.wait||0)+dt;if(v.wait<2.4)continue;
+   v.wait=-3-6*Math.random();this.cues.honk.call(this,{pan:clamp((-x*cos(yaw)+z*sin(yaw))/max(2,d),-.8,.8),level:smooth(30,3,d),low:v.type===4,times:1+floor(2.3*Math.random())})
+  }
+  if(r.scooter&&r.airTime>3.2&&!r.cheered&&r.you.wheelie>.2){r.cheered=true;if(!night||Math.random()<.4)this.cues.cheer.call(this,pan()*.7)}
+  if(r.scooter&&!r.airTime)r.cheered=false
+ }
+}
+GameAudio.prototype.cues={
+ // Wheelies
+ lift(v){this.puff('bandpass',420,1500,.9,.3,.16+.1*v,{attack:.07});this.note(86,150,.3,.16,{type:'triangle',attack:.05});this.note(240,620,.34,.03,{type:'sawtooth',attack:.12});this.puff('lowpass',300,120,1,.09,.3)},
+ move(v){this.puff('bandpass',700,1900,.8,.17,.085+.05*v,{attack:.06});if(v>.9)for(const w of [0,.05])this.puff('bandpass',1500,1100,1.4,.05,.12,{wait:.1+w})},
+ land(v){
+  this.note(104,38,.17+.1*v,.24+.3*v);this.puff('lowpass',420,130,1.1,.13+.08*v,.4+.45*v);
+  this.puff('bandpass',2300,1200,3.2,.1,.12+.2*v,{wait:.012});this.note(1180,820,.09,.03+.03*v,{type:'triangle',wait:.015}); // tyre chirp
+  for(let i=0;i<3;i++)this.note(1500+640*i,1380+600*i,.05,.02*v,{wait:.03+.035*i,type:'triangle'});this.note(210,150,.2,.03*v,{type:'sawtooth',wait:.06})
+ },
+ bar(v){for(const [hz,a] of [[1240,.11],[2110,.07],[3390,.05]])this.note(hz,hz*.985,.22,a*(.5+v),{type:'triangle'});this.puff('highpass',2600,3600,.8,.12,.3)},
+ cheer(pan){this.note(1250,2350,.2,.05,{pan,attack:.04});this.note(1300,2250,.17,.055,{pan,wait:.32,attack:.03});this.note(2250,1050,.33,.05,{pan,wait:.49,attack:.02})},
+ // Riding
+ curb(v){this.note(92,44,.12,.2*v);this.puff('lowpass',520,160,1,.09,.42*v);this.puff('bandpass',2500,1900,1.5,.07,.1*v,{wait:.05})},
+ fall(v){
+  this.note(120,36,.26,.36);this.puff('lowpass',800,120,1,.25,.65);
+  let at=.03;for(let i=0;i<7;i++){const k=(1-i/8)*(.6+.4*v),hz=900+2200*Math.random();this.note(hz,hz*.97,.09,.07*k,{type:'triangle',wait:at});this.puff('bandpass',1400+1800*Math.random(),900,1.3,.06,.3*k,{wait:at});at+=.05+.09*Math.random()*(1+i*.3)}
+ },
+ honk({pan=0,level=1,low=false,times=1}={}){
+  const a=low?236:398,b=low?298:502;let at=0;
+  for(let i=0;i<times;i++){const n=i===times-1?.42:.14;for(const hz of [a,b,a*2.01])this.note(hz,hz,n,.055*level*(hz>a*1.9?.5:1),{type:'sawtooth',wait:at,pan,attack:.012,to:this.world});at+=n+.05}
+ },
+ start(electric){
+  if(electric){[660,880,1320].forEach((hz,i)=>this.note(hz,hz,.12,.07,{wait:.1*i}));this.puff('bandpass',1700,1100,2,.03,.25);return}
+  for(let i=0;i<5;i++){this.note(118-i*3,84,.1,.2,{type:'sawtooth',wait:i*.105});this.puff('bandpass',900,500,1.2,.08,.13,{wait:i*.105})}
+  this.puff('lowpass',900,260,1,.5,.4,{wait:.53,attack:.05})
+ },
+ // Coins, shop and jobs play even while the game is paused.
+ cash(){const to=this.menu;[[1568,0],[2093,.07],[2637,.14]].forEach(([hz,wait])=>{this.note(hz,hz,.22,.1,{to,wait,type:'triangle'});this.note(hz*2.76,hz*2.76,.09,.02,{to,wait})})},
+ buy(){const to=this.menu;this.puff('bandpass',3200,2400,1,.05,.3,{to});this.puff('lowpass',700,300,1,.09,.5,{to,wait:.07});[784,1047,1319,1568].forEach((hz,i)=>this.note(hz,hz,.32,.11,{to,wait:.12+.075*i,type:'triangle'}))},
+ deny(){const to=this.menu;this.note(196,180,.13,.2,{to,type:'triangle'});this.note(156,140,.2,.2,{to,type:'triangle',wait:.13})},
+ coin(){const to=this.menu;this.note(988,988,.09,.14,{to,type:'triangle'});this.note(1319,1319,.24,.14,{to,wait:.08,type:'triangle'})},
+ job(){const to=this.menu;[[880,0],[1175,.12],[880,.3],[1175,.42]].forEach(([hz,wait])=>this.note(hz,hz,.16,.1,{to,wait}))},
+ level(){const to=this.menu;[523,659,784,1047].forEach((hz,i)=>{this.note(hz,hz,.42,.12,{to,wait:.1*i,type:'triangle'});this.note(hz*2,hz*2,.3,.035,{to,wait:.1*i})});for(const hz of [523,659,784,1047])this.note(hz,hz,.8,.06,{to,wait:.45,type:'triangle'})},
+ best(){this.cues.level.call(this)},
+ // Police
+ star(v){
+  this.puff('bandpass',1900,1700,2.4,.09,.24);this.note(1480,1480,.06,.06,{type:'square',wait:.1});this.puff('bandpass',1500,1300,3,.34,.17,{wait:.17,attack:.02});this.puff('bandpass',2100,1900,2.4,.05,.24,{wait:.55});
+  this.note(98,92,.5,.2,{type:'sawtooth',attack:.02});this.note(146+12*v,139+12*v,.5,.09,{type:'sawtooth',attack:.02})
+ },
+ escaped(){[392,523,659].forEach((hz,i)=>this.note(hz,hz,.35,.1,{wait:.13*i,type:'triangle'}));this.puff('lowpass',500,200,.7,.8,.14,{attack:.2})},
+ busted(){const to=this.menu;this.puff('bandpass',3100,2500,3,.06,.4,{to});this.puff('bandpass',3300,2700,3,.06,.4,{to,wait:.14});[330,277,220].forEach((hz,i)=>this.note(hz,hz*.99,.42,.15,{to,wait:.3+.22*i,type:'sawtooth',attack:.02}))}
+};
 </script><script>
 "use strict";
 // One finger owns the wheel. The brake and accelerator use independent pointer IDs.
@@ -5121,7 +5264,7 @@ function checkLastRun(){
  if(!died?.at||Date.now()-died.at>864e5)return false;
  settings.crash=died;if(mobile)settings.lean=true;save();return true
 }
-function crashText(c){return 'V22.2 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
+function crashText(c){return 'V22.3 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
 function crashPanel(){
  dialog('crash','Redline','Last crash');info('The game closed while you were driving. Send a screenshot of this line:');info(crashText(settings.crash));
  action('OK',()=>{settings.crash=null;save();donePanel()},'',true)
@@ -6313,7 +6456,7 @@ function valleyCamera(r,view,t){
  const a=cos(angle),b=sin(angle);
  const f=min(W*.962,H*(near?1.095:r.city?1.082:1.192))*(1-.119*smooth(0,1,velocity));
  const aspect=W/H;
- let arm=near?(slim?.1:cab?-.16:-2.33):range;
+ let arm=near?(slim?mix(.1,(c.crown?.[1]??.1)-.05,c.pose?.air||0):cab?-.16:-2.33):range;
  const pos=d=>[p.x-b*d-(cab?.33*a:0),p.z-a*d+(cab?.33*b:0)];
  if(!near){
   if(r.city)arm=wallCamera(r,p.x,p.z,-b,-a,arm,p.y+1,(slim?.86:1.26)/range);
@@ -6322,7 +6465,7 @@ function valleyCamera(r,view,t){
   arm=min(arm+(r.city?0:.33),r.cameraArm)
  }
  const [x,z]=pos(arm);
- const yy=slim?(near?1.6+.12*(c.wheelie||0)-.9*smooth(0,.4,c.fall?c.downTime:0):quarter?1.32:1.86):near?(cab?1.085:.79):quarter?1.59:2.26;
+ const yy=slim?(near?mix(1.6,(c.crown?.[0]??1.55)+.05,c.pose?.air||0)-.9*smooth(0,.4,c.fall?c.downTime:0):quarter?1.32:1.86):near?(cab?1.085:.79):quarter?1.59:2.26;
  let y=p.y+yy-r.slope*arm+(near&&!slim?c.pitch*(cab?.55:1.49):0);
  if(!near)y+=max(0,range-arm)*(r.city?slim?.32:.46:.26)+r.liftCam;
  y=max(y,(r.city?vakeY(x,z):groundY(x,z))+.68);
@@ -34624,6 +34767,7 @@ class VakeDrive extends HighwayDrive{
   this.off=smooth(.63,-.48,max(g.margin,.3-laneAt(x,z)));
   const lift=inBusway(x,z)?(x< -758.36?.158:.021):this.off*.116,delta=lift-(this.curbLift||0);
   this.curbLift=lift-delta*exp(-dt*19);
+  if(lift>.06!==!!this.onCurb){this.onCurb=lift>.06;if(c.v>1.4)this.event('curb',clamp(c.v/9))}
   c.heaveRate+=delta*dt*16;
   for(let i=0;i<cityLocations.length;i++){
    if(this.visited.has(i))continue;
@@ -41090,6 +41234,49 @@ function realExtras(car,q,look,M){
 }
 </script><script>
 "use strict";
+// Wheelie styles. The rider can stand, hang low behind the deck, hook a foot
+// round the stem, wave a hand or let go of the bars. On Auto the rider strings
+// them together. A style picked with the Trick button pays its bonus.
+const tricks=[['auto','Auto',1],['stand','Stand up',1],['sit','Sit low',1.25],['foot','Foot up',1.3],['one','One hand',1.5],['none','No hands',1.8]];
+const trickName={stand:'Wheelie',sit:'Sit low',foot:'Foot up',one:'One hand',none:'No hands'};
+const trickChain=['foot','none','sit','one'];
+const trickBonus=r=>settings.trick>0?tricks.find(t=>t[0]===r.trick)?.[2]??1:1;
+function trickPose(){return {air:0,sit:0,foot:0,one:0,none:0,kick:0,loop:0,clock:0,angle:0,sway:0}}
+// What the rider is doing now. Both hands go back to the bars to save it.
+function trickWanted(r){
+ const c=r.you,level=c.wheelie/WHEELIE_MAX,holding=r.trick==='one'||r.trick==='none';
+ if(r.airTime<.5||level<.2&&!r.onBar)return 'stand';
+ const pick=tricks[settings.trick]?.[0]??'auto';
+ const want=pick==='auto'?trickChain[(r.wheelies+floor((r.airTime-.5)/2.3))%4]:pick;
+ const slack=holding?.05:0,calm=r.onBar||level>.31-slack&&level<.72+slack&&abs(r.steer)<.4+2*slack&&c.brake<.1;
+ return (want==='one'||want==='none')&&!calm?'foot':want
+}
+function trickStep(r,dt){
+ const c=r.you,q=c.pose,down=c.fall>.45,up=c.wheelie>.01&&!c.fall,want=up?trickWanted(r):'';
+ if(want!==r.trick){if(want&&r.trick)r.event('move',want==='none'?1:.6);r.trick=want}
+ q.clock+=dt;r.liftFor=up?(r.liftFor||0)+dt:0;r.landFor=max(0,(r.landFor||0)-dt);
+ const go=(k,on,rate)=>{q[k]=approach(q[k],Number(on),rate,dt);if(q[k]<.001)q[k]=0};
+ go('air',up?smooth(.0,.34,c.wheelie):0,up?11:8);
+ go('sit',want==='sit'||down&&c.loop,5.5);go('foot',['foot','one','none'].includes(want),6.5);
+ go('one',want==='one',9);go('none',want==='none'||down,down?14:9);go('loop',down&&c.loop,9);
+ // One leg swings back to throw the weight behind the axle, and again to land.
+ go('kick',up&&r.liftFor<.62||r.landFor>0,r.landFor>0||up&&r.liftFor<.62?13:7);
+ q.sway=q.air*(.016*sin(q.clock*1.9)+.009*sin(q.clock*4.3+1));
+ // Standing up needs less angle than hanging low; the wheelie bar sets its own.
+ const share=mix(mix(.52,.63,q.sit),1,smooth(.95,1.17,c.wheelie));
+ q.angle=c.wheelie*share;
+ // The front wheel coasts in the air and is spun up again on the road.
+ c.frontV=up?approach(c.frontV??0,0,.35,dt):approach(c.frontV??c.v,c.v,26,dt)
+}
+function trickChoice(){
+ settings.trick=((settings.trick|0)+1)%tricks.length;save();trickLabel();buzz(10);engine.click?.()
+}
+function trickLabel(){
+ const t=tricks[settings.trick]||tricks[0];$('trickStatus').textContent=t[1];
+ $('trickButton').setAttribute('aria-label','Wheelie style: '+t[1]);$('trickButton').setAttribute('aria-pressed',String(settings.trick>0))
+}
+</script><script>
+"use strict";
 // Electric scooters. Sizes follow the manufacturers' figures: wheel radius r,
 // tyre width w, wheelbase, deck, bar height, plus what each motor can do.
 const scooterSpecs={
@@ -41101,8 +41288,8 @@ const scooterSpecs={
 function riding(){const v=ride();return v?.scooter?scooterSpecs[v.scooter]:null}
 const WHEELIE_MAX=1.3,WHEELIE_BALANCE=.86;
 function setupScooter(r,kind){
- r.scooter=scooterSpecs[kind];Object.assign(r.you,{slim:true,lean:0,wheelie:0,wheelieRate:0,fall:0,crouch:0});
- r.airTime=0;r.airPay=0;r.airGood=0;r.wheelies=0;r.wheelieBar=tailCatch(kind);r.onBar=false
+ r.scooter=scooterSpecs[kind];Object.assign(r.you,{slim:true,lean:0,wheelie:0,wheelieRate:0,fall:0,crouch:0,loop:false,frontV:0,pose:trickPose()});
+ r.airTime=0;r.airPay=0;r.airGood=0;r.wheelies=0;r.wheelieBar=tailCatch(kind);r.onBar=false;r.trick='';trickLabel()
 }
 function rideScooter(r,dt,input){
  const c=r.you,s=r.scooter,p=c.ground,v=c.v;
@@ -41112,7 +41299,7 @@ function rideScooter(r,dt,input){
  let gas=clamp(+input.gas||0),brake=clamp(+input.brake||0),pull=clamp(+input.hand||0),steer=r.steer;
  if(gas||brake)r.started=true;
  if(r.flow&&r.started)r.flow.move(r,dt);
- if(c.fall>0){c.fall=max(0,c.fall-dt);c.downTime+=dt;gas=pull=steer=0;brake=.55;if(!c.fall){c.lean=0;r.impactCool=1.2}}
+ if(c.fall>0){c.fall=max(0,c.fall-dt);c.downTime+=dt;gas=pull=steer=0;brake=.55;if(!c.fall){c.lean=0;r.impactCool=1.2;c.loop=false}}
  // Push backwards with a foot after a full stop.
  r.stopFor=v<.12&&brake>.5&&!gas&&!c.fall?r.stopFor+dt:0;
  if(r.stopFor>.3)r.rev=true;
@@ -41139,14 +41326,14 @@ function rideScooter(r,dt,input){
  const bearing=r.street.angle,line=bearing+Math.round((c.path-bearing)/PI)*PI;
  const assist=(1-r.off)*(1-smooth(.018,.4,abs(steer)))*smooth(.2,.04,abs(c.path-line))*smooth(3,9,v)*(r.skill?.5:1);
  c.path=c.angle+=(line-c.path)*(1-exp(-dt*1.7*assist));
- ridingWheelie(r,dt,gas,brake,pull);
+ ridingWheelie(r,dt,gas,brake,pull);trickStep(r,dt);
  let x=p.x+(v+c.v)*.5*dt*sign*sin(c.path)+r.knock*dt,z=p.z+(v+c.v)*.5*dt*sign*cos(c.path);
  r.knock*=exp(-dt*5);
  if(r.flow)[x,z]=r.flow.resolve(r,x,z,dt);
  [x,z]=r.constrain(x,z,dt);
  c.ground=vakeFrame(x,z);c.ground.y+=r.curbLift;
  const moved=hypot(x-p.x,z-p.z);c.s+=moved;r.travelled+=moved;c.dx=sign*c.v*sin(c.path);
- c.spinFront=((c.spinFront||0)+dt*sign*c.v/s.r*(wheelie>.05?.3:1))%TAU;c.spinRear=((c.spinRear||0)+dt*sign*c.v/s.r)%TAU;
+ c.spinFront=((c.spinFront||0)+dt*sign*c.frontV/s.r)%TAU;c.spinRear=((c.spinRear||0)+dt*sign*c.v/s.r)%TAU;
  suspension(c,dt,lateral,sign*acc);
  c.crouch=approach(c.crouch,clamp(.2+.75*smooth(.5,1,v/top)+.5*abs(c.lean)+.5*c.brake),6,dt);
  c.gear=rev?'R':'E';c.rpm=1000+7300*clamp(v/top);
@@ -41162,12 +41349,12 @@ function rideScooter(r,dt,input){
 // Hold Space to pull the bars back, let go before the balance point. Falling
 // off loses the money. Landing it banks the lot.
 function ridingWheelie(r,dt,gas,brake,pull){
- const c=r.you,s=r.scooter;
- if(c.fall>0){c.wheelie=approach(c.wheelie,0,10,dt);return}
+ const c=r.you,s=r.scooter;r.pulling=pull>.3;
+ if(c.fall>0){c.wheelie=approach(c.wheelie,0,c.loop?3.2:10,dt);return}
  if(c.wheelie<=0){
   c.wheelie=0;c.wheelieRate=0;
   if(!(pull>.3&&c.v>1.7&&gas>.05&&!brake&&!r.rev))return;
-  c.wheelieRate=1.55;c.wheelie=.001;r.airTime=r.airPay=r.airGood=0
+  c.wheelieRate=1.55;c.wheelie=.001;r.airTime=r.airPay=r.airGood=0;r.event('lift',clamp(c.v/7))
  }
  const lift=pull>.3?(4.5+gas*.6)*s.lift:-2.3+gas*.35;
  let a=lift+5.3*(c.wheelie-WHEELIE_BALANCE)-9*brake-(c.v<1?4:0);
@@ -41175,7 +41362,7 @@ function ridingWheelie(r,dt,gas,brake,pull){
  c.wheelieRate=(c.wheelieRate+a*dt)*exp(-2.5*dt);c.wheelie+=c.wheelieRate*dt;
  if(r.wheelieBar&&c.wheelie>=r.wheelieBar){
   // The bar holds the scooter up. It scrapes off speed and pays nothing.
-  if(!r.onBar){r.event('metal',.12);buzz(15)}
+  if(!r.onBar){r.event('bar',.5);buzz(15)}
   r.onBar=true;c.wheelie=r.wheelieBar;c.wheelieRate=min(0,c.wheelieRate);c.v=max(0,c.v-.5*dt);return
  }
  r.onBar=false;
@@ -41183,12 +41370,13 @@ function ridingWheelie(r,dt,gas,brake,pull){
  if(c.wheelie>.2){
   const good=c.wheelie/WHEELIE_MAX>.38&&c.wheelie/WHEELIE_MAX<.72;
   r.airTime+=dt;if(good)r.airGood+=dt;
-  r.airPay+=dt*.65*(good?1.7:.6)*clamp(c.v/7,.35,2)*min(3,1+r.airTime/7)*(r.police?.active?1.5:1)
+  r.airPay+=dt*.65*(good?1.7:.6)*clamp(c.v/7,.35,2)*min(3,1+r.airTime/7)*(r.police?.active?1.5:1)*trickBonus(r)
  }
  if(c.wheelie<=0){
-  c.wheelie=c.wheelieRate=0;c.heaveRate-=.35;
+  const drop=clamp(-c.wheelieRate/2.4);
+  c.wheelie=c.wheelieRate=0;c.heaveRate-=.2+.45*drop;r.landFor=.34;r.event('land',.35+.65*drop);buzz(14+floor(22*drop));
   if(r.airTime>.7){
-   pay(r.airPay,'Wheelie '+r.airTime.toFixed(1)+' s');r.event('coin',1);r.wheelies++;
+   pay(r.airPay,'Wheelie '+r.airTime.toFixed(1)+' s');r.wheelies++;
    if(r.airTime>(settings.bestWheelie||0)){if(settings.bestWheelie)r.message('New best wheelie  ·  '+r.airTime.toFixed(1)+' s',2);settings.bestWheelie=r.airTime}
    r.police?.crime(.05)
   }
@@ -41197,9 +41385,9 @@ function ridingWheelie(r,dt,gas,brake,pull){
 }
 function scooterCrash(r,why,side=1){
  const c=r.you;if(c.fall>0||r.impactCool>0&&why!=='Looped out')return;
- c.fall=2.3;c.downTime=0;c.fallSpeed=c.v;c.fallSide=side;c.wheelieRate=0;
+ c.loop=why==='Looped out';c.fall=2.3;c.downTime=0;c.fallSpeed=c.v;c.fallSide=side;c.wheelieRate=0;
  if(r.airPay>=1)coinPop('Wheelie lost  ·  '+price(floor(r.airPay)),true);
- r.airTime=r.airPay=0;c.v*=.62;r.contact(.6,side);r.event('metal',.4);r.hits++;r.message(why,1.7);
+ r.airTime=r.airPay=0;c.v*=.62;r.contact(.6,side);r.event('fall',clamp(c.v/6));r.hits++;r.message(why,1.7);
  r.scatter(c.ground.x,c.ground.y,c.ground.z,c.v*sin(c.path),c.v*cos(c.path),.5,side)
 }
 function scooterHit(r,dx,dz,power,other){
@@ -41281,7 +41469,7 @@ class ScooterRig{
   const o=point(p,c.x,.004);
   this.frame.visible=true;this.frame.position.set(o[0],o[1],-o[2]);
   this.frame.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,forward.clone().negate()));
-  const lean=display?.0:c.lean||0,wheelie=c.wheelie||0,B=model.B;
+  const pose=display?null:c.pose,lean=display?.0:(c.lean||0)+(pose?.sway||0),wheelie=pose?.angle||0,B=model.B;
   this.leaner.rotation.z=-lean;this.leaner.position.set(0,display?0:(c.heave||0)*.6+.03*abs(sin(lean)),0);
   // Pivot around the rear axle.
   this.pitcher.rotation.x=wheelie;
@@ -41335,17 +41523,35 @@ class Rider{
   const strip=mesh(new T.BoxGeometry(.405,.03,.345),m.reflectBand??=std2(0xf2f4f3,.4),this.crate);strip.position.set(0,.24,.33)
  }
  pose(c,model,matrix,first){
-  const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,-z),s=model.s,[,dw,dy]=s.deck,q=c.crouch||0,w=c.wheelie||0;
-  const on=v=>v.applyMatrix4(matrix);
-  const feet=[on(V(-.045,dy+.006,.13)),on(V(.045,dy+.006,-.15))];
-  const base=on(V(0,dy,-.05)),back=.09+.3*w;
-  const hip=new T.Vector3(.0,base.y+.86-.13*q-.1*w,base.z+back);
-  const chestLean=.14+.3*q-.02*w,shoulder=hip.clone().add(new T.Vector3(0,.47*cos(chestLean),-.47*sin(chestLean)));
-  this.torso.position.copy(hip);this.torso.rotation.set(-chestLean,-.12,0);
-  this.head.position.copy(hip).add(new T.Vector3(0,.665*cos(chestLean),-.62*sin(chestLean)-.02));this.head.rotation.set(-.03,(c.rack||0)*-1.1,(c.lean||0)*.75);
+  const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,-z),s=model.s,[dl,,dy]=s.deck,q=c.crouch||0,m=c.pose,w=m.angle,t=m.clock;
+  const on=v=>v.applyMatrix4(matrix),P=(x,y,z)=>new T.Vector3(x,y,z),top=dy+.006,tail=.052-dl/2;
+  // Hips and back, blended from riding to standing on the tail to sitting low.
+  const base=on(V(0,dy,-.05)),end=on(V(0,dy,tail)),low=m.sit*m.air,foot=m.foot*m.air*(1-m.sit),kick=m.kick*(1-m.sit)*(1-m.loop);
+  const hip=P(0,base.y+.86-.13*q,base.z+.09);
+  hip.lerp(P(.012,end.y+.82+.05*foot-.05*m.kick,end.z+.25-.05*foot+.03*m.kick),m.air);
+  hip.lerp(P(0,end.y+.1,end.z+.4),low);hip.lerp(P(0,.42,base.z+.2),m.loop);
+  hip.x+=m.air*.02*sin(t*2.3);
+  let chestLean=mix(mix(.14+.3*q,.24-.1*foot+.12*m.kick,m.air),.1,low);chestLean=mix(chestLean,-.12,m.loop);
+  const twist=mix(-.12,-.05,m.air)-.35*kick+.3*m.one*m.air;
+  const spin=new T.Quaternion().setFromAxisAngle(P(1,0,0),model.rake),turn=model.steer.rotation.y;
+  const grips=[-1,1].map(k=>on(P(k*model.hold.x,model.hold.y,model.hold.z).applyAxisAngle(P(0,1,0),turn).applyQuaternion(spin).add(V(0,model.headY,model.headZ))));
+  const free=[max(m.one,m.none),m.none];
+  // Arms and legs only reach so far: move the hips until both fit.
+  const shoulderAt=k=>P(k*.165*cos(twist),.465*cos(chestLean),-.47*sin(chestLean)-k*.165*sin(twist)).add(hip);
+  const plant=on(V(.03,top,mix(-.15,tail,m.air*(1-.55*low))));
+  for(let n=0;n<4;n++){
+   // Tipped far back, the body stays behind the bars instead of inside them.
+   const gap=(grips[0].z+grips[1].z)/2+.3-(hip.z-.47*sin(chestLean));if(gap>0)hip.z+=gap*m.air*smooth(.58,.85,w)*(1-m.loop);
+   for(let i=0;i<2;i++){
+    const d=grips[i].clone().sub(shoulderAt(i?1:-1)),over=d.length()-.572;
+    if(over>0)hip.addScaledVector(d.normalize(),over*(1-free[i])*(1-m.loop))
+   }
+   const d=plant.clone().add(P(0,.11,0)).sub(hip),over=d.length()-.868;if(over>0)hip.addScaledVector(d.normalize(),over*(1-m.loop))
+  }
+  this.torso.position.copy(hip);this.torso.rotation.set(-chestLean,twist,0);
+  const crown=P(0,.665*cos(chestLean),-.62*sin(chestLean)-.02).add(hip);
+  this.head.position.copy(crown);this.head.rotation.set(-.03-.1*low+.05*m.air*sin(t*1.3),(c.rack||0)*-1.1+m.air*.12*sin(t*.7),(c.lean||0)*.75);c.crown=[crown.y,crown.z];
   this.head.visible=this.torso.visible=!first;this.crate.visible=state==='drive'&&race?.job?.stage==='drop';for(const q of this.arms)q.upper.show(!first);
-  // Grips in the turning frame of the stem.
-  const spin=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),model.rake),turn=model.steer.rotation.y;
   const bend=(a,b,l1,l2,pole)=>{
    const d=b.clone().sub(a),n=min(d.length(),(l1+l2)*.997);d.normalize();
    const t=(l1*l1-l2*l2+n*n)/(2*n),h=Math.sqrt(max(0,l1*l1-t*t));
@@ -41353,22 +41559,40 @@ class Rider{
    return [a.clone().addScaledVector(d,t).addScaledVector(o,h),a.clone().addScaledVector(d,n)]
   };
   for(let i=0;i<2;i++){
-   const k=i?1:-1,arm=this.arms[i],leg=this.legs[i];
-   const grip=new T.Vector3(k*model.hold.x,model.hold.y,model.hold.z).applyAxisAngle(new T.Vector3(0,1,0),turn).applyQuaternion(spin).add(V(0,model.headY,model.headZ));on(grip);
-   const joint=shoulder.clone().add(new T.Vector3(k*.165,-.005,0));
-   const [elbow,wrist]=bend(joint,grip,.3,.29,new T.Vector3(k*.6,-.9,.3));
-   arm.upper(joint,elbow);arm.lower(elbow,wrist);arm.hand.position.copy(wrist);arm.hand.scale.set(.042,.036,.05);
-   const foot=feet[i],ankle=foot.clone().add(new T.Vector3(0,.09,0)),top=hip.clone().add(new T.Vector3(k*.085,-.02,0));
-   const [knee,end]=bend(top,ankle,.44,.44,new T.Vector3(k*.35,0,-1));
-   leg.upper(top,knee);leg.lower(knee,end);leg.shoe.position.copy(foot);leg.shoe.rotation.set(w,i?-.5:-.12,0)
+   const k=i?1:-1,arm=this.arms[i],leg=this.legs[i],joint=shoulderAt(k),loose=free[i];
+   // A free hand goes up beside the head, or out to the side for balance.
+   const out=m.none>m.one?P(k*(.27+.02*sin(t*3.1)),.17+.025*sin(t*4+i),-.13):P(k*.46,.06+.07*sin(t*3.4),.1+.05*sin(t*2.6));
+   const hold=grips[i].clone().lerp(out.add(joint),smooth(0,1,loose));
+   if(loose>0&&loose<1)hold.y+=.08*sin(PI*loose);
+   const [elbow,wrist]=bend(joint,hold,.3,.29,P(k*(.6+.6*loose+.5*low),-.9+.3*loose,.3));
+   arm.upper(joint,elbow);arm.lower(elbow,wrist);arm.hand.position.copy(wrist);arm.hand.scale.set(.042,mix(.036,.055,loose),mix(.05,.03,loose));
+   // Right foot carries the weight on the tail. The left one does the tricks.
+   const step=i?on(V(mix(.045,.03,m.air),top,mix(-.15,tail,m.air*(1-.55*low)))):on(V(mix(-.045,-.055,m.air),top,mix(.13,.06+.1*low,m.air)));
+   let pitch=w,yaw=i?-.5:-.12,bow=P(k*(.35+.35*low),1.1*low,-1);
+   if(!i){
+    // The left shin crosses in front of the stem and hooks round it.
+    if(foot>0){const hook=on(V(.035,s.headY+.13,s.headZ+.075));step.lerp(hook,foot).add(P(-.13*sin(PI*foot),.1*sin(PI*foot),0));pitch=mix(pitch,w-.35,foot);yaw=mix(yaw,-.75,foot);bow.lerp(P(-.75,.9,-1),foot)}
+    if(kick>0){step.lerp(P(-.13,hip.y-.72,hip.z+.52),kick);pitch=mix(pitch,-1.05,kick)}
+   }
+   if(m.loop>0){step.lerp(P(k*.16,.2+.05*sin(t*9+i*2),hip.z-.66),m.loop);pitch=mix(pitch,.9,m.loop)}
+   const ankle=step.clone().add(P(0,.09*cos(pitch),.09*sin(pitch))),joint2=hip.clone().add(P(k*.085,-.02,0));
+   const [knee,stop]=bend(joint2,ankle,.44,.44,bow);
+   leg.upper(joint2,knee);leg.lower(knee,stop);leg.shoe.position.copy(stop).sub(P(0,.09*cos(pitch),.09*sin(pitch)));leg.shoe.rotation.set(pitch,yaw,0)
   }
   // Thrown clear in a crash: over the bars, down, then a slide.
-  const t=c.fall>0?c.downTime:0;
-  if(t>0){
-   const up=c.fall<.5?smooth(0,.5,c.fall):1,d=(c.fallSpeed||0)*.35*min(t,.9)+.5*min(1,t*2);
-   const roll=smooth(0,.55,t)*1.5*up;
-   this.root.rotation.set(-roll,0,0);this.root.position.set(0,(.17+.55*sin(PI*clamp(t/.55)))*up*smooth(0,.12,t),-d*up)
-  }else{this.root.rotation.set(0,0,0);this.root.position.set(0,0,0)}
+  const d=c.fall>0?c.downTime:0,R=this.root;R.quaternion.identity();R.position.set(0,0,0);
+  if(d>0){
+   const up=c.fall<.5?smooth(0,.5,c.fall):1;
+   if(c.loop){
+    // Looped out: the scooter shoots off ahead and the rider lands sitting.
+    const level=new T.Quaternion().setFromAxisAngle(P(0,0,1),this.root.parent.rotation.z*-1);
+    R.quaternion.copy(level).multiply(new T.Quaternion().setFromAxisAngle(P(1,0,0),.34*smooth(.1,.5,d)*up));
+    R.position.set(0,(.5*sin(PI*clamp(d/.42))*(1-d*.5)-.3*smooth(.2,.42,d))*up,(.25+1.15*smooth(0,1.1,d))*up).applyQuaternion(level)
+   }else{
+    const along=(c.fallSpeed||0)*.35*min(d,.9)+.5*min(1,d*2),roll=smooth(0,.55,d)*1.5*up;
+    R.rotation.set(-roll,0,0);R.position.set(0,(.17+.55*sin(PI*clamp(d/.55)))*up*smooth(0,.12,d),-along*up)
+   }
+  }
  }
 }
 // Plain body for the fallback renderer, in the car mesh format.
@@ -41463,7 +41687,7 @@ function setupStudio(){
 function drawTrick(r){
  const c=r.you,on=!!r.scooter&&c.wheelie>.02&&!c.fall;$('trick').hidden=!on;
  if(!on)return;
- const text='Wheelie '+r.airTime.toFixed(1)+' s   +'+price(max(1,floor(r.airPay)));if($('trickName').textContent!==text)$('trickName').textContent=text;
+ const text=(trickName[r.trick]||'Wheelie')+' '+r.airTime.toFixed(1)+' s   +'+price(max(1,floor(r.airPay)));if($('trickName').textContent!==text)$('trickName').textContent=text;
  $('trickBike').setAttribute('transform','rotate('+(-min(c.wheelie,WHEELIE_MAX)*180/PI).toFixed(1)+' 34 100)')
 }
 </script><script>
@@ -41649,7 +41873,7 @@ function buyPart(){
  const slot=slotOf(bench.slot),item=slot.styles.find(s=>s[0]===bench.style);if(!item)return;
  if(settings.wallet<item[2]){coinPop('Earn coins: outrun the police, wheelie or explore',true);return}
  settings.wallet-=item[2];settings.kit.push(slot.id+'.'+item[0]);fitPart(bench.id,slot.id,item[0]);
- coinPop(item[1]+' is yours');engine.event('pass',1);buzz(20);drawBench()
+ coinPop(item[1]+' is yours');buzz(20);drawBench()
 }
 function setupBench(){$('benchDone').onclick=closeBench;$('partsBtn').onclick=openBench;$('benchBuy').onclick=buyPart}
 </script><script>
@@ -42087,6 +42311,7 @@ function pay(amount,label){
 }
 function coinPop(text,bad=false){
  const el=document.createElement('div');el.textContent=text;if(bad)el.className='bad';
+ const cue=bad?'deny':text[0]==='+'?'cash':/yours$/.test(text)?'buy':'';if(cue)engine.event(cue);
  const box=$('coinFeed');box.prepend(el);while(box.children.length>4)box.lastChild.remove();
  setTimeout(()=>el.remove(),2600)
 }
@@ -42165,7 +42390,7 @@ function garageAction(){
  if(v.cash){openStore(v);return}
  if(settings.wallet<v.price){coinPop('Earn coins: outrun the police, wheelie or explore',true);return}
  settings.wallet-=v.price;settings.owned.push(v.id);settings.ride=v.id;save();
- coinPop(v.name+' is yours');engine.event('pass',1);refreshGarage()
+ coinPop(v.name+' is yours');refreshGarage()
 }
 </script><script>
 "use strict";
@@ -42221,7 +42446,7 @@ function appleMessage(m){
  storeBusy(false);const v=premiumRides().find(r=>r.id===m.id);
  if(m.status==='bought'&&v){
   settings.ride=v.id;save();if(!$('store').hidden)closeStore();
-  coinPop(v.name+' is yours');engine.event('pass',1);refreshGarage()
+  coinPop(v.name+' is yours');refreshGarage()
  }else storeNote({cancelled:'',pending:'The purchase is waiting for approval.',restored:'Your purchases are restored.',nothing:'No earlier purchases were found.'}[m.status]??'The purchase did not go through. You were not charged.')
 }
 function setupStore(){
@@ -42290,13 +42515,13 @@ class PoliceForce{
   this.r.message('Police! Lose them',2.6)
  }
  end(escaped){
-  if(escaped){const bonus=20*this.peak;pay(bonus,'Escaped');missionEscape(this.r,this.peak);this.earned+=bonus;this.r.message('You lost them   ·   +'+price(this.earned),3.2)}
+  if(escaped){const bonus=20*this.peak;pay(bonus,'Escaped');missionEscape(this.r,this.peak);this.r.event('escaped');this.earned+=bonus;this.r.message('You lost them   ·   +'+price(this.earned),3.2)}
   this.heat=this.stars=this.peak=0;this.cooling=false;this.arrest=0;this.calm=escaped?22:16;
   for(const v of this.units)v.leaving=true
  }
  bust(){
   const fine=min(floor(settings.wallet),15*this.stars);
-  settings.wallet-=fine;save();this.r.bust={fine,stars:this.stars,earned:this.earned};this.end(false);
+  settings.wallet-=fine;save();this.r.event('busted');this.r.bust={fine,stars:this.stars,earned:this.earned};this.end(false);
   this.clear()
  }
  clear(){
@@ -42810,10 +43035,11 @@ function askSteering(entry){
  return true
 }
 function phoneEvent(name,val){
- if(name==='metal')buzz(min(120,24+70*(val||0)));
+ if(name==='metal'||name==='fall')buzz(min(120,24+70*(val||0)));
  else if(name==='bump')buzz(35);
- else if(name==='star')buzz([28,40,28]);
- else if(name==='coin')buzz(16)
+ else if(name==='star'||name==='level')buzz([28,40,28]);
+ else if(name==='coin'||name==='job')buzz(16);
+ else if(name==='curb')buzz(9)
 }
 // The Android app calls this for the Back button. False lets the app close.
 function phoneBack(){
@@ -42863,9 +43089,9 @@ function missionAdd(kind,value,r){
  if(s.p<goal-1e-6)return;
  const before=playerLevel(m.xp).n,coins=missionPay(s),text=missionText(s);
  m.xp+=40+20*s.i;m.done[kind]=(m.done[kind]||0)+1;m.slots.splice(at,1);missionState();m.shown=at%m.slots.length;
- pay(coins,'Mission');r?.message('Mission done   ·   '+text,2.8);r?.event('coin',1);
+ pay(coins,'Mission');r?.message('Mission done   ·   '+text,2.8);r?.event('job',1);
  const now=playerLevel(m.xp).n;
- if(now>before){pay(25*now,'Level '+now);r?.event('star',1)}
+ if(now>before){pay(25*now,'Level '+now);r?.event('level',1)}
  save()
 }
 function missionTick(r,dt){
@@ -43085,7 +43311,7 @@ function newJob(r){
 function takeJob(r){
  const j=r.job;if(!j||j.stage!=='offer')return;
  j.stage='pick';j.goal=jobStop(r,j.shop.name,j.shop.x,j.shop.z);r.navigation=j.goal.nav;r.navTime=undefined;j.hold=0;
- r.message('Pick up at '+j.shop.name,2.4);r.event('coin',1);buzz(20)
+ r.message('Pick up at '+j.shop.name,2.4);r.event('job',1);buzz(20)
 }
 function dropJob(r,text){if(r.navigation&&r.navigation===r.job?.goal?.nav)r.navigation=null;r.job=null;r.nextJob=r.clock+35;r.navTime=undefined;if(text)r.message(text,2.6)}
 function jobTick(r,dt){
@@ -43113,10 +43339,10 @@ function jobTick(r,dt){
   const speed=min(12,(r.topSpeed||15)*.7);
   j.stage='drop';j.total=j.way/speed+28;j.end=r.clock+j.total;j.seen=r.hits||0;j.lost=false;
   j.goal=jobStop(r,j.home.name,j.home.x,j.home.z);r.navigation=j.goal.nav;r.navTime=undefined;
-  r.message('Order on board   ·   '+j.home.name,2.6);r.event('coin',1);buzz(30);return
+  r.message('Order on board   ·   '+j.home.name,2.6);r.event('job',1);buzz(30);return
  }
  const left=clamp((j.end-r.clock)/j.total),tip=j.late?0:Math.round(j.pay*(.15+.6*left)*max(0,1-.34*j.hits)),base=j.late?Math.round(j.pay/2):j.pay;
- pay(base+tip,'Delivery');missionAdd('deliver',1,r);r.event('star',1);buzz([30,40,30]);
+ pay(base+tip,'Delivery');missionAdd('deliver',1,r);r.event('level',1);buzz([30,40,30]);
  dropJob(r,'Delivered   ·   +'+price(base+tip)+(tip?'   ·   tip '+tip:''));save()
 }
 function drawJob(r){
@@ -43154,14 +43380,14 @@ function jobMenu(){
 }
 </script><script>
 "use strict";
-const $=id=>document.getElementById(id),body=document.body,engine=new DriveAudio();
+const $=id=>document.getElementById(id),body=document.body,engine=new GameAudio();
 const wheelInput=new DriverWheel($('steering'),$('rotor'),$('cabinRotor'),$('rimTravel'));
 const cameras=['Chase','Bumper','Cockpit','Rear quarter'];
 const nextCamera=n=>(riding()?[1,3,0,0]:[2,3,1,0])[n]??0;
 const camName=()=>riding()&&settings.cam===1?'Rider':cameras[settings.cam];
 const storeKey='redline.alpine.01';
 let settings={roam:true,city:true,sensitivity:1,stable:true,graphics:0,drift:false,density:1,bestHighway:0,bestPad:0,edition:9,mirror:true,sound:true,auto:false,model:0,paint:0,skill:0,cam:0,times:[0,0],trial:true,trialBest:[0,0],trialSectors:[[],[]],bestDrift:0,pedalVersion:2,
- wallet:0,money:2,player:'',ride:'g2',owned:[],paints:[],coats:{},parts:{},kit:[],seen:[],police:true,daytime:1};
+ wallet:0,money:2,player:'',ride:'g2',owned:[],paints:[],coats:{},parts:{},kit:[],seen:[],police:true,daytime:1,trick:0};
 try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.times){Object.assign(settings,saved);
  if(saved.edition!==9){settings.roam=true;settings.drift=false;settings.edition=9;settings.mirror=true}
  // Version 1 kept coins as lari with decimals.
@@ -43348,6 +43574,7 @@ function bindControls(){
    return
   }
   if(k==='KeyJ'&&!e.repeat&&race?.job){e.preventDefault();$('jobChip').click();return}
+  if(k==='KeyF'&&!e.repeat&&riding()&&race?.scooter){e.preventDefault();trickChoice();return}
   if(k==='KeyF'&&!e.repeat&&!riding()){e.preventDefault();changeDriveMode();return}
   if(k==='KeyV'&&!e.repeat&&race?.city){e.preventDefault();toggleDirector();return}
   if(k==='KeyT'&&!e.repeat&&race?.city){e.preventDefault();cycleTime();return}
@@ -43358,6 +43585,8 @@ function bindControls(){
   }
  });
  addEventListener('keyup',e=>keyboard.delete(e.code));
+ for(const n of ['pointerup','keydown','click'])addEventListener(n,()=>engine.wake(),true);
+ addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!pads.includes(b.id)&&b.id!=='steering'&&b.id!=='trickButton')engine.click()},true);
  addEventListener('blur',()=>{clearInput();pause()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();pause()}lastTime=0});
  addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,260));
@@ -43384,6 +43613,8 @@ function bindControls(){
  $('slide').onclick=()=>chooseMode(false,true,true);
  $('solo').onclick=()=>chooseMode(true);$('pack').onclick=()=>chooseMode(false);
  $('reset').onclick=restartNow;$('slideToggle').onclick=changeDriveMode;
+ // Works as an extra finger while the throttle is held, where a tap sends no click.
+ $('trickButton').onpointerdown=e=>{if(e.button)return;e.preventDefault();trickChoice()};$('trickButton').onclick=e=>{if(!e.detail)trickChoice();$('trickButton').blur()};
  $('routeName').onclick=async()=>{
   if(state!=='home'||loading||!settings.city)return;
   await start();if(state==='drive'&&race?.city&&!panel)cityGuide()
@@ -43553,6 +43784,7 @@ function controls(){
  }
  if(riding()){
   action('Wheelie',null,mobile?'Hold Gas, then hold Wheelie':'Hold W, then hold Space');
+  action('Wheelie style',null,mobile?'Trick button':'F');
   info('Let go of the wheelie before the needle turns red, then tap to keep it in the green. Land it to get paid. Fall off and you lose it.')
  }
  if(settings.city)info('Drive around and the police will come after you. More stars pay more coins. Get out of sight to escape. Stop next to a patrol car and you are busted. Spend coins in the garage on everyday cars, scooters and paint.');
@@ -43685,7 +43917,7 @@ async function start(entry){
   if(summit&&!summit.tick)await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
   if(!ready)throw Error('Resource unavailable');
   if(!restarting&&graphicsGone()&&loadAgain(true)){restarting=true;return}
-  race=entry==='park'?new VakeDrive(settings.skill,vakeDensity(),0,settings.cam===2):settings.roam?newDrive():new Race(settings.skill,settings.auto,settings.trial);state='drive';resetLook();notifyTime=0;updateSettings();
+  race=entry==='park'?new VakeDrive(settings.skill,vakeDensity(),0,settings.cam===2):settings.roam?newDrive():new Race(settings.skill,settings.auto,settings.trial);race.event('start',!!race.scooter);state='drive';resetLook();notifyTime=0;updateSettings();
   lastTime=0;dirty=true;resize();markRun(true);
   $('banner').hidden=true;$('cue').hidden=true;
   if(entry==='park'){race.landmark=0;stadiumCamera(1)}else draw(0);

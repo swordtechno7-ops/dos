@@ -52,7 +52,7 @@ function appleMessage(m){
  storeBusy(false);const v=premiumRides().find(r=>r.id===m.id);
  if(m.status==='bought'&&v){
   settings.ride=v.id;save();if(!$('store').hidden)closeStore();
-  coinPop(v.name+' is yours');engine.event('pass',1);refreshGarage()
+  coinPop(v.name+' is yours');refreshGarage()
  }else storeNote({cancelled:'',pending:'The purchase is waiting for approval.',restored:'Your purchases are restored.',nothing:'No earlier purchases were found.'}[m.status]??'The purchase did not go through. You were not charged.')
 }
 function setupStore(){

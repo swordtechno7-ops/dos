@@ -13,7 +13,7 @@ Ride the streets of Vake, Tbilisi, on an electric scooter or behind the wheel of
 Drive around and the police will come after you. Five stars bring roadblocks and a helicopter. Lose them to earn coins, then spend them on new cars, scooters and paint.
 
 - Explore Vake: Chavchavadze Avenue, Vake Park, Mikheil Meskhi Stadium and Turtle Lake, built from open map data
-- Pull long wheelies for coins, but don't tip over
+- Pull long wheelies for coins: sit low, put a foot up, wave or let go of the bars, but don't tip over
 - Draw your own design on your scooter
 - Fit your scooter with new grips, handlebars, wheels, lights and a wheelie bar
 - Delivery jobs from local shops, with tips for quick and careful rides

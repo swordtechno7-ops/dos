@@ -8,9 +8,9 @@ import {appStoreOrder,appStoreSource} from './appstore-edition.mjs';
 const apple=process.argv.includes('--appstore'),target=process.argv.slice(2).find(a=>!a.startsWith('--'));
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const src=name=>{const text=readFileSync(resolve(root,'src',name),'utf8');return apple?appStoreSource(name,text):text};
-export const order=('three turn core pipeline assets cars dents vehicle-render pass hud-draw audio wheel garage noise '+
+export const order=('three turn core pipeline assets cars dents vehicle-render pass hud-draw audio sounds wheel garage noise '+
  'pbr-cars batch memory pool curb film highway traffic-bodies landscape mirror summit cabin free-camera hands vake-map vake-extra vake-roofs vake-trees vake-detail vake-numbers vake-art vake-streets '+
- 'avenue frontage market buildings park landmarks city atlas survey numbers art grounds detail stadium real-car-data real-cars scooters scooter-parts scooter-models scooter-hud economy store-key store police cinema phone missions people jobs main').split(' ');
+ 'avenue frontage market buildings park landmarks city atlas survey numbers art grounds detail stadium real-car-data real-cars tricks scooters scooter-parts scooter-models scooter-hud economy store-key store police cinema phone missions people jobs main').split(' ');
 let page=src('shell.html');
 for(const name of apple?appStoreOrder(order):order){
  let code=src(name+'.js');

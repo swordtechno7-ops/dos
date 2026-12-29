@@ -1,13 +1,13 @@
 
 "use strict";
-const $=id=>document.getElementById(id),body=document.body,engine=new DriveAudio();
+const $=id=>document.getElementById(id),body=document.body,engine=new GameAudio();
 const wheelInput=new DriverWheel($('steering'),$('rotor'),$('cabinRotor'),$('rimTravel'));
 const cameras=['Chase','Bumper','Cockpit','Rear quarter'];
 const nextCamera=n=>(riding()?[1,3,0,0]:[2,3,1,0])[n]??0;
 const camName=()=>riding()&&settings.cam===1?'Rider':cameras[settings.cam];
 const storeKey='redline.alpine.01';
 let settings={roam:true,city:true,sensitivity:1,stable:true,graphics:0,drift:false,density:1,bestHighway:0,bestPad:0,edition:9,mirror:true,sound:true,auto:false,model:0,paint:0,skill:0,cam:0,times:[0,0],trial:true,trialBest:[0,0],trialSectors:[[],[]],bestDrift:0,pedalVersion:2,
- wallet:0,money:2,player:'',ride:'g2',owned:[],paints:[],coats:{},parts:{},kit:[],seen:[],police:true,daytime:1};
+ wallet:0,money:2,player:'',ride:'g2',owned:[],paints:[],coats:{},parts:{},kit:[],seen:[],police:true,daytime:1,trick:0};
 try{let saved=JSON.parse(localStorage.getItem(storeKey));if(saved?.times){Object.assign(settings,saved);
  if(saved.edition!==9){settings.roam=true;settings.drift=false;settings.edition=9;settings.mirror=true}
  // Version 1 kept coins as lari with decimals.
@@ -194,6 +194,7 @@ function bindControls(){
    return
   }
   if(k==='KeyJ'&&!e.repeat&&race?.job){e.preventDefault();$('jobChip').click();return}
+  if(k==='KeyF'&&!e.repeat&&riding()&&race?.scooter){e.preventDefault();trickChoice();return}
   if(k==='KeyF'&&!e.repeat&&!riding()){e.preventDefault();changeDriveMode();return}
   if(k==='KeyV'&&!e.repeat&&race?.city){e.preventDefault();toggleDirector();return}
   if(k==='KeyT'&&!e.repeat&&race?.city){e.preventDefault();cycleTime();return}
@@ -204,6 +205,8 @@ function bindControls(){
   }
  });
  addEventListener('keyup',e=>keyboard.delete(e.code));
+ for(const n of ['pointerup','keydown','click'])addEventListener(n,()=>engine.wake(),true);
+ addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!pads.includes(b.id)&&b.id!=='steering'&&b.id!=='trickButton')engine.click()},true);
  addEventListener('blur',()=>{clearInput();pause()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();pause()}lastTime=0});
  addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,260));
@@ -230,6 +233,8 @@ function bindControls(){
  $('slide').onclick=()=>chooseMode(false,true,true);
  $('solo').onclick=()=>chooseMode(true);$('pack').onclick=()=>chooseMode(false);
  $('reset').onclick=restartNow;$('slideToggle').onclick=changeDriveMode;
+ // Works as an extra finger while the throttle is held, where a tap sends no click.
+ $('trickButton').onpointerdown=e=>{if(e.button)return;e.preventDefault();trickChoice()};$('trickButton').onclick=e=>{if(!e.detail)trickChoice();$('trickButton').blur()};
  $('routeName').onclick=async()=>{
   if(state!=='home'||loading||!settings.city)return;
   await start();if(state==='drive'&&race?.city&&!panel)cityGuide()
@@ -399,6 +404,7 @@ function controls(){
  }
  if(riding()){
   action('Wheelie',null,mobile?'Hold Gas, then hold Wheelie':'Hold W, then hold Space');
+  action('Wheelie style',null,mobile?'Trick button':'F');
   info('Let go of the wheelie before the needle turns red, then tap to keep it in the green. Land it to get paid. Fall off and you lose it.')
  }
  if(settings.city)info('Drive around and the police will come after you. More stars pay more coins. Get out of sight to escape. Stop next to a patrol car and you are busted. Spend coins in the garage on everyday cars, scooters and paint.');
@@ -531,7 +537,7 @@ async function start(entry){
   if(summit&&!summit.tick)await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
   if(!ready)throw Error('Resource unavailable');
   if(!restarting&&graphicsGone()&&loadAgain(true)){restarting=true;return}
-  race=entry==='park'?new VakeDrive(settings.skill,vakeDensity(),0,settings.cam===2):settings.roam?newDrive():new Race(settings.skill,settings.auto,settings.trial);state='drive';resetLook();notifyTime=0;updateSettings();
+  race=entry==='park'?new VakeDrive(settings.skill,vakeDensity(),0,settings.cam===2):settings.roam?newDrive():new Race(settings.skill,settings.auto,settings.trial);race.event('start',!!race.scooter);state='drive';resetLook();notifyTime=0;updateSettings();
   lastTime=0;dirty=true;resize();markRun(true);
   $('banner').hidden=true;$('cue').hidden=true;
   if(entry==='park'){race.landmark=0;stadiumCamera(1)}else draw(0);

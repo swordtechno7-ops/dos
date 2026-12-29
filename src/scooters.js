@@ -11,8 +11,8 @@ const scooterSpecs={
 function riding(){const v=ride();return v?.scooter?scooterSpecs[v.scooter]:null}
 const WHEELIE_MAX=1.3,WHEELIE_BALANCE=.86;
 function setupScooter(r,kind){
- r.scooter=scooterSpecs[kind];Object.assign(r.you,{slim:true,lean:0,wheelie:0,wheelieRate:0,fall:0,crouch:0});
- r.airTime=0;r.airPay=0;r.airGood=0;r.wheelies=0;r.wheelieBar=tailCatch(kind);r.onBar=false
+ r.scooter=scooterSpecs[kind];Object.assign(r.you,{slim:true,lean:0,wheelie:0,wheelieRate:0,fall:0,crouch:0,loop:false,frontV:0,pose:trickPose()});
+ r.airTime=0;r.airPay=0;r.airGood=0;r.wheelies=0;r.wheelieBar=tailCatch(kind);r.onBar=false;r.trick='';trickLabel()
 }
 function rideScooter(r,dt,input){
  const c=r.you,s=r.scooter,p=c.ground,v=c.v;
@@ -22,7 +22,7 @@ function rideScooter(r,dt,input){
  let gas=clamp(+input.gas||0),brake=clamp(+input.brake||0),pull=clamp(+input.hand||0),steer=r.steer;
  if(gas||brake)r.started=true;
  if(r.flow&&r.started)r.flow.move(r,dt);
- if(c.fall>0){c.fall=max(0,c.fall-dt);c.downTime+=dt;gas=pull=steer=0;brake=.55;if(!c.fall){c.lean=0;r.impactCool=1.2}}
+ if(c.fall>0){c.fall=max(0,c.fall-dt);c.downTime+=dt;gas=pull=steer=0;brake=.55;if(!c.fall){c.lean=0;r.impactCool=1.2;c.loop=false}}
  // Push backwards with a foot after a full stop.
  r.stopFor=v<.12&&brake>.5&&!gas&&!c.fall?r.stopFor+dt:0;
  if(r.stopFor>.3)r.rev=true;
@@ -49,14 +49,14 @@ function rideScooter(r,dt,input){
  const bearing=r.street.angle,line=bearing+Math.round((c.path-bearing)/PI)*PI;
  const assist=(1-r.off)*(1-smooth(.018,.4,abs(steer)))*smooth(.2,.04,abs(c.path-line))*smooth(3,9,v)*(r.skill?.5:1);
  c.path=c.angle+=(line-c.path)*(1-exp(-dt*1.7*assist));
- ridingWheelie(r,dt,gas,brake,pull);
+ ridingWheelie(r,dt,gas,brake,pull);trickStep(r,dt);
  let x=p.x+(v+c.v)*.5*dt*sign*sin(c.path)+r.knock*dt,z=p.z+(v+c.v)*.5*dt*sign*cos(c.path);
  r.knock*=exp(-dt*5);
  if(r.flow)[x,z]=r.flow.resolve(r,x,z,dt);
  [x,z]=r.constrain(x,z,dt);
  c.ground=vakeFrame(x,z);c.ground.y+=r.curbLift;
  const moved=hypot(x-p.x,z-p.z);c.s+=moved;r.travelled+=moved;c.dx=sign*c.v*sin(c.path);
- c.spinFront=((c.spinFront||0)+dt*sign*c.v/s.r*(wheelie>.05?.3:1))%TAU;c.spinRear=((c.spinRear||0)+dt*sign*c.v/s.r)%TAU;
+ c.spinFront=((c.spinFront||0)+dt*sign*c.frontV/s.r)%TAU;c.spinRear=((c.spinRear||0)+dt*sign*c.v/s.r)%TAU;
  suspension(c,dt,lateral,sign*acc);
  c.crouch=approach(c.crouch,clamp(.2+.75*smooth(.5,1,v/top)+.5*abs(c.lean)+.5*c.brake),6,dt);
  c.gear=rev?'R':'E';c.rpm=1000+7300*clamp(v/top);
@@ -72,12 +72,12 @@ function rideScooter(r,dt,input){
 // Hold Space to pull the bars back, let go before the balance point. Falling
 // off loses the money. Landing it banks the lot.
 function ridingWheelie(r,dt,gas,brake,pull){
- const c=r.you,s=r.scooter;
- if(c.fall>0){c.wheelie=approach(c.wheelie,0,10,dt);return}
+ const c=r.you,s=r.scooter;r.pulling=pull>.3;
+ if(c.fall>0){c.wheelie=approach(c.wheelie,0,c.loop?3.2:10,dt);return}
  if(c.wheelie<=0){
   c.wheelie=0;c.wheelieRate=0;
   if(!(pull>.3&&c.v>1.7&&gas>.05&&!brake&&!r.rev))return;
-  c.wheelieRate=1.55;c.wheelie=.001;r.airTime=r.airPay=r.airGood=0
+  c.wheelieRate=1.55;c.wheelie=.001;r.airTime=r.airPay=r.airGood=0;r.event('lift',clamp(c.v/7))
  }
  const lift=pull>.3?(4.5+gas*.6)*s.lift:-2.3+gas*.35;
  let a=lift+5.3*(c.wheelie-WHEELIE_BALANCE)-9*brake-(c.v<1?4:0);
@@ -85,7 +85,7 @@ function ridingWheelie(r,dt,gas,brake,pull){
  c.wheelieRate=(c.wheelieRate+a*dt)*exp(-2.5*dt);c.wheelie+=c.wheelieRate*dt;
  if(r.wheelieBar&&c.wheelie>=r.wheelieBar){
   // The bar holds the scooter up. It scrapes off speed and pays nothing.
-  if(!r.onBar){r.event('metal',.12);buzz(15)}
+  if(!r.onBar){r.event('bar',.5);buzz(15)}
   r.onBar=true;c.wheelie=r.wheelieBar;c.wheelieRate=min(0,c.wheelieRate);c.v=max(0,c.v-.5*dt);return
  }
  r.onBar=false;
@@ -93,12 +93,13 @@ function ridingWheelie(r,dt,gas,brake,pull){
  if(c.wheelie>.2){
   const good=c.wheelie/WHEELIE_MAX>.38&&c.wheelie/WHEELIE_MAX<.72;
   r.airTime+=dt;if(good)r.airGood+=dt;
-  r.airPay+=dt*.65*(good?1.7:.6)*clamp(c.v/7,.35,2)*min(3,1+r.airTime/7)*(r.police?.active?1.5:1)
+  r.airPay+=dt*.65*(good?1.7:.6)*clamp(c.v/7,.35,2)*min(3,1+r.airTime/7)*(r.police?.active?1.5:1)*trickBonus(r)
  }
  if(c.wheelie<=0){
-  c.wheelie=c.wheelieRate=0;c.heaveRate-=.35;
+  const drop=clamp(-c.wheelieRate/2.4);
+  c.wheelie=c.wheelieRate=0;c.heaveRate-=.2+.45*drop;r.landFor=.34;r.event('land',.35+.65*drop);buzz(14+floor(22*drop));
   if(r.airTime>.7){
-   pay(r.airPay,'Wheelie '+r.airTime.toFixed(1)+' s');r.event('coin',1);r.wheelies++;
+   pay(r.airPay,'Wheelie '+r.airTime.toFixed(1)+' s');r.wheelies++;
    if(r.airTime>(settings.bestWheelie||0)){if(settings.bestWheelie)r.message('New best wheelie  ·  '+r.airTime.toFixed(1)+' s',2);settings.bestWheelie=r.airTime}
    r.police?.crime(.05)
   }
@@ -107,9 +108,9 @@ function ridingWheelie(r,dt,gas,brake,pull){
 }
 function scooterCrash(r,why,side=1){
  const c=r.you;if(c.fall>0||r.impactCool>0&&why!=='Looped out')return;
- c.fall=2.3;c.downTime=0;c.fallSpeed=c.v;c.fallSide=side;c.wheelieRate=0;
+ c.loop=why==='Looped out';c.fall=2.3;c.downTime=0;c.fallSpeed=c.v;c.fallSide=side;c.wheelieRate=0;
  if(r.airPay>=1)coinPop('Wheelie lost  ·  '+price(floor(r.airPay)),true);
- r.airTime=r.airPay=0;c.v*=.62;r.contact(.6,side);r.event('metal',.4);r.hits++;r.message(why,1.7);
+ r.airTime=r.airPay=0;c.v*=.62;r.contact(.6,side);r.event('fall',clamp(c.v/6));r.hits++;r.message(why,1.7);
  r.scatter(c.ground.x,c.ground.y,c.ground.z,c.v*sin(c.path),c.v*cos(c.path),.5,side)
 }
 function scooterHit(r,dx,dz,power,other){
@@ -191,7 +192,7 @@ class ScooterRig{
   const o=point(p,c.x,.004);
   this.frame.visible=true;this.frame.position.set(o[0],o[1],-o[2]);
   this.frame.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,forward.clone().negate()));
-  const lean=display?.0:c.lean||0,wheelie=c.wheelie||0,B=model.B;
+  const pose=display?null:c.pose,lean=display?.0:(c.lean||0)+(pose?.sway||0),wheelie=pose?.angle||0,B=model.B;
   this.leaner.rotation.z=-lean;this.leaner.position.set(0,display?0:(c.heave||0)*.6+.03*abs(sin(lean)),0);
   // Pivot around the rear axle.
   this.pitcher.rotation.x=wheelie;
@@ -245,17 +246,35 @@ class Rider{
   const strip=mesh(new T.BoxGeometry(.405,.03,.345),m.reflectBand??=std2(0xf2f4f3,.4),this.crate);strip.position.set(0,.24,.33)
  }
  pose(c,model,matrix,first){
-  const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,-z),s=model.s,[,dw,dy]=s.deck,q=c.crouch||0,w=c.wheelie||0;
-  const on=v=>v.applyMatrix4(matrix);
-  const feet=[on(V(-.045,dy+.006,.13)),on(V(.045,dy+.006,-.15))];
-  const base=on(V(0,dy,-.05)),back=.09+.3*w;
-  const hip=new T.Vector3(.0,base.y+.86-.13*q-.1*w,base.z+back);
-  const chestLean=.14+.3*q-.02*w,shoulder=hip.clone().add(new T.Vector3(0,.47*cos(chestLean),-.47*sin(chestLean)));
-  this.torso.position.copy(hip);this.torso.rotation.set(-chestLean,-.12,0);
-  this.head.position.copy(hip).add(new T.Vector3(0,.665*cos(chestLean),-.62*sin(chestLean)-.02));this.head.rotation.set(-.03,(c.rack||0)*-1.1,(c.lean||0)*.75);
+  const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,-z),s=model.s,[dl,,dy]=s.deck,q=c.crouch||0,m=c.pose,w=m.angle,t=m.clock;
+  const on=v=>v.applyMatrix4(matrix),P=(x,y,z)=>new T.Vector3(x,y,z),top=dy+.006,tail=.052-dl/2;
+  // Hips and back, blended from riding to standing on the tail to sitting low.
+  const base=on(V(0,dy,-.05)),end=on(V(0,dy,tail)),low=m.sit*m.air,foot=m.foot*m.air*(1-m.sit),kick=m.kick*(1-m.sit)*(1-m.loop);
+  const hip=P(0,base.y+.86-.13*q,base.z+.09);
+  hip.lerp(P(.012,end.y+.82+.05*foot-.05*m.kick,end.z+.25-.05*foot+.03*m.kick),m.air);
+  hip.lerp(P(0,end.y+.1,end.z+.4),low);hip.lerp(P(0,.42,base.z+.2),m.loop);
+  hip.x+=m.air*.02*sin(t*2.3);
+  let chestLean=mix(mix(.14+.3*q,.24-.1*foot+.12*m.kick,m.air),.1,low);chestLean=mix(chestLean,-.12,m.loop);
+  const twist=mix(-.12,-.05,m.air)-.35*kick+.3*m.one*m.air;
+  const spin=new T.Quaternion().setFromAxisAngle(P(1,0,0),model.rake),turn=model.steer.rotation.y;
+  const grips=[-1,1].map(k=>on(P(k*model.hold.x,model.hold.y,model.hold.z).applyAxisAngle(P(0,1,0),turn).applyQuaternion(spin).add(V(0,model.headY,model.headZ))));
+  const free=[max(m.one,m.none),m.none];
+  // Arms and legs only reach so far: move the hips until both fit.
+  const shoulderAt=k=>P(k*.165*cos(twist),.465*cos(chestLean),-.47*sin(chestLean)-k*.165*sin(twist)).add(hip);
+  const plant=on(V(.03,top,mix(-.15,tail,m.air*(1-.55*low))));
+  for(let n=0;n<4;n++){
+   // Tipped far back, the body stays behind the bars instead of inside them.
+   const gap=(grips[0].z+grips[1].z)/2+.3-(hip.z-.47*sin(chestLean));if(gap>0)hip.z+=gap*m.air*smooth(.58,.85,w)*(1-m.loop);
+   for(let i=0;i<2;i++){
+    const d=grips[i].clone().sub(shoulderAt(i?1:-1)),over=d.length()-.572;
+    if(over>0)hip.addScaledVector(d.normalize(),over*(1-free[i])*(1-m.loop))
+   }
+   const d=plant.clone().add(P(0,.11,0)).sub(hip),over=d.length()-.868;if(over>0)hip.addScaledVector(d.normalize(),over*(1-m.loop))
+  }
+  this.torso.position.copy(hip);this.torso.rotation.set(-chestLean,twist,0);
+  const crown=P(0,.665*cos(chestLean),-.62*sin(chestLean)-.02).add(hip);
+  this.head.position.copy(crown);this.head.rotation.set(-.03-.1*low+.05*m.air*sin(t*1.3),(c.rack||0)*-1.1+m.air*.12*sin(t*.7),(c.lean||0)*.75);c.crown=[crown.y,crown.z];
   this.head.visible=this.torso.visible=!first;this.crate.visible=state==='drive'&&race?.job?.stage==='drop';for(const q of this.arms)q.upper.show(!first);
-  // Grips in the turning frame of the stem.
-  const spin=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),model.rake),turn=model.steer.rotation.y;
   const bend=(a,b,l1,l2,pole)=>{
    const d=b.clone().sub(a),n=min(d.length(),(l1+l2)*.997);d.normalize();
    const t=(l1*l1-l2*l2+n*n)/(2*n),h=Math.sqrt(max(0,l1*l1-t*t));
@@ -263,22 +282,40 @@ class Rider{
    return [a.clone().addScaledVector(d,t).addScaledVector(o,h),a.clone().addScaledVector(d,n)]
   };
   for(let i=0;i<2;i++){
-   const k=i?1:-1,arm=this.arms[i],leg=this.legs[i];
-   const grip=new T.Vector3(k*model.hold.x,model.hold.y,model.hold.z).applyAxisAngle(new T.Vector3(0,1,0),turn).applyQuaternion(spin).add(V(0,model.headY,model.headZ));on(grip);
-   const joint=shoulder.clone().add(new T.Vector3(k*.165,-.005,0));
-   const [elbow,wrist]=bend(joint,grip,.3,.29,new T.Vector3(k*.6,-.9,.3));
-   arm.upper(joint,elbow);arm.lower(elbow,wrist);arm.hand.position.copy(wrist);arm.hand.scale.set(.042,.036,.05);
-   const foot=feet[i],ankle=foot.clone().add(new T.Vector3(0,.09,0)),top=hip.clone().add(new T.Vector3(k*.085,-.02,0));
-   const [knee,end]=bend(top,ankle,.44,.44,new T.Vector3(k*.35,0,-1));
-   leg.upper(top,knee);leg.lower(knee,end);leg.shoe.position.copy(foot);leg.shoe.rotation.set(w,i?-.5:-.12,0)
+   const k=i?1:-1,arm=this.arms[i],leg=this.legs[i],joint=shoulderAt(k),loose=free[i];
+   // A free hand goes up beside the head, or out to the side for balance.
+   const out=m.none>m.one?P(k*(.27+.02*sin(t*3.1)),.17+.025*sin(t*4+i),-.13):P(k*.46,.06+.07*sin(t*3.4),.1+.05*sin(t*2.6));
+   const hold=grips[i].clone().lerp(out.add(joint),smooth(0,1,loose));
+   if(loose>0&&loose<1)hold.y+=.08*sin(PI*loose);
+   const [elbow,wrist]=bend(joint,hold,.3,.29,P(k*(.6+.6*loose+.5*low),-.9+.3*loose,.3));
+   arm.upper(joint,elbow);arm.lower(elbow,wrist);arm.hand.position.copy(wrist);arm.hand.scale.set(.042,mix(.036,.055,loose),mix(.05,.03,loose));
+   // Right foot carries the weight on the tail. The left one does the tricks.
+   const step=i?on(V(mix(.045,.03,m.air),top,mix(-.15,tail,m.air*(1-.55*low)))):on(V(mix(-.045,-.055,m.air),top,mix(.13,.06+.1*low,m.air)));
+   let pitch=w,yaw=i?-.5:-.12,bow=P(k*(.35+.35*low),1.1*low,-1);
+   if(!i){
+    // The left shin crosses in front of the stem and hooks round it.
+    if(foot>0){const hook=on(V(.035,s.headY+.13,s.headZ+.075));step.lerp(hook,foot).add(P(-.13*sin(PI*foot),.1*sin(PI*foot),0));pitch=mix(pitch,w-.35,foot);yaw=mix(yaw,-.75,foot);bow.lerp(P(-.75,.9,-1),foot)}
+    if(kick>0){step.lerp(P(-.13,hip.y-.72,hip.z+.52),kick);pitch=mix(pitch,-1.05,kick)}
+   }
+   if(m.loop>0){step.lerp(P(k*.16,.2+.05*sin(t*9+i*2),hip.z-.66),m.loop);pitch=mix(pitch,.9,m.loop)}
+   const ankle=step.clone().add(P(0,.09*cos(pitch),.09*sin(pitch))),joint2=hip.clone().add(P(k*.085,-.02,0));
+   const [knee,stop]=bend(joint2,ankle,.44,.44,bow);
+   leg.upper(joint2,knee);leg.lower(knee,stop);leg.shoe.position.copy(stop).sub(P(0,.09*cos(pitch),.09*sin(pitch)));leg.shoe.rotation.set(pitch,yaw,0)
   }
   // Thrown clear in a crash: over the bars, down, then a slide.
-  const t=c.fall>0?c.downTime:0;
-  if(t>0){
-   const up=c.fall<.5?smooth(0,.5,c.fall):1,d=(c.fallSpeed||0)*.35*min(t,.9)+.5*min(1,t*2);
-   const roll=smooth(0,.55,t)*1.5*up;
-   this.root.rotation.set(-roll,0,0);this.root.position.set(0,(.17+.55*sin(PI*clamp(t/.55)))*up*smooth(0,.12,t),-d*up)
-  }else{this.root.rotation.set(0,0,0);this.root.position.set(0,0,0)}
+  const d=c.fall>0?c.downTime:0,R=this.root;R.quaternion.identity();R.position.set(0,0,0);
+  if(d>0){
+   const up=c.fall<.5?smooth(0,.5,c.fall):1;
+   if(c.loop){
+    // Looped out: the scooter shoots off ahead and the rider lands sitting.
+    const level=new T.Quaternion().setFromAxisAngle(P(0,0,1),this.root.parent.rotation.z*-1);
+    R.quaternion.copy(level).multiply(new T.Quaternion().setFromAxisAngle(P(1,0,0),.34*smooth(.1,.5,d)*up));
+    R.position.set(0,(.5*sin(PI*clamp(d/.42))*(1-d*.5)-.3*smooth(.2,.42,d))*up,(.25+1.15*smooth(0,1.1,d))*up).applyQuaternion(level)
+   }else{
+    const along=(c.fallSpeed||0)*.35*min(d,.9)+.5*min(1,d*2),roll=smooth(0,.55,d)*1.5*up;
+    R.rotation.set(-roll,0,0);R.position.set(0,(.17+.55*sin(PI*clamp(d/.55)))*up*smooth(0,.12,d),-along*up)
+   }
+  }
  }
 }
 // Plain body for the fallback renderer, in the car mesh format.
@@ -373,6 +410,6 @@ function setupStudio(){
 function drawTrick(r){
  const c=r.you,on=!!r.scooter&&c.wheelie>.02&&!c.fall;$('trick').hidden=!on;
  if(!on)return;
- const text='Wheelie '+r.airTime.toFixed(1)+' s   +'+price(max(1,floor(r.airPay)));if($('trickName').textContent!==text)$('trickName').textContent=text;
+ const text=(trickName[r.trick]||'Wheelie')+' '+r.airTime.toFixed(1)+' s   +'+price(max(1,floor(r.airPay)));if($('trickName').textContent!==text)$('trickName').textContent=text;
  $('trickBike').setAttribute('transform','rotate('+(-min(c.wheelie,WHEELIE_MAX)*180/PI).toFixed(1)+' 34 100)')
 }

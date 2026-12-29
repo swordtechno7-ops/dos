@@ -578,7 +578,7 @@ function valleyCamera(r,view,t){
  const a=cos(angle),b=sin(angle);
  const f=min(W*.962,H*(near?1.095:r.city?1.082:1.192))*(1-.119*smooth(0,1,velocity));
  const aspect=W/H;
- let arm=near?(slim?.1:cab?-.16:-2.33):range;
+ let arm=near?(slim?mix(.1,(c.crown?.[1]??.1)-.05,c.pose?.air||0):cab?-.16:-2.33):range;
  const pos=d=>[p.x-b*d-(cab?.33*a:0),p.z-a*d+(cab?.33*b:0)];
  if(!near){
   if(r.city)arm=wallCamera(r,p.x,p.z,-b,-a,arm,p.y+1,(slim?.86:1.26)/range);
@@ -587,7 +587,7 @@ function valleyCamera(r,view,t){
   arm=min(arm+(r.city?0:.33),r.cameraArm)
  }
  const [x,z]=pos(arm);
- const yy=slim?(near?1.6+.12*(c.wheelie||0)-.9*smooth(0,.4,c.fall?c.downTime:0):quarter?1.32:1.86):near?(cab?1.085:.79):quarter?1.59:2.26;
+ const yy=slim?(near?mix(1.6,(c.crown?.[0]??1.55)+.05,c.pose?.air||0)-.9*smooth(0,.4,c.fall?c.downTime:0):quarter?1.32:1.86):near?(cab?1.085:.79):quarter?1.59:2.26;
  let y=p.y+yy-r.slope*arm+(near&&!slim?c.pitch*(cab?.55:1.49):0);
  if(!near)y+=max(0,range-arm)*(r.city?slim?.32:.46:.26)+r.liftCam;
  y=max(y,(r.city?vakeY(x,z):groundY(x,z))+.68);
