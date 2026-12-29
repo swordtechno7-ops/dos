@@ -135,11 +135,20 @@ function planBox(P){
  const at=(u,v)=>[u*s+v*c,u*c-v*s];
  return {u0,u1,v0,v1,at,area:(u1-u0)*(v1-v0)}
 }
-function surveyRoof(b,P,roof,top,levels,lite){
+// What the satellite sees from above: t red tile, o dark red metal, s dark grey,
+// c concrete, m bright metal, b blue, g green, n tan. '-' is hidden under trees.
+const roofMaterial={t:'tile',o:'tile',s:'slate',c:'concrete',m:'avSteel',b:'avBlue',g:'avPine',n:'avTan'};
+const roofTone={t:.8,o:.62,s:1.15,c:.72,m:1.12,b:.8,g:.45,n:.8};
+function roofOf(data){
+ const list=roofOf.list??=new Map([...VakeMap.blocks,...VakeExtra.blocks].map((d,i)=>[d,VakeRoofs[i]]));
+ return list.get(data)||'-'
+}
+function surveyRoof(b,P,roof,top,levels,lite,seen='-'){
  const area=abs(loopArea(P))/2,q=planBox(P),seed=floor(abs(P[0][0]*3+P[0][1]*5));
- if((levels<=3||levels<=6&&seed%5<3)&&area<900&&area>14&&top-roof<2.2&&area/q.area>(levels<=3?.7:.8)){
+ const red=seen==='t'||seen==='o',flat=seen==='c'||seen==='n';
+ if((levels<=3||levels<=7&&(red||!flat&&seed%5<3))&&area<(red?1600:900)&&area>14&&top-roof<2.2&&area/q.area>(levels<=3?.7:.8)){
   const o=.42,L=q.u1-q.u0+2*o,D=q.v1-q.v0+2*o,H=min(3.6,min(L,D)*.22+.35),y=top-.06;
-  const mat=['tile','tile','slate','oxide','tile','avPine','tile'][seed%7],tone=.86+.05*(seed%4);
+  const mat=roofMaterial[seen==='c'?'s':seen]||['tile','slate','slate','tile','slate','tile','slate'][seed%7],tone=(roofTone[seen==='c'?'s':seen]||.9)*(.93+.05*(seed%4))*(seen==='c'?1.35:1);
   const at=(u,v,h)=>{const [x,z]=q.at(u,v);return [x,y+h,z]};
   const [a,c,d,e]=[q.u0-o,q.u1+o,q.v0-o,q.v1+o],m=min(L,D)/2,vm=(d+e)/2,um=(a+c)/2;
   const r=L>=D?[at(a+m,vm,H),at(c-m,vm,H)]:[at(um,d+m,H),at(um,e-m,H)];
@@ -157,7 +166,7 @@ function surveyRoof(b,P,roof,top,levels,lite){
   }
   return
  }
- planCap(b,['concrete','slate','avSteel','concrete','avTan'][seed%5],P,roof,[.62,1.3,.7,.8,.6][seed%5]);
+ planCap(b,roofMaterial[seen]||['concrete','slate','avSteel','concrete','avTan'][seed%5],P,roof,roofTone[seen]||[.62,1.3,.7,.8,.6][seed%5]);
  if(lite||levels<4||area<120)return;
  const c=[(q.u0+q.u1)/2,(q.v0+q.v1)/2];
  for(let i=0;i<min(4,1+floor(area/260));i++){
@@ -171,18 +180,13 @@ function surveyRoof(b,P,roof,top,levels,lite){
 }
 // Doors, windows and shutters for houses of one to three floors.
 function houseWindows(b,x,z,X,Z,w,h,winding,seed){
- const s=Math.sign(winding),n=min(6,floor(w/2.7)),floors=max(1,Math.round((h-.9)/3.19));
+ const s=Math.sign(winding),n=min(6,floor(w/2.7));
  if(n<1)return;
  const u=(Z-z)/w*s,v=(x-X)/w*s,y0=vakeY(x,z),y1=vakeY(X,Z);
  if(abs(y1-y0)>1.7)return;
  const at=(d,y,o)=>[mix(x,X,d)+u*o,mix(y0,y1,d)+y,mix(z,Z,d)+v*o];
- for(let f=0;f<floors;f++)for(let i=0;i<n;i++){
-  const c=(i+.5)/n,r=.52/w,y=f*3.19+1.02;
-  if(y+1.45>h-.2)continue;
-  b.quad('chalk',at(c-r*1.18,y-.1,.03),at(c+r*1.18,y-.1,.03),at(c+r*1.18,y+1.5,.03),at(c-r*1.18,y+1.5,.03),0,0,1,1,.92);
-  b.quad('avGlass2',at(c-r,y,.05),at(c+r,y,.05),at(c+r,y+1.4,.05),at(c-r,y+1.4,.05),.1,.1,.2,.4,.9);
-  if((seed+i+f)%3===0)b.quad('wood',at(c-.03/w,y,.07),at(c+.03/w,y,.07),at(c+.03/w,y+1.4,.07),at(c-.03/w,y+1.4,.07))
- }
+ // The wall above already shows its windows, so only the ground floor needs them.
+ for(let i=0;i<n;i++)houseOpening(b,at,(i+.5)/n,.7/w,1,min(2.6,h-.3),houseCell(seed,i),.04)
 }
 
 // The horizon measured from terrain tiles around Vake: 720 bearings and four

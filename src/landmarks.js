@@ -116,7 +116,9 @@ function venuePaint(){
 }
 function venueSign(b,o,i,x,y,d,w,h,side=-1){
  const U=i%4/4,V=.75-floor(i/4)/4,p=side*w/2;
- b.quad('avVenues',o.at(x-p,y,d),o.at(x+p,y,d),o.at(x+p,y+h,d),o.at(x-p,y+h,d),U+.0015,V+.002,U+.2485,V+.248,1.1)
+ b.quad('avVenues',o.at(x-p,y,d),o.at(x+p,y,d),o.at(x+p,y+h,d),o.at(x-p,y+h,d),U+.0015,V+.002,U+.2485,V+.248,1.1);
+ // The other side reads the right way round too.
+ const e=d-side*.07;b.quad('avVenues',o.at(x+p,y,e),o.at(x-p,y,e),o.at(x-p,y+h,e),o.at(x+p,y+h,e),U+.0015,V+.002,U+.2485,V+.248,1.1)
 }
 function turf(b,p,lite,small=false){
  const at=(x,h,z)=>point(p,x,h,z),w=small?35.4:38.5,l=small?54:57;
@@ -517,7 +519,7 @@ function streetFront(b,streets,x,z,X,Z,w,h,winding,lite){
  // Unidentified street frontages have only an entrance, with no business assigned.
  if(!lite&&!edgeHasShop(x,z,X,Z)){
   box('avStone',0,-.43,-.15,2.94,3.77,.29);
-  face('avGlass2',-1.27,1.27,-.37,3,-.33,.19,.4);
+  {const q=[4,7,5,4,7][seed%5],v=q===5?1.22:1.08,U=q%4/4;b.quad('avHouse',at(-v,-.12,-.32),at(v,-.12,-.32),at(v,2.95,-.32),at(-v,2.95,-.32),U+.004,.008,U+.246,.492)}
   box('avInk',0,3.35,-.59,3.31,.23,1.36);
   box('avGlow',0,3.32,-1.13,2.31,.043,.09)
  }
@@ -528,7 +530,7 @@ function streetFront(b,streets,x,z,X,Z,w,h,winding,lite){
   if(seed%3===2&&k%2)continue;
   box(seed%2?'avStone':'avCream',0,y,-.51,span,.21,1.11,.83);
   box('avInk',0,y+1.11,-1.06,span,.083,.074);
-  face(seed%2?'avFence':'avGlass2',-span*.493,span*.493,y+.25,y+1.08,-1.037,2,.28,.87);
+  face(seed%3?'avFence':'avCream',-span*.493,span*.493,y+.25,y+1.08,-1.037,2,.28,.87);
   if(lite)continue;
   for(const x of [-.491,0,.491])box('avSteel',span*x,y+.19,-1.049,.072,.93,.07);
   if(k%2===seed%2){

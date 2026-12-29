@@ -118,11 +118,54 @@ function groundFloor(b,x,z,X,Z,w,winding,seed,door){
  if(n<1||abs(y1-y0)>2.4)return;
  const u=(Z-z)/w*s,v=(x-X)/w*s,at=(d,y,o)=>[mix(x,X,d)+u*o,mix(y0,y1,d)+y,mix(z,Z,d)+v*o],flat=max(y0,y1)-min(y0,y1);
  for(let i=0;i<n;i++){
-  const c=(i+.5)/n,r=.66/w,lo=1.15+flat*.2,hi=2.95;
+  const c=(i+.5)/n,lo=1.1+flat*.2;
   if(door&&abs(c-.5)*w<2.5)continue;
-  b.quad('chalk',at(c-r-.11/w,lo-.13,.035),at(c+r+.11/w,lo-.13,.035),at(c+r+.11/w,hi+.11,.035),at(c-r-.11/w,hi+.11,.035),0,0,1,1,.9);
-  b.quad('avGlass2',at(c-r,lo,.055),at(c+r,lo,.055),at(c+r,hi,.055),at(c-r,hi,.055),.1,.1,.2,.4,.9);
-  b.quad('chalk',at(c-.03/w,lo,.07),at(c+.03/w,lo,.07),at(c+.03/w,hi,.07),at(c-.03/w,hi,.07),0,0,1,1,.9);
-  if((seed+i)%3===0)b.quad('avFence',at(c-r,lo,.13),at(c+r,lo,.13),at(c+r,hi,.13),at(c-r,hi,.13),0,0,1,1.2,.9)
+  houseOpening(b,at,c,.8/w,lo,lo+1.95,houseCell(seed,i),.045)
  }
+}
+
+// Windows and doors are painted once and placed as single panels: four kinds of
+// window (white, wooden, with blinds, with iron bars) and four of door.
+const houseCell=(seed,i)=>[0,3,0,2,1,3,0,1][(seed*3+(i>3?1:0))%8];
+function houseOpening(b,at,c,r,lo,hi,cell,out=.045,shade=1){
+ const U=cell%4/4,V=cell<4?.5:0;
+ b.quad('avHouse',at(c-r,lo,out),at(c+r,lo,out),at(c+r,hi,out),at(c-r,hi,out),U+.004,V+.008,U+.246,V+.492,shade)
+}
+function housePaint(){
+ bake('avHouse',1000,500,(c,w,h)=>{
+  const q=rng(5521),box=(f,x,y,a,d)=>{c.fillStyle=f;c.fillRect(x,y,a,d)};
+  const glass=(x,y,a,d,k)=>{
+   const g=c.createLinearGradient(x,y,x+a*.35,y+d);g.addColorStop(0,'#5d6a70');g.addColorStop(.32,'#39444a');g.addColorStop(1,'#191e22');box(g,x,y,a,d);
+   if(k===1){ // curtains drawn to the sides
+    for(const s of [0,1])for(let i=0;i<7;i++){const u=s?x+a-(i+1)*a*.045:x+i*a*.045;box(i%2?'#cfc8b8c8':'#ebe5d6d0',u,y,a*.046,d)}
+    box('#efe9dc66',x,y,a,d*.12)
+   }else if(k===2){for(let i=0;i<d*.62;i+=7){box('#d9d6cde0',x,y+i,a,5);box('#8d8a83c0',x,y+i+5,a,2)}}
+   else if(k===3)box('#d8cdb23c',x+a*.1,y+d*.5,a*.8,d*.5);
+   c.save();c.globalAlpha=.16;c.fillStyle='#dcecf6';c.beginPath();c.moveTo(x+a*.1,y);c.lineTo(x+a*.45,y);c.lineTo(x+a*.12,y+d);c.lineTo(x,y+d);c.lineTo(x,y+d*.3);c.fill();c.restore()
+  };
+  const frame=(X,Y,col,dark,panes,k,surround)=>{
+   box(surround,X,Y,250,250);box('#00000030',X+16,Y+230,218,9);box('#f1ece0',X+8,Y+222,234,10); // sill
+   box('#0b0d0e',X+20,Y+16,210,206);box(col,X+25,Y+22,200,200);
+   const a=200/panes;
+   for(let i=0;i<panes;i++){const x=X+25+i*a+7,d=a-14;glass(x,Y+30,d,184,k);c.strokeStyle=dark;c.lineWidth=2;c.strokeRect(x,Y+30,d,184)}
+   const g=c.createLinearGradient(0,Y+16,0,Y+46);g.addColorStop(0,'#000000a0');g.addColorStop(1,'#00000000');box(g,X+20,Y+16,210,30);box('#00000050',X+20,Y+16,6,206)
+  };
+  frame(0,0,'#eeeeea','#b9b9b4',2,1,'#d9d2c4');
+  frame(250,0,'#6d4527','#432813',3,3,'#cfc6b4');
+  frame(500,0,'#e9e8e3','#b0afa9',2,2,'#d5cfc3');
+  frame(750,0,'#e5e3dc','#a9a8a2',2,1,'#d3ccbe');
+  c.strokeStyle='#17191b';c.lineWidth=4;
+  for(let i=0;i<9;i++){c.beginPath();c.moveTo(777+i*24.5,14);c.lineTo(777+i*24.5,226);c.stroke()}
+  for(const y of [40,120,200]){c.beginPath();c.moveTo(768,y);c.lineTo(982,y);c.stroke()}
+  for(let i=0;i<4;i++){c.beginPath();c.arc(802+i*49,80,16,0,7);c.stroke()}
+  // Doors: steel entrance, glazed entrance, roller shutter, old wooden pair.
+  const door=(X,col,edge)=>{box('#cbc3b3',X,250,250,250);box('#0a0b0c',X+18,266,214,234);box(col,X+26,274,198,226);c.strokeStyle=edge;c.lineWidth=3;c.strokeRect(X+26,274,198,226)};
+  door(0,'#3b2a22','#1c1310');glass(34,280,182,40,3);box('#1c1310',123,320,4,180);
+  for(const u of [38,134]){c.strokeStyle='#5b4438';c.lineWidth=3;c.strokeRect(u,336,76,66);c.strokeRect(u,414,76,74)}box('#c9b27a',112,398,7,28);box('#c9b27a',131,398,7,28);box('#30343a',222,360,18,34);
+  door(250,'#c4c7c8','#7c8082');for(const u of [282,377]){glass(u,280,92,214,3)}box('#dfe2e3',373,274,4,226);box('#4b4f52',362,392,6,40);box('#4b4f52',382,392,6,40);
+  door(500,'#8d9396','#54595c');for(let y=276;y<498;y+=9){box('#a9afb2',527,y,196,5);box('#62686b',527,y+6,196,3)}box('#4a4f52',607,484,36,8);
+  door(750,'#5b3a22','#2d1b0f');glass(784,280,182,46,1);box('#2d1b0f',873,326,4,174);
+  for(const u of [786,882]){for(const [y,d] of [[338,52],[398,34],[440,52]]){box('#6f4a2e',u,y,82,d);c.strokeStyle='#38210f';c.strokeRect(u,y,82,d)}}
+  for(let i=0;i<2600;i++){box(q()<.5?'#0000000e':'#ffffff0d',q(0,w),q(0,h),q(1,4),q(1,3))}
+ })
 }

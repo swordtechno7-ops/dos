@@ -21,7 +21,7 @@ function showShop(r,stop){
   glance.pitch=glance.level=r.lookPitch=.084
  }else if(settings.cam===0){
   orbitView.yaw=orbitView.target=r.orbitYaw=r.shopGlance=yaw;
-  orbitView.lift=orbitView.height=r.orbitLift=.075;r.shopFrame=1
+  if(!r.city)orbitView.lift=orbitView.height=r.orbitLift=.075;r.shopFrame=1
  }
 }
 function glanceAngle(dir){
@@ -95,7 +95,7 @@ function setupCabin(){
  const el=$('lookSurface'),g=glance;
  $('cabinLeather').src=$('controlLeather').src;
  for(const [name,dir] of [['lookL',-1],['lookR',1],['lookAhead',0]]){
-  $(name).onclick=e=>{if(settings.cam===0)orbitSnap(dir);else aimHead(dir);e.currentTarget.blur()}
+  $(name).onclick=e=>{if(!dir&&freeOn())centreFree();else if(settings.cam===0){orbitSnap(dir);freeView.rest=-2}else aimHead(dir);e.currentTarget.blur()}
  }
  el.onpointerdown=e=>{
   if(g.anchor||state!=='drive'||settings.cam!==2||panel||e.button!==0)return;

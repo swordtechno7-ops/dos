@@ -113,6 +113,7 @@ function lightWindows(stage,materials){
  for(let i=0;i<10;i++)patch(materials['cityWall'+i],[4,4],[1,7].includes(i)?[.1,.2,.92,.82]:[.26,.2,.76,.76],i===3?.5:.36);
  for(let i=0;i<3;i++)patch(materials['avGlass'+i],[12,3],[.04,.06,.96,.94],.4);
  for(let i=0;i<4;i++)patch(materials['avCurtain'+i],[12,4],[.04,.06,.96,.94],.36);
+ if(materials.avHouse)patch(materials.avHouse,[4,2],[.1,.1,.9,.88],.4);
  if(materials.avFlats)patch(materials.avFlats,[4,4],[.24,.2,.78,.78],.36)
 }
 const cityLampSpots=new Map();

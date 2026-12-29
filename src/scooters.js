@@ -199,7 +199,7 @@ class ScooterRig{
   model.steer.rotation.y=display?-.24:-(c.rack||0)*1.25;
   model.front.rotation.x=-(c.spinFront||0);model.rear.rotation.x=-(c.spinRear||0);
   this.mats.red.emissiveIntensity=1.6+7*(c.brake||0);
-  this.shadow.material.opacity=.8*(1-.45*clamp(wheelie));
+  this.shadow.material.opacity=.32*(1-.45*clamp(wheelie));
   if(model.pool){if(!this.pool)this.frame.add(this.pool=glowPool());this.pool.material.color.copy(model.pool)}
   if(this.pool)this.pool.visible=!!model.pool;
   this.rider.root.visible=!display;
@@ -212,7 +212,8 @@ class Rider{
   const T=THREE;this.root=new T.Group();this.m=m;this.ball=new T.SphereGeometry(1,18,12);
   const mesh=(geo,mat,parent=this.root)=>{const q=new T.Mesh(geo,mat);q.castShadow=q.receiveShadow=true;parent.add(q);return q};
   const limb=(mat,r1,r2)=>{const q=mesh(new T.CylinderGeometry(r2,r1,1,14),mat),j=mesh(this.ball,mat);j.scale.setScalar(r2*1.01);const u=new T.Vector3(0,1,0),d=new T.Vector3();
-   return (a,b)=>{d.subVectors(b,a);const n=d.length();q.position.copy(a).lerp(b,.5);q.scale.set(1,n,1);q.quaternion.setFromUnitVectors(u,d.divideScalar(n||1));j.position.copy(b)}};
+   const move=(a,b)=>{d.subVectors(b,a);const n=d.length();q.position.copy(a).lerp(b,.5);q.scale.set(1,n,1);q.quaternion.setFromUnitVectors(u,d.divideScalar(n||1));j.position.copy(b)};
+   move.show=on=>{q.visible=j.visible=on};return move};
   this.arms=[-1,1].map(()=>({upper:limb(m.hoodie,.062,.05),lower:limb(m.hoodie,.05,.036),hand:mesh(this.ball,m.skin)}));
   this.legs=[-1,1].map(()=>({upper:limb(m.jeans,.092,.066),lower:limb(m.jeans,.066,.05),shoe:new T.Group()}));
   for(const l of this.legs){
@@ -246,7 +247,7 @@ class Rider{
   const chestLean=.14+.3*q-.02*w,shoulder=hip.clone().add(new T.Vector3(0,.47*cos(chestLean),-.47*sin(chestLean)));
   this.torso.position.copy(hip);this.torso.rotation.set(-chestLean,-.12,0);
   this.head.position.copy(hip).add(new T.Vector3(0,.665*cos(chestLean),-.62*sin(chestLean)-.02));this.head.rotation.set(-.03,(c.rack||0)*-1.1,(c.lean||0)*.75);
-  this.head.visible=this.torso.visible=!first;
+  this.head.visible=this.torso.visible=!first;for(const q of this.arms)q.upper.show(!first);
   // Grips in the turning frame of the stem.
   const spin=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),model.rake),turn=model.steer.rotation.y;
   const bend=(a,b,l1,l2,pole)=>{

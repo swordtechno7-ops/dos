@@ -3,9 +3,13 @@
 // A common triangle stream for WebGL and the software Z-buffer.
 let W=1280,H=720,eye,graphics,software=false;
 let tex={},art={};
+// Textures are painted with hundreds of thousands of small strokes. This keeps
+// that work on the processor: iPhones close a page that floods the graphics chip.
 function canvasOf(w,h=w){
- let el=document.createElement('canvas');el.width=w;el.height=h;return el
+ let el=document.createElement('canvas');el.width=w;el.height=h;el.getContext('2d',{willReadFrequently:true});return el
 }
+// Safari and every browser on an iPhone.
+const appleWeb=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|Android/.test(navigator.userAgent);
 function bake(name,w,h,draw,cut=false,repeat=false){
  let canvas=canvasOf(w,h),c=canvas.getContext('2d',{willReadFrequently:software});
  draw(c,w,h);tex[name]={canvas,cut,repeat,avenue:name.startsWith('av'),data:new Float32Array(1024*6),n:0,width:w,height:h};
@@ -23,7 +27,11 @@ function quad(k,a,b,c,d,x1=0,y1=0,x2=1,y2=1,t1=1,t2=t1,t3=t2,t4=t1){
 }
 function camera(r,view,t){
  normalCamera(r,view,t);
- if(r.city&&!r.vista){if(director.on)return directorEye(r,t);openingEye(r,view,t)}
+ if(r.city&&!r.vista){
+  if(director.on)return directorEye(r,t);
+  if(freeOn(r)){freeEye(r,t);if(freeView.first<.5)openingEye(r,view,t);return}
+  openingEye(r,view,t)
+ }
  if(r.city&&r.vista&&inParkShot(r))return parkEye(r);
  if(r.city&&r.vista){
   const [angle,d,y,cx,cz,h,lens]=r.landmark!==undefined&&r.landmark!==8?landmarkView(r.landmark):[

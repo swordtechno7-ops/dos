@@ -29,7 +29,7 @@ function canopyTrees(b,key,streets,lite){
   if(!canopyOpen(x,z)||b.trunks.some(t=>abs(t[0]-x)<3&&abs(t[1]-z)<3))continue;
   if(streets.near(x,z).some(q=>roadDistance(q,x,z)<q.w+.9||nearApron(q.u,x,z,1)||nearApron(q.v,x,z,1)))continue;
   const seed=floor(abs(x*7.1+z*3.7)),H=clamp(h*1.14+1.2,4.4,25);
-  if(hill(x,z)&&seed%5<2)b.tree(mountFrame(x,z,0,vakeY(x,z)-.28),0,0,H*1.08,seed%2,seed%7,rng(seed),lite);
+  if(hill(x,z)&&seed%5<2)b.tree(mountFrame(x,z,0,vakeY(x,z)-.28),0,0,H*1.08,seed%2*2,seed%7,rng(seed),lite);
   else cityTree(b,x,z,H,seed,lite)
  }
 }
@@ -57,6 +57,7 @@ function trunksAt(r,x,z){
 
 const STOP_COLS=3,STOP_ROWS=40;
 function detailPaint(){
+ housePaint();
  const name=s=>s[3].replace(/№/g,'#');
  bake('avStops',1536,1920,(c,w,h)=>{
   const a=w/STOP_COLS,d=h/STOP_ROWS;
@@ -210,7 +211,7 @@ function farTile(r,i,j){
    if(w<.6)continue;
    b.quad(mat,[x,base-1.5,z],[X,base-1.5,Z],[X,base+h,Z],[x,base+h,z],0,-.12,max(.25,Math.round(w/3.93)*.25),max(.25,Math.round((h-3.8)/3.2)*.25),.9)
   }
-  planCap(b,'concrete',ring,base+h,info?1:[.62,1.3,.7,.8,.6][floor(abs(p[0]*3+p[1]*5))%5])
+  {const q=info?'-':roofOf(data1);planCap(b,roofMaterial[q]||'concrete',ring,base+h,roofTone[q]||(info?1:.8))}
  }
  let k=0;
  for(const [x,z,h] of canopyCells.get(key)||[]){

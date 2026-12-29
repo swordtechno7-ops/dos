@@ -190,7 +190,7 @@ function bindControls(){
   if(k==='KeyG'&&race?.city&&!e.repeat){e.preventDefault();cityGuide();return}
   if((settings.cam===2||settings.cam===0)&&['KeyQ','KeyE','KeyX'].includes(k)){
    e.preventDefault();
-   if(k==='KeyX'){if(settings.cam===0)orbitSnap(0);else resetLook()}else keyboard.add(k);
+   if(k==='KeyX'){if(freeOn())centreFree();else if(settings.cam===0)orbitSnap(0);else resetLook()}else keyboard.add(k);
    return
   }
   if(k==='KeyF'&&!e.repeat&&!riding()){e.preventDefault();changeDriveMode();return}
@@ -418,7 +418,7 @@ function controls(){
  info('Turn the rim with your finger or drag across the center. Release to straighten up. In Vake or Highway, pause to choose Calm, Medium or Quick steering.');
  info(!settings.roam&&settings.auto?'Auto throttle is on. Hold Gas for full power. Brake always takes priority.':'Release Gas to coast. Slide your finger down a pedal to ease the pressure.');
  if(!settings.roam)info('Turn into a bend, tap the handbrake, then steer gently into the slide. Use the camera to switch between Chase, Bumper, Rear quarter and Cockpit.');
- if(settings.city)info('Map © OpenStreetMap contributors, ODbL. Trees from canopy height maps by WRI and Meta, CC BY 4.0.');
+ if(settings.city)info('Map © OpenStreetMap contributors, ODbL. Trees from canopy height maps by WRI and Meta, CC BY 4.0. Roofs: contains modified Copernicus Sentinel data 2026.');
  action(state==='home'?(settings.roam?settings.drift?'Start drift':'Drive now':settings.trial?'Start run':'Start race'):'Resume',state==='home'?start:donePanel,'',true)
 }
 function preferences(){
@@ -568,7 +568,7 @@ function drawCruise(r,input){
  $('cruise').classList.toggle('hot',slide?r.sliding:r.passTime>0);
  let tip=r.until>r.clock?r.tip:'';
  if(r.city&&r.started&&r.clock>2.1&&r.clock<5.1&&!tip)tip=mobile?'Tap the map for directions':'G   ·   Vake map';
- if(!r.started&&!tip)tip=settings.cam===2?(abs(r.lookYaw||0)>.18?'':mobile?'Hold Gas · Drag to look':'Hold W · Drag to look'):settings.cam===0?(abs(r.orbitYaw||0)>.09?'':mobile?'Hold Gas · Drag to orbit':'Hold W · Drag to orbit'):(mobile?'Hold Gas to drive':'Hold W to drive');
+ if(!r.started&&!tip)tip=settings.cam===2?(abs(r.lookYaw||0)>.18?'':mobile?'Hold Gas · Drag to look':'Hold W · Drag to look'):settings.cam===0?(abs(r.orbitYaw||0)>.09?'':r.city?(mobile?'Hold Gas · Drag to look · Pinch to zoom':'Hold W · Drag to look · Scroll to zoom'):mobile?'Hold Gas · Drag to orbit':'Hold W · Drag to orbit'):(mobile?'Hold Gas to drive':'Hold W to drive');
  else if(r.slideOn&&!r.driftScore&&p.v>11&&!tip&&r.travelled<180)tip=mobile?'Turn the wheel with Gas held':'Hold W and steer with A or D';
  $('banner').hidden=!tip;$('banner').classList.remove('count');
  $('announcer').textContent='';$('detail').textContent=tip
@@ -581,8 +581,9 @@ function draw(t){
  }
  if(settings.cam===2)prepareCabin(race);
  $('damageButton').hidden=!race.you.damage||race.done||!!riding();
- if(!renderPhysical(race,settings.cam,t))drawWorld(race,settings.cam,t,back);
- renderHud(hud,race,mobile,settings.cam);
+ const view=viewNow();
+ if(!renderPhysical(race,view,t))drawWorld(race,view,t,back);
+ renderHud(hud,race,mobile,view);
  renderMirror(race,t);
  const hit=String(race.flash>0);if(body.dataset.impact!==hit)body.dataset.impact=hit;
  const pedals=inputState();updateInstruments(race,pedals.gas,pedals.brake);
@@ -635,7 +636,7 @@ function onTick(now){
  }
  let dt=lastTime?clamp((now-lastTime)*.001,0,.135):.01;lastTime=now;
  if(settings.cam===2)advanceLook(race,dt);
- if(settings.cam===0)advanceOrbit(race,dt);
+ if(freeOn(race))advanceFree(race,dt);else if(settings.cam===0)advanceOrbit(race,dt);
  wheelInput.setSpeed(race.you.v,race.slideOn,settings.sensitivity);
  const data=inputState();
  let n=max(1,Math.ceil(dt*120));for(let j=0;j<n;j++)race.update(dt/n,data);
@@ -655,11 +656,15 @@ function onTick(now){
  if(race.done)finish();
  if(race?.bust)bustedPanel()
 }
-setupInstruments();bindControls();setupGarage();setupCabin();setupStudio();setupMissions();updateSettings();
+setupInstruments();bindControls();setupGarage();setupCabin();setupFree();setupStudio();setupMissions();updateSettings();
 wheelInput.onDrag=degrees=>{
  if(settings.cam===2&&eye?.inside&&!panel)paintHands(degrees)
 };
-resources=init().catch(e=>{loadError=true;console.error(e)});
+resources=init().then(()=>{if(window.name==='retry')window.name=''}).catch(e=>{
+ loadError=true;noteError(e);console.error(e);
+ // One fresh start, in case the phone stopped the graphics while loading.
+ if(!window.name){window.name='retry';setTimeout(()=>location.reload(),900)}
+});
 // Some embedded browsers suspend animation callbacks even on a visible page.
 // Timers continue the same single clock while animation callbacks are late.
 let lastRefresh=0,lastTick=0;

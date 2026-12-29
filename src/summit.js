@@ -189,6 +189,8 @@ class Summit{
   const gpu=this.gpu=new T.WebGLRenderer({canvas,context,powerPreference:'high-performance',alpha:false,antialias:false});
   gpu.toneMapping=T.ACESFilmicToneMapping;gpu.toneMappingExposure=1.055;gpu.outputColorSpace=T.SRGBColorSpace;
   gpu.shadowMap.enabled=true;gpu.shadowMap.type=T.PCFSoftShadowMap;gpu.shadowMap.autoUpdate=false;
+  // Asking for shader logs stops the graphics chip each time.
+  gpu.debug.checkShaderErrors=!mobile;
   gpu.debug.onShaderError=(gl,program,v,f)=>{
    const msg=gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f)+' '+gl.getProgramInfoLog(program);
    throw Error(msg)
@@ -325,6 +327,8 @@ class Summit{
  // Never let the graphics chip fall more than two frames behind. A queue of
  // unfinished frames is what makes a phone run out of memory.
  sent(){
+  // Safari already waits for its own frames, and asking it about them is slow.
+  if(appleWeb)return;
   const gl=this.gpu.getContext(),f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
   if(f){(this.fences??=[]).push(f);gl.flush()}
  }

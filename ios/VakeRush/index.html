@@ -1195,7 +1195,7 @@ body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);
   <div id="cue"><span id="turn"></span><b id="tip"></b></div>
   <div id="keytips"><span id="tipKey"><kbd>F</kbd> Drift</span><span><kbd>A</kbd> <kbd>D</kbd> Steer</span><span><kbd>S</kbd> Brake</span><span><kbd>W</kbd> <span id="accelTip">Gas</span></span></div>
   <div id="touch">
-   <div id="orbitRoad" aria-label="Drag to orbit the car, tap to center" role="region"></div>
+   <div id="orbitRoad" aria-label="Drag to look around, pinch to zoom" role="region"></div>
    <div id="cockpit">
     <div id="lookSurface" role="region" aria-label="Drag to look around"></div>
     <div id="windscreen"></div>
@@ -1866,9 +1866,13 @@ function fmt(s){
 // A common triangle stream for WebGL and the software Z-buffer.
 let W=1280,H=720,eye,graphics,software=false;
 let tex={},art={};
+// Textures are painted with hundreds of thousands of small strokes. This keeps
+// that work on the processor: iPhones close a page that floods the graphics chip.
 function canvasOf(w,h=w){
- let el=document.createElement('canvas');el.width=w;el.height=h;return el
+ let el=document.createElement('canvas');el.width=w;el.height=h;el.getContext('2d',{willReadFrequently:true});return el
 }
+// Safari and every browser on an iPhone.
+const appleWeb=/AppleWebKit/.test(navigator.userAgent)&&!/Chrome|Chromium|Edg|Android/.test(navigator.userAgent);
 function bake(name,w,h,draw,cut=false,repeat=false){
  let canvas=canvasOf(w,h),c=canvas.getContext('2d',{willReadFrequently:software});
  draw(c,w,h);tex[name]={canvas,cut,repeat,avenue:name.startsWith('av'),data:new Float32Array(1024*6),n:0,width:w,height:h};
@@ -1886,7 +1890,11 @@ function quad(k,a,b,c,d,x1=0,y1=0,x2=1,y2=1,t1=1,t2=t1,t3=t2,t4=t1){
 }
 function camera(r,view,t){
  normalCamera(r,view,t);
- if(r.city&&!r.vista){if(director.on)return directorEye(r,t);openingEye(r,view,t)}
+ if(r.city&&!r.vista){
+  if(director.on)return directorEye(r,t);
+  if(freeOn(r)){freeEye(r,t);if(freeView.first<.5)openingEye(r,view,t);return}
+  openingEye(r,view,t)
+ }
  if(r.city&&r.vista&&inParkShot(r))return parkEye(r);
  if(r.city&&r.vista){
   const [angle,d,y,cx,cz,h,lens]=r.landmark!==undefined&&r.landmark!==8?landmarkView(r.landmark):[
@@ -5106,7 +5114,7 @@ function checkLastRun(){
  if(!died?.at||Date.now()-died.at>864e5)return false;
  settings.crash=died;if(mobile)settings.lean=true;save();return true
 }
-function crashText(c){return 'V21.5 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
+function crashText(c){return 'V21.6 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
 function crashPanel(){
  dialog('crash','Redline','Last crash');info('The game closed while you were driving. Send a screenshot of this line:');info(crashText(settings.crash));
  action('OK',()=>{settings.crash=null;save();donePanel()},'',true)
@@ -5436,13 +5444,56 @@ function groundFloor(b,x,z,X,Z,w,winding,seed,door){
  if(n<1||abs(y1-y0)>2.4)return;
  const u=(Z-z)/w*s,v=(x-X)/w*s,at=(d,y,o)=>[mix(x,X,d)+u*o,mix(y0,y1,d)+y,mix(z,Z,d)+v*o],flat=max(y0,y1)-min(y0,y1);
  for(let i=0;i<n;i++){
-  const c=(i+.5)/n,r=.66/w,lo=1.15+flat*.2,hi=2.95;
+  const c=(i+.5)/n,lo=1.1+flat*.2;
   if(door&&abs(c-.5)*w<2.5)continue;
-  b.quad('chalk',at(c-r-.11/w,lo-.13,.035),at(c+r+.11/w,lo-.13,.035),at(c+r+.11/w,hi+.11,.035),at(c-r-.11/w,hi+.11,.035),0,0,1,1,.9);
-  b.quad('avGlass2',at(c-r,lo,.055),at(c+r,lo,.055),at(c+r,hi,.055),at(c-r,hi,.055),.1,.1,.2,.4,.9);
-  b.quad('chalk',at(c-.03/w,lo,.07),at(c+.03/w,lo,.07),at(c+.03/w,hi,.07),at(c-.03/w,hi,.07),0,0,1,1,.9);
-  if((seed+i)%3===0)b.quad('avFence',at(c-r,lo,.13),at(c+r,lo,.13),at(c+r,hi,.13),at(c-r,hi,.13),0,0,1,1.2,.9)
+  houseOpening(b,at,c,.8/w,lo,lo+1.95,houseCell(seed,i),.045)
  }
+}
+
+// Windows and doors are painted once and placed as single panels: four kinds of
+// window (white, wooden, with blinds, with iron bars) and four of door.
+const houseCell=(seed,i)=>[0,3,0,2,1,3,0,1][(seed*3+(i>3?1:0))%8];
+function houseOpening(b,at,c,r,lo,hi,cell,out=.045,shade=1){
+ const U=cell%4/4,V=cell<4?.5:0;
+ b.quad('avHouse',at(c-r,lo,out),at(c+r,lo,out),at(c+r,hi,out),at(c-r,hi,out),U+.004,V+.008,U+.246,V+.492,shade)
+}
+function housePaint(){
+ bake('avHouse',1000,500,(c,w,h)=>{
+  const q=rng(5521),box=(f,x,y,a,d)=>{c.fillStyle=f;c.fillRect(x,y,a,d)};
+  const glass=(x,y,a,d,k)=>{
+   const g=c.createLinearGradient(x,y,x+a*.35,y+d);g.addColorStop(0,'#5d6a70');g.addColorStop(.32,'#39444a');g.addColorStop(1,'#191e22');box(g,x,y,a,d);
+   if(k===1){ // curtains drawn to the sides
+    for(const s of [0,1])for(let i=0;i<7;i++){const u=s?x+a-(i+1)*a*.045:x+i*a*.045;box(i%2?'#cfc8b8c8':'#ebe5d6d0',u,y,a*.046,d)}
+    box('#efe9dc66',x,y,a,d*.12)
+   }else if(k===2){for(let i=0;i<d*.62;i+=7){box('#d9d6cde0',x,y+i,a,5);box('#8d8a83c0',x,y+i+5,a,2)}}
+   else if(k===3)box('#d8cdb23c',x+a*.1,y+d*.5,a*.8,d*.5);
+   c.save();c.globalAlpha=.16;c.fillStyle='#dcecf6';c.beginPath();c.moveTo(x+a*.1,y);c.lineTo(x+a*.45,y);c.lineTo(x+a*.12,y+d);c.lineTo(x,y+d);c.lineTo(x,y+d*.3);c.fill();c.restore()
+  };
+  const frame=(X,Y,col,dark,panes,k,surround)=>{
+   box(surround,X,Y,250,250);box('#00000030',X+16,Y+230,218,9);box('#f1ece0',X+8,Y+222,234,10); // sill
+   box('#0b0d0e',X+20,Y+16,210,206);box(col,X+25,Y+22,200,200);
+   const a=200/panes;
+   for(let i=0;i<panes;i++){const x=X+25+i*a+7,d=a-14;glass(x,Y+30,d,184,k);c.strokeStyle=dark;c.lineWidth=2;c.strokeRect(x,Y+30,d,184)}
+   const g=c.createLinearGradient(0,Y+16,0,Y+46);g.addColorStop(0,'#000000a0');g.addColorStop(1,'#00000000');box(g,X+20,Y+16,210,30);box('#00000050',X+20,Y+16,6,206)
+  };
+  frame(0,0,'#eeeeea','#b9b9b4',2,1,'#d9d2c4');
+  frame(250,0,'#6d4527','#432813',3,3,'#cfc6b4');
+  frame(500,0,'#e9e8e3','#b0afa9',2,2,'#d5cfc3');
+  frame(750,0,'#e5e3dc','#a9a8a2',2,1,'#d3ccbe');
+  c.strokeStyle='#17191b';c.lineWidth=4;
+  for(let i=0;i<9;i++){c.beginPath();c.moveTo(777+i*24.5,14);c.lineTo(777+i*24.5,226);c.stroke()}
+  for(const y of [40,120,200]){c.beginPath();c.moveTo(768,y);c.lineTo(982,y);c.stroke()}
+  for(let i=0;i<4;i++){c.beginPath();c.arc(802+i*49,80,16,0,7);c.stroke()}
+  // Doors: steel entrance, glazed entrance, roller shutter, old wooden pair.
+  const door=(X,col,edge)=>{box('#cbc3b3',X,250,250,250);box('#0a0b0c',X+18,266,214,234);box(col,X+26,274,198,226);c.strokeStyle=edge;c.lineWidth=3;c.strokeRect(X+26,274,198,226)};
+  door(0,'#3b2a22','#1c1310');glass(34,280,182,40,3);box('#1c1310',123,320,4,180);
+  for(const u of [38,134]){c.strokeStyle='#5b4438';c.lineWidth=3;c.strokeRect(u,336,76,66);c.strokeRect(u,414,76,74)}box('#c9b27a',112,398,7,28);box('#c9b27a',131,398,7,28);box('#30343a',222,360,18,34);
+  door(250,'#c4c7c8','#7c8082');for(const u of [282,377]){glass(u,280,92,214,3)}box('#dfe2e3',373,274,4,226);box('#4b4f52',362,392,6,40);box('#4b4f52',382,392,6,40);
+  door(500,'#8d9396','#54595c');for(let y=276;y<498;y+=9){box('#a9afb2',527,y,196,5);box('#62686b',527,y+6,196,3)}box('#4a4f52',607,484,36,8);
+  door(750,'#5b3a22','#2d1b0f');glass(784,280,182,46,1);box('#2d1b0f',873,326,4,174);
+  for(const u of [786,882]){for(const [y,d] of [[338,52],[398,34],[440,52]]){box('#6f4a2e',u,y,82,d);c.strokeStyle='#38210f';c.strokeRect(u,y,82,d)}}
+  for(let i=0;i<2600;i++){box(q()<.5?'#0000000e':'#ffffff0d',q(0,w),q(0,h),q(1,4),q(1,3))}
+ })
 }
 </script><script>
 "use strict";
@@ -6241,7 +6292,7 @@ function valleyCamera(r,view,t){
  const a=cos(angle),b=sin(angle);
  const f=min(W*.962,H*(near?1.095:r.city?1.082:1.192))*(1-.119*smooth(0,1,velocity));
  const aspect=W/H;
- let arm=near?(slim?.3:cab?-.16:-2.33):range;
+ let arm=near?(slim?.1:cab?-.16:-2.33):range;
  const pos=d=>[p.x-b*d-(cab?.33*a:0),p.z-a*d+(cab?.33*b:0)];
  if(!near){
   if(r.city)arm=wallCamera(r,p.x,p.z,-b,-a,arm,p.y+1,(slim?.86:1.26)/range);
@@ -7553,6 +7604,8 @@ class Summit{
   const gpu=this.gpu=new T.WebGLRenderer({canvas,context,powerPreference:'high-performance',alpha:false,antialias:false});
   gpu.toneMapping=T.ACESFilmicToneMapping;gpu.toneMappingExposure=1.055;gpu.outputColorSpace=T.SRGBColorSpace;
   gpu.shadowMap.enabled=true;gpu.shadowMap.type=T.PCFSoftShadowMap;gpu.shadowMap.autoUpdate=false;
+  // Asking for shader logs stops the graphics chip each time.
+  gpu.debug.checkShaderErrors=!mobile;
   gpu.debug.onShaderError=(gl,program,v,f)=>{
    const msg=gl.getShaderInfoLog(v)+' '+gl.getShaderInfoLog(f)+' '+gl.getProgramInfoLog(program);
    throw Error(msg)
@@ -7689,6 +7742,8 @@ class Summit{
  // Never let the graphics chip fall more than two frames behind. A queue of
  // unfinished frames is what makes a phone run out of memory.
  sent(){
+  // Safari already waits for its own frames, and asking it about them is slow.
+  if(appleWeb)return;
   const gl=this.gpu.getContext(),f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
   if(f){(this.fences??=[]).push(f);gl.flush()}
  }
@@ -7840,7 +7895,7 @@ function showShop(r,stop){
   glance.pitch=glance.level=r.lookPitch=.084
  }else if(settings.cam===0){
   orbitView.yaw=orbitView.target=r.orbitYaw=r.shopGlance=yaw;
-  orbitView.lift=orbitView.height=r.orbitLift=.075;r.shopFrame=1
+  if(!r.city)orbitView.lift=orbitView.height=r.orbitLift=.075;r.shopFrame=1
  }
 }
 function glanceAngle(dir){
@@ -7914,7 +7969,7 @@ function setupCabin(){
  const el=$('lookSurface'),g=glance;
  $('cabinLeather').src=$('controlLeather').src;
  for(const [name,dir] of [['lookL',-1],['lookR',1],['lookAhead',0]]){
-  $(name).onclick=e=>{if(settings.cam===0)orbitSnap(dir);else aimHead(dir);e.currentTarget.blur()}
+  $(name).onclick=e=>{if(!dir&&freeOn())centreFree();else if(settings.cam===0){orbitSnap(dir);freeView.rest=-2}else aimHead(dir);e.currentTarget.blur()}
  }
  el.onpointerdown=e=>{
   if(g.anchor||state!=='drive'||settings.cam!==2||panel||e.button!==0)return;
@@ -8226,6 +8281,121 @@ function trimCabin(c,s){
  }
 }
 
+</script><script>
+"use strict";
+// The free camera of Vake, played like the one in Roblox: drag anywhere to look
+// around, pinch or scroll to zoom, zoom all the way in to see through the eyes
+// of the rider. Height and distance stay where the player left them.
+const freeView={pitch:.2,goal:.2,zoom:1,near:1,first:0,still:0,arm:null,time:null,touches:new Map(),pinch:null,rest:0};
+const freeOn=(r=race)=>!!r?.city&&!r.vista&&settings.cam===0&&!director.on;
+const FREE_LOW=-.62,FREE_HIGH=1.36,FREE_NEAR=.42;
+const freeMax=r=>r?.scooter?3.6:3;
+function setZoom(z){
+ const v=freeView;
+ // Between the shortest distance and the eyes there is nothing to stop at.
+ if(z<FREE_NEAR)v.near=v.near>0&&z<FREE_NEAR*.93?0:v.near>0?FREE_NEAR:0;
+ else v.near=min(z,freeMax(race))
+}
+function stepZoom(factor){const v=freeView;setZoom(v.near===0?(factor>1.004?FREE_NEAR*1.05:0):v.near*factor)}
+function saveFree(){settings.freeZoom=freeView.near;settings.freePitch=+freeView.goal.toFixed(3);save()}
+function loadFree(){
+ const v=freeView,z=settings.freeZoom,p=settings.freePitch;
+ v.near=v.zoom=typeof z==='number'&&z>=0?min(z,3.6):1;v.goal=v.pitch=typeof p==='number'?clamp(p,FREE_LOW,FREE_HIGH):.2;
+ v.first=v.near===0?1:0;v.touches.clear();v.pinch=null
+}
+function centreFree(){const v=freeView;orbitSnap(0);v.goal=.2;if(v.near>0)v.near=1;saveFree()}
+// 1: through the rider's eyes. Everything else is seen from outside.
+const viewNow=()=>freeOn()&&freeView.first>.5?1:settings.cam;
+function setupFree(){
+ loadFree();
+ const surface=$('orbitRoad'),v=freeView,o=orbitView,T=v.touches;
+ const spread=()=>{const [a,b]=[...T.values()];return max(12,hypot(a.x-b.x,a.y-b.y))};
+ const down=surface.onpointerdown,move=surface.onpointermove,up=surface.onpointerup,cancel=surface.onpointercancel;
+ surface.onpointerdown=e=>{
+  if(!freeOn())return down(e);
+  if(state!=='drive'||panel||T.size>1)return;
+  e.preventDefault();T.set(e.pointerId,{x:atX(e),y:atY(e)});
+  if(T.size===2)v.pinch={from:spread(),zoom:v.near||FREE_NEAR*.9};
+  o.target=o.yaw;v.rest=0;o.touch={id:'free',moved:true};
+  try{surface.setPointerCapture(e.pointerId)}catch(_){}
+ };
+ surface.onpointermove=e=>{
+  const p=T.get(e.pointerId);
+  if(!p)return freeOn()?undefined:move(e);
+  const x=atX(e),y=atY(e),dx=x-p.x,dy=y-p.y;p.x=x;p.y=y;
+  if(T.size===2){setZoom(v.pinch.zoom*v.pinch.from/spread());return}
+  const k=TAU/max(300,min(viewW()*.8,viewH()*1.5));
+  o.target+=dx*k;v.goal=clamp(v.goal+dy*k*.62,software?-.2:FREE_LOW,software?.55:FREE_HIGH)
+ };
+ const end=(e,old)=>{
+  if(!T.delete(e.pointerId)){if(!freeOn())old(e);return}
+  v.pinch=null;if(!T.size){o.touch=null;v.rest=0;saveFree()}
+ };
+ surface.onpointerup=e=>end(e,up);surface.onlostpointercapture=surface.onpointercancel=e=>end(e,cancel);
+ surface.addEventListener('wheel',e=>{
+  if(!freeOn()||state!=='drive'||panel)return;
+  e.preventDefault();stepZoom(exp(clamp(e.deltaY*(e.deltaMode?.05:.0016),-.4,.4)));saveFree()
+ },{passive:false})
+}
+// Called once per frame before drawing.
+function advanceFree(r,dt){
+ const v=freeView,o=orbitView,held=Number(keyboard.has('KeyE'))-Number(keyboard.has('KeyQ')),busy=v.touches.size>0;
+ if(r.shopGlance!==undefined){
+  if(busy||held||o.target!==r.shopGlance)delete r.shopGlance;
+  else if(r.started){o.target=0;delete r.shopGlance}
+ }
+ if(held)o.target+=held*dt*2.6;
+ if(!busy&&abs(o.target)>PI){const loops=TAU*Math.round(o.target/TAU);o.target-=loops;o.yaw-=loops}
+ // On the move the camera swings back behind you once you let go. Standing still it stays.
+ if(!busy&&!held&&abs(o.target)>.004&&r.shopGlance===undefined&&r.you.v>2.2)v.rest+=dt;else if(busy||held)v.rest=0;
+ const back=v.rest>1.9;if(back)o.target=approach(o.target,0,1.9+r.you.v*.06,dt);
+ o.yaw=approach(o.yaw,o.target,busy?34:14,dt);v.pitch=approach(v.pitch,v.goal,busy?34:12,dt);
+ v.zoom=approach(v.zoom,max(v.near,FREE_NEAR*.6),13,dt);
+ v.first=v.near===0&&v.zoom<FREE_NEAR*.9?1:0;
+ r.orbitYaw=abs(o.yaw)<.0008?0:o.yaw;r.orbitLift=0;
+ $('lookL').setAttribute('aria-pressed',String(sin(o.target)<-.55));$('lookR').setAttribute('aria-pressed',String(sin(o.target)>.55));
+ const label=$('lookAhead').lastElementChild,next=abs(o.target)>.05||abs(v.near-1)>.05||abs(v.goal-.2)>.06?'Center':'Look';
+ if(label.textContent!==next)label.textContent=next
+}
+// Distance to the first wall between the driver and the lens.
+function freeReach(r,x,y,z,dx,dy,dz,range){
+ const seen=new Set();
+ for(let s=0;;s=min(range,s+14)){
+  for(const w of wallsAt(r,x+dx*s,z+dz*s)){
+   if(seen.has(w)||w.type==='Fence')continue;seen.add(w);
+   const det=dx*w.dz-dz*w.dx;if(abs(det)<1e-4)continue;
+   const q=((w.x-x)*w.dz-(w.z-z)*w.dx)/det,t=((w.x-x)*dz-(w.z-z)*dx)/det;
+   if(q>.05&&q<range+.35&&t>=-.02&&t<=1.02&&y+dy*q<vakeY(x+dx*q,z+dz*q)+w.h+.3)range=max(.45,q-.35)
+  }
+  if(s>=range)break
+ }
+ // The ground itself also stops the lens.
+ for(let s=1;s<=range;s+=.75)if(y+dy*s<vakeY(x+dx*s,z+dz*s)+.3){range=min(range,max(r.scooter?1.7:4.3,s-.75));break}
+ return range
+}
+function freeEye(r,t){
+ const v=freeView,c=r.you,p=c.ground,slim=!!r.scooter,velocity=clamp(c.v/72);
+ const dt=clamp(t-(v.time??t),0,.08);v.time=t;
+ const yaw=r.mount+(r.orbitYaw||0),along=cos(r.orbitYaw||0);
+ if(v.first>.5){
+  // Look around from the saddle or the bonnet.
+  const f=eye.f,down=clamp(v.pitch-.2,-1.1,1.1)*.9+(slim?.13:0)+atan2(H*.5-eye.mid,f);
+  eye.angle+=r.orbitYaw||0;eye.a=cos(eye.angle);eye.b=sin(eye.angle);eye.mid=H*.5-f*tan(clamp(down,-1.2,1.2));v.arm=null;return
+ }
+ const focus=[p.x,p.y+(slim?1.5:1.42)+r.liftCam*.6,p.z];
+ const pitch=clamp(v.pitch-atan2(r.slope,1)*along,FREE_LOW,1.42),cp=cos(pitch),sp=sin(pitch);
+ const full=(slim?4.7+1.7*velocity:7.5)*v.zoom,a=cos(yaw),b=sin(yaw);
+ const reach=freeReach(r,focus[0],focus[1],focus[2],-b*cp,sp,-a*cp,full);
+ if(v.arm===null||v.race!==r){v.arm=reach;v.race=r}
+ // In at once, out gently, so a wall never shows from behind.
+ v.arm=reach<v.arm?max(reach,approach(v.arm,reach,38,dt)-.02):approach(v.arm,reach,5,dt);
+ const arm=min(v.arm,reach+.12),x=focus[0]-b*cp*arm,z=focus[2]-a*cp*arm,y=max(focus[1]+sp*arm,vakeY(x,z)+.28);
+ const f=min(W*.8,H*.94)*(1-.1*smooth(0,1,velocity));
+ // The rider sits a little below the middle, which leaves room for the road.
+ const tilt=pitch-.075*smooth(.9,.1,pitch);
+ eye={position:[x,y,z],a,b,angle:yaw,velocity,heading:c.angle,f,pitch:0,arm:max(.6,arm*cp),lean:slim?-(c.lean||0)*.12:0,
+  mid:H*.5-f*tan(clamp(tilt,-1.2,1.42)),px:W*.5,s:c.s,x:0,orbit:true,inside:false,rear:false,focus,clearNear:0}
+}
 </script><script>
 "use strict";
 // Driver measurements are in millimetres in the tilted wheel plane. The
@@ -31873,6 +32043,11 @@ for(const [i,n] of Object.entries(VakeExtra.levels))VakeMap.blocks[i][0]=n;
 const surveyBlocks=new Set(VakeExtra.blocks);
 for(const block of VakeExtra.blocks)VakeMap.blocks.push(block);
 VakeMap.bays.push(...VakeExtra.bays);
+</script><script>
+"use strict";
+// Roof material per building, in the order of VakeMap.blocks and VakeExtra.blocks.
+// Contains modified Copernicus Sentinel data 2026. Built by tools/build_vake_roofs.py.
+const VakeRoofs="ccs-----oos---------ssmmsscsmccctoocsscssss-osscoobbtsscccm-cc--cscscbstocooo-st-octs--oo---csssssccssc---co-------scsssctscssmsc--cooss--coscocccmc----smcts-o-ot-----o--co-scs-s---ccccscsccocsscccscccoscccsoncscnts--c--soo-s---ccs-s-sm--------------o-o-mcmscoccscscsccscomcsotcsccscccsssssscsccmoscoos-coossssscnos---oooccsmssscsoccmcccos-sg-t-ccooccccoocoscccnmscoccostccccocccccooccscogscoccmccoccssossooocmcsscscso-osso-occsoboocssccoccc--scsoco-cmcmccsccsoccsccoctocoocsnotcctsscocctccccccsmcccssttctcccscootcccscotsomcgccmmstsso--ssctmcoo--stccccosco-sm-scc-mssscoscosmcscccccom-ccm---scsscss-osscgsossoccs------sc-oct-----o-oo---ot-mmcoocsssms-oo--csos---s----s-ss--s------ss-so--o-csmooc---s-ocmosno-oooc---s---osossottocssssbsocscococcm--ctc-csosccccmssmcccocmmm-ctnctcmccn--ccoccmssccsscoccccctcccccctocmcssscmcocoocscmscsocccccsoccssossscscsssotco-cconscbccccctccocsmotsssccoosccscccmccctscscotccsmosccscm-sooocsboomsccccscscooo-scmtscttttccoc-cooo-cccccsscoccotccmbomsccsoo-ts-tm-oocccmccccccstcsc-scmnmscc-o-tsscoccctooo-ocbcsooosbsonnmccooscsooooc--sotscm-cssssoooccoscsoscoccctccoctcoccncomms-ccsooo--sssccoossnco-ooosoc-scoomcccsocsooocscocooocs-tco-c-so-sct-tooooos-tosctc-sstocstmcscococcsssoosmcmoosoc-s-mcoocsoocc-csmcscsoosossno-cc-oscsn-ssncosc-ooctcoocsos-ssoco-sooooossss--c-scoosmoscos-cosssccososcscccscssccccco-st-s-n--cms--osttscmmncocoosssocmct-o-osg-o-s-om-os-cmccom-c---moc---ssossmcscssscmooscssmscsscsocmmsosmccctscmmmcocsco-ssstsoctoctsocsccct-bcosoccmccccmsc-scmcsooccsoooscccccscccmtmccmooccoccsoccomoosoncccscccoccomccotmocoocsmtbssctoccconmocostoccccsssctnsc-occcmsoccc-cccsccmtocccccoscccnmcmsosooossossccccsccccctccccsostssccssccccccsccccscccccctmcoccoccosoocsscccccccocccmsccsccccccocococctcctnoccccssscccsocosccococsccossccnscstss-sccnccccscs-cmccm--ccoooosostssccsssccscscsscc--ccsoscsssstoosmoscossoososcnctttscsoocmco-cctmc-co-ccs-s--sm------o------o-comm-cocstosctccsscmccommsst----oooososs-oo-stscc-ocscoscoccccosscsscoconoosccsssscoccs-s--ocoo-occ-m--oso-s-ooossnsccocmcocssssostsso-----o--occco---tsoooo------s---mcomcmtcccmcctccmsccmmcotm-scsocsooooosscsocooccscocoo-comcocscsscnccccscccscsocsoccsccsncomsoconccmmm-stoso----o-csccmmocccccscccsccsscscssscccctsoso-cmccccctcctccoocttnmmccscccscmss-cscoccccosccoctcscmsctoososccocsmccotcsscsoccsossccccccscscocccccccccccctccctoccccscocsnctctcccnocnsmmnccccsccccotcsotccccccccccocccoomctoo-mc-m--ossmcoososs--bs-sssbsb-c-----sscooomsscoocscs-occtmccco-c-csmscccoccccccccctsccmmcossccccsccscccooossotcocstcmcmc------------ooo--osc-c-cs---ctcsoo----sc-oomsssc--sssco-mc--oc--------o--ocs----------ommnss---s-coc--s--n---oss-sscs--m-nncc----------c--------s------------------------c--t------o---------------------so------sso-socnoo--ss--o---s------o---ss--s----------s----------------------------s----momc---s--t--sco-oosssctt--so-o--ss-o-scmo-o---ooso--oo----sc-------s-o-cco-ssss--scsc--m--cso-ccs--c-s--t--s--c---------------c--c--ssssc-----ccccosossst---s-s-ssssco--o-coo--o-------c--o-scsoocccoot--c--s--o--o-oo--css---nc-m-o-ssss-mocs--mco-t-s-cnoo--so-oos-s----c---os-oo---------s-s--soccscscotoossssoso-oooosssc-ssso--s-ssss---ssss-c-o----s-s-sooso-oooos-c----s--cos-s-s-s---c--co-o-o-ts-s-coc-sosno-cssosscccccss-ccooss----c--sss-cso--o--oscoc-to-----ss--soccms--ot-s-o-ooso---oocscmmcmccsoossocctcmtssocco-oooos-oss-----ccso-sss--osocooocsmssooscosmsossmo-oscotosss-mcocccoco-ccocsscsscsc-scss-cccs-ss-cc-cscco-s-s-scscsotssscsstt-t-s--sc-ts-c--ococ-cssomcccscoc--st--oo-o--c-o-socotcccscocococss---ooss--scm-c-o-mccsccmooccmcooso-sbsccsoo-cs--sssccsccccscctoctcnc--sssmscmooss--omc-s----o-s-ssco---o--c--os--scoosstoso-ssc-ossscoctoooooss-ssob--sos--sm----s-scsomsmc--st-m-t-c--ccss-s--scscssccccosstcttmoc--socncsooscsmtcscocctcsc--cnscmmo---sccccccs------ss-----sscsoosos-o-o-tsoooc-n-tssoo---s-ss--sss-moc--ssooc-o--c-ssc----s-s-sscssscscssc-g-o-ssootonscs--so------oss-cscssms---s-----csc-tm--tt-ccccs--otcmotcccosctcccooc-c-osmsocco-ossccstmcmctsccsmoocccooscoccooooocccscoon-soscccscossottcsotsc-scsoocssoscoocoooooo-ctsoooscccsc-ssccssocmcsssccocccmc-s-css--ccccoccsoottcotoocostcscntooto--os-oc-s--ccccscsccccooccossoo--osccooos------c--cc-s-so-sssss-sss-o---c----c--ocso-sc-s-os-ss-os-soo-o--cs-m---s-oo----scmmmo---sccccsc-------o---ssc-o----s---s---s--c-sc--sss---mo-nss--s------cos-o-so---soo--msc-os-----ssoc---o--cs-ccotscccntssoscccccccccsccsccccscscccooscccoscctsscs-ssccccttscscccsocccctocnstnoccsmooooccc-octmcoctscctoooscccoscsoos-ccscccsssoocossos-nsctostcctocstt-o-cobom-cccsccc-ssooosooso-sssstoosscmccmsosoccssccccccccotocts-ttoo-otcttccgccccccmttooo-ooccossccscsccoss-cssssc-moccmccsncsocsccssssossssctccoscccscccccccssscccssosctccccntcccmcctcccc-scccoocsccoocco-c-occccssmocostsc-mt-tsocoooss-occcccccscotcocco-oooc-cccoscsc-scococto-ssssscccccococooooocsssscoccco-sssoo-o-c-oo-so-coc-cocmss-ooc-coscccccc--ooocoososossc-sccoossoocccscccsccccs-ooscsccccommotsoccnscocottommnc-ttococ--scsccsso-------------ooo--osc-c-cs---ctcsoo----sc-oomsssc--sssco-mc--oc--------o--ocs----------ommnss---s-coc--s--n---oss-sscs--m-nncc----------c--------s------------------------c--t------o---------------------so------sso-socnoo--ss--o---s------o---ss--s----------s----------------------------s----momc---s--t--sco-oosssctt--so-o--ss-o-scmo-o---ooso--oo----sc-------s-o-cco-ssss--scsc--m--cso-ccs--c-s--t--s--c---------------c--c--ssssc-----ccccosossst---s-s-ssssco--o-coo--o-------c--o-scsoocccoot--c--s--o--o-oo--css---nc-m-o-ssss-mocs--mco-t-s-cnoo--so-oos-s----c---os-oo---------s-s--soccscscotoossssoso-oooosssc-ssso--s-ssss---ssss-c-o----s-s-sooso-oooos-c----s--cos-s-s-s---c--co-o-o-ts-s-coc-sosno-cssosscccccss-ccooss----c--sss-cso--o--oscoc-to-----ss--soccms--ot-s-o-ooso---oocscmmcmccsoossocctcmtssocco-oooos-oss-----ccso-sss--osocooocsmssooscosmsossmo-oscotosss-mcocccoco-ccocsscsscsc-scss-cccs-ss-cc-cscco-s-s-scscsotssscsstt-t-s--sc-ts-c--ococ-cssomcccscoc--st--oo-o--c-o-socotcccscocococss---ooss--scm-c-o-mccsccmooccmcooso-sbsccsoo-cs--sssccsccccscctoctcnc--sssmscmooss--omc-s----o-s-ssco---o--c--os--scoosstoso-ssc-ossscoctoooooss-ssob--sos--sm----s-scsomsmc--st-m-t-c--ccss-s--scscssccccosstcttmoc--socncsooscsmtcscocctcsc--cnscmmo---sccccccs------ss-----sscsoosos-o-o-tsoooc-n-tssoo---s-ss--sss-moc--ssooc-o--c-ssc----s-s-sscssscscssc-g-o-ssootonscs--so------oss-cscssms---s-----csc-tm--tt-ccccs--otcmotcccosctcccooc-c-osmsocco-ossccstmcmctsccsmoocccooscoccooooocccscoon-soscccscossottcsotsc-scsoocssoscoocoooooo-ctsoooscccsc-ssccssocmcsssccocccmc-s-css--ccccoccsoottcotoocostcscntooto--os-oc-s--ccccscsccccooccossoo--osccooos------c--cc-s-so-sssss-sss-o---c----c--ocso-sc-s-os-ss-os-soo-o--cs-m---s-oo----scmmmo---sccccsc-------o---ssc-o----s---s---s--c-sc--sss---mo-nss--s------cos-o-so---soo--msc-os-----ssoc---o--cs-ccotscccntssoscccccccccsccsccccscscccooscccoscctsscs-ssccccttscscccsocccctocnstnoccsmooooccc-octmcoctscctoooscccoscsoos-ccscccsssoocossos-nsctostcctocstt-o-cobom-cccsccc-ssooosooso-sssstoosscmccmsosoccssccccccccotocts-ttoo-otcttccgccccccmttooo-ooccossccscsccoss-cssssc-moccmccsncsocsccssssossssctccoscccscccccccssscccssosctccccntcccmcctcccc-scccoocsccoocco-c-occccssmocostsc-mt-tsocoooss-occcccccscotcocco-oooc-cccoscsc-scococto-ssssscccccococooooocsssscoccco-sssoo-o-c-oo-so-coc-cocmss-ooc-coscccccc--ooocoososossc-sccoossoocccscccsccccs-ooscsccccommotsoccnscocottommnc-ttococ--scsccsso-";
 </script><script>"use strict";
 // Generated by tools/build_vake_detail.py. Do not edit by hand.
 // Bus stops, gates and furniture (c) OpenStreetMap contributors, ODbL 1.0.
@@ -36708,7 +36883,9 @@ function venuePaint(){
 }
 function venueSign(b,o,i,x,y,d,w,h,side=-1){
  const U=i%4/4,V=.75-floor(i/4)/4,p=side*w/2;
- b.quad('avVenues',o.at(x-p,y,d),o.at(x+p,y,d),o.at(x+p,y+h,d),o.at(x-p,y+h,d),U+.0015,V+.002,U+.2485,V+.248,1.1)
+ b.quad('avVenues',o.at(x-p,y,d),o.at(x+p,y,d),o.at(x+p,y+h,d),o.at(x-p,y+h,d),U+.0015,V+.002,U+.2485,V+.248,1.1);
+ // The other side reads the right way round too.
+ const e=d-side*.07;b.quad('avVenues',o.at(x+p,y,e),o.at(x-p,y,e),o.at(x-p,y+h,e),o.at(x+p,y+h,e),U+.0015,V+.002,U+.2485,V+.248,1.1)
 }
 function turf(b,p,lite,small=false){
  const at=(x,h,z)=>point(p,x,h,z),w=small?35.4:38.5,l=small?54:57;
@@ -37109,7 +37286,7 @@ function streetFront(b,streets,x,z,X,Z,w,h,winding,lite){
  // Unidentified street frontages have only an entrance, with no business assigned.
  if(!lite&&!edgeHasShop(x,z,X,Z)){
   box('avStone',0,-.43,-.15,2.94,3.77,.29);
-  face('avGlass2',-1.27,1.27,-.37,3,-.33,.19,.4);
+  {const q=[4,7,5,4,7][seed%5],v=q===5?1.22:1.08,U=q%4/4;b.quad('avHouse',at(-v,-.12,-.32),at(v,-.12,-.32),at(v,2.95,-.32),at(-v,2.95,-.32),U+.004,.008,U+.246,.492)}
   box('avInk',0,3.35,-.59,3.31,.23,1.36);
   box('avGlow',0,3.32,-1.13,2.31,.043,.09)
  }
@@ -37120,7 +37297,7 @@ function streetFront(b,streets,x,z,X,Z,w,h,winding,lite){
   if(seed%3===2&&k%2)continue;
   box(seed%2?'avStone':'avCream',0,y,-.51,span,.21,1.11,.83);
   box('avInk',0,y+1.11,-1.06,span,.083,.074);
-  face(seed%2?'avFence':'avGlass2',-span*.493,span*.493,y+.25,y+1.08,-1.037,2,.28,.87);
+  face(seed%3?'avFence':'avCream',-span*.493,span*.493,y+.25,y+1.08,-1.037,2,.28,.87);
   if(lite)continue;
   for(const x of [-.491,0,.491])box('avSteel',span*x,y+.19,-1.049,.072,.93,.07);
   if(k%2===seed%2){
@@ -37289,7 +37466,7 @@ function cityWall(b,data,rand,lite,streets){
   }
  }
  if(info)planCap(b,'slate',planLoop(info.osm),roof);
- else surveyRoof(b,ring,roof,top,levels||4,lite)
+ else surveyRoof(b,ring,roof,top,levels||4,lite,roofOf(data))
 }
 // Match the paved junction to the same surface used for tyre contact.
 function cityApron(b,n,lite){
@@ -37338,7 +37515,7 @@ function cityRoad(b,e,index,streets,lite){
   band('road',-w,laneMiddle,s,t,ground,20.71,1.079,base/20.71,.072,.473);
   band('road',laneMiddle,w,s,t,ground,20.71,1.10,base/20.71,.537,.927);
   if(dual&&k>1.1){
-   band('busLane',-w+.16,left,s,t,.021,26,1,base/26);
+   b.quad('busLane',P(-w+.16,s,.021),P(left,s,.021),P(left,t,.021),P(-w+.16,t,.021),0,(s-base)/26,1,(t-base)/26);
    band('stripe',left-.063,left+.056,s,t,.033,4,.91)
   }
   if((!junction(e.u)||k>8)&&(!junction(e.v)||k<L-8)){
@@ -37380,7 +37557,7 @@ function cityRoad(b,e,index,streets,lite){
    b.quad('cityCurb',P(u,s,-.14),P(u,t,-.14),P(u,t,.13),P(u,s,.13),0,0,len*.68,1,.81);
    band('cityCurb',u,u+side*.19,s,t,.132,1.41);
    if(wide)band('stripe',u-side*.4,u-side*.3,from,to,.036,4,.87);
-   if(!lite)band('paddock',u-side*.31,u,s,t,.023,4,.56)
+   if(!lite)band('road',u-side*.31,u,s,t,.023,20.71,.8,0,.1,.13)
   }
  }
  if(crossing){
@@ -37950,7 +38127,7 @@ function badgeDot(c,x,y,radius,badge,heading,selected){
 function drawCityMap(r){
  if(r.navTime!==undefined&&r.clock-r.navTime<.047)return;
  r.navTime=r.clock;
- const p=r.you.ground,s=1.06,map=$('navigator'),c=map.getContext('2d'),w=map.width,h=map.height;
+ const p=r.you.ground,s=1.06,map=$('navigator'),c=map.getContext('2d',{willReadFrequently:true}),w=map.width,h=map.height;
  const m=r.navMap??={art:canvasOf(840),x:Infinity,z:Infinity};
  if(abs(m.x-p.x)>142||abs(m.z-p.z)>142){
   m.x=p.x;m.z=p.z;atlasBase(m.art.getContext('2d'),840,840,m.x,m.z,s,true)
@@ -38525,11 +38702,20 @@ function planBox(P){
  const at=(u,v)=>[u*s+v*c,u*c-v*s];
  return {u0,u1,v0,v1,at,area:(u1-u0)*(v1-v0)}
 }
-function surveyRoof(b,P,roof,top,levels,lite){
+// What the satellite sees from above: t red tile, o dark red metal, s dark grey,
+// c concrete, m bright metal, b blue, g green, n tan. '-' is hidden under trees.
+const roofMaterial={t:'tile',o:'tile',s:'slate',c:'concrete',m:'avSteel',b:'avBlue',g:'avPine',n:'avTan'};
+const roofTone={t:.8,o:.62,s:1.15,c:.72,m:1.12,b:.8,g:.45,n:.8};
+function roofOf(data){
+ const list=roofOf.list??=new Map([...VakeMap.blocks,...VakeExtra.blocks].map((d,i)=>[d,VakeRoofs[i]]));
+ return list.get(data)||'-'
+}
+function surveyRoof(b,P,roof,top,levels,lite,seen='-'){
  const area=abs(loopArea(P))/2,q=planBox(P),seed=floor(abs(P[0][0]*3+P[0][1]*5));
- if((levels<=3||levels<=6&&seed%5<3)&&area<900&&area>14&&top-roof<2.2&&area/q.area>(levels<=3?.7:.8)){
+ const red=seen==='t'||seen==='o',flat=seen==='c'||seen==='n';
+ if((levels<=3||levels<=7&&(red||!flat&&seed%5<3))&&area<(red?1600:900)&&area>14&&top-roof<2.2&&area/q.area>(levels<=3?.7:.8)){
   const o=.42,L=q.u1-q.u0+2*o,D=q.v1-q.v0+2*o,H=min(3.6,min(L,D)*.22+.35),y=top-.06;
-  const mat=['tile','tile','slate','oxide','tile','avPine','tile'][seed%7],tone=.86+.05*(seed%4);
+  const mat=roofMaterial[seen==='c'?'s':seen]||['tile','slate','slate','tile','slate','tile','slate'][seed%7],tone=(roofTone[seen==='c'?'s':seen]||.9)*(.93+.05*(seed%4))*(seen==='c'?1.35:1);
   const at=(u,v,h)=>{const [x,z]=q.at(u,v);return [x,y+h,z]};
   const [a,c,d,e]=[q.u0-o,q.u1+o,q.v0-o,q.v1+o],m=min(L,D)/2,vm=(d+e)/2,um=(a+c)/2;
   const r=L>=D?[at(a+m,vm,H),at(c-m,vm,H)]:[at(um,d+m,H),at(um,e-m,H)];
@@ -38547,7 +38733,7 @@ function surveyRoof(b,P,roof,top,levels,lite){
   }
   return
  }
- planCap(b,['concrete','slate','avSteel','concrete','avTan'][seed%5],P,roof,[.62,1.3,.7,.8,.6][seed%5]);
+ planCap(b,roofMaterial[seen]||['concrete','slate','avSteel','concrete','avTan'][seed%5],P,roof,roofTone[seen]||[.62,1.3,.7,.8,.6][seed%5]);
  if(lite||levels<4||area<120)return;
  const c=[(q.u0+q.u1)/2,(q.v0+q.v1)/2];
  for(let i=0;i<min(4,1+floor(area/260));i++){
@@ -38561,18 +38747,13 @@ function surveyRoof(b,P,roof,top,levels,lite){
 }
 // Doors, windows and shutters for houses of one to three floors.
 function houseWindows(b,x,z,X,Z,w,h,winding,seed){
- const s=Math.sign(winding),n=min(6,floor(w/2.7)),floors=max(1,Math.round((h-.9)/3.19));
+ const s=Math.sign(winding),n=min(6,floor(w/2.7));
  if(n<1)return;
  const u=(Z-z)/w*s,v=(x-X)/w*s,y0=vakeY(x,z),y1=vakeY(X,Z);
  if(abs(y1-y0)>1.7)return;
  const at=(d,y,o)=>[mix(x,X,d)+u*o,mix(y0,y1,d)+y,mix(z,Z,d)+v*o];
- for(let f=0;f<floors;f++)for(let i=0;i<n;i++){
-  const c=(i+.5)/n,r=.52/w,y=f*3.19+1.02;
-  if(y+1.45>h-.2)continue;
-  b.quad('chalk',at(c-r*1.18,y-.1,.03),at(c+r*1.18,y-.1,.03),at(c+r*1.18,y+1.5,.03),at(c-r*1.18,y+1.5,.03),0,0,1,1,.92);
-  b.quad('avGlass2',at(c-r,y,.05),at(c+r,y,.05),at(c+r,y+1.4,.05),at(c-r,y+1.4,.05),.1,.1,.2,.4,.9);
-  if((seed+i+f)%3===0)b.quad('wood',at(c-.03/w,y,.07),at(c+.03/w,y,.07),at(c+.03/w,y+1.4,.07),at(c-.03/w,y+1.4,.07))
- }
+ // The wall above already shows its windows, so only the ground floor needs them.
+ for(let i=0;i<n;i++)houseOpening(b,at,(i+.5)/n,.7/w,1,min(2.6,h-.3),houseCell(seed,i),.04)
 }
 
 // The horizon measured from terrain tiles around Vake: 720 bearings and four
@@ -38902,7 +39083,9 @@ function groundsPaint(){
 function placeBoard(b,i,o,w,y,d=.3){
  const h=w*.215,V=1-(i*224+220)/2048,{at,box}=o;
  box('avInk',0,y-.1,d-.16,w+.2,h+.2,.22);
- b.quad('avPlaces',at(w/2,y,d),at(-w/2,y,d),at(-w/2,y+h,d),at(w/2,y+h,d),.001,V,.999,V+.1070,1.06)
+ b.quad('avPlaces',at(w/2,y,d),at(-w/2,y,d),at(-w/2,y+h,d),at(w/2,y+h,d),.001,V,.999,V+.1070,1.06);
+ // Readable from behind as well.
+ const e=d+.06;b.quad('avPlaces',at(-w/2,y,e),at(w/2,y,e),at(w/2,y+h,e),at(-w/2,y+h,e),.001,V,.999,V+.1070,1.06)
 }
 function neighbourSpots(){
  return neighbourSpots.list??=neighbours.map(([,,x,z,,w,h],i)=>{
@@ -39010,7 +39193,7 @@ function canopyTrees(b,key,streets,lite){
   if(!canopyOpen(x,z)||b.trunks.some(t=>abs(t[0]-x)<3&&abs(t[1]-z)<3))continue;
   if(streets.near(x,z).some(q=>roadDistance(q,x,z)<q.w+.9||nearApron(q.u,x,z,1)||nearApron(q.v,x,z,1)))continue;
   const seed=floor(abs(x*7.1+z*3.7)),H=clamp(h*1.14+1.2,4.4,25);
-  if(hill(x,z)&&seed%5<2)b.tree(mountFrame(x,z,0,vakeY(x,z)-.28),0,0,H*1.08,seed%2,seed%7,rng(seed),lite);
+  if(hill(x,z)&&seed%5<2)b.tree(mountFrame(x,z,0,vakeY(x,z)-.28),0,0,H*1.08,seed%2*2,seed%7,rng(seed),lite);
   else cityTree(b,x,z,H,seed,lite)
  }
 }
@@ -39038,6 +39221,7 @@ function trunksAt(r,x,z){
 
 const STOP_COLS=3,STOP_ROWS=40;
 function detailPaint(){
+ housePaint();
  const name=s=>s[3].replace(/№/g,'#');
  bake('avStops',1536,1920,(c,w,h)=>{
   const a=w/STOP_COLS,d=h/STOP_ROWS;
@@ -39191,7 +39375,7 @@ function farTile(r,i,j){
    if(w<.6)continue;
    b.quad(mat,[x,base-1.5,z],[X,base-1.5,Z],[X,base+h,Z],[x,base+h,z],0,-.12,max(.25,Math.round(w/3.93)*.25),max(.25,Math.round((h-3.8)/3.2)*.25),.9)
   }
-  planCap(b,'concrete',ring,base+h,info?1:[.62,1.3,.7,.8,.6][floor(abs(p[0]*3+p[1]*5))%5])
+  {const q=info?'-':roofOf(data1);planCap(b,roofMaterial[q]||'concrete',ring,base+h,roofTone[q]||(info?1:.8))}
  }
  let k=0;
  for(const [x,z,h] of canopyCells.get(key)||[]){
@@ -40110,7 +40294,7 @@ class ScooterRig{
   model.steer.rotation.y=display?-.24:-(c.rack||0)*1.25;
   model.front.rotation.x=-(c.spinFront||0);model.rear.rotation.x=-(c.spinRear||0);
   this.mats.red.emissiveIntensity=1.6+7*(c.brake||0);
-  this.shadow.material.opacity=.8*(1-.45*clamp(wheelie));
+  this.shadow.material.opacity=.32*(1-.45*clamp(wheelie));
   if(model.pool){if(!this.pool)this.frame.add(this.pool=glowPool());this.pool.material.color.copy(model.pool)}
   if(this.pool)this.pool.visible=!!model.pool;
   this.rider.root.visible=!display;
@@ -40123,7 +40307,8 @@ class Rider{
   const T=THREE;this.root=new T.Group();this.m=m;this.ball=new T.SphereGeometry(1,18,12);
   const mesh=(geo,mat,parent=this.root)=>{const q=new T.Mesh(geo,mat);q.castShadow=q.receiveShadow=true;parent.add(q);return q};
   const limb=(mat,r1,r2)=>{const q=mesh(new T.CylinderGeometry(r2,r1,1,14),mat),j=mesh(this.ball,mat);j.scale.setScalar(r2*1.01);const u=new T.Vector3(0,1,0),d=new T.Vector3();
-   return (a,b)=>{d.subVectors(b,a);const n=d.length();q.position.copy(a).lerp(b,.5);q.scale.set(1,n,1);q.quaternion.setFromUnitVectors(u,d.divideScalar(n||1));j.position.copy(b)}};
+   const move=(a,b)=>{d.subVectors(b,a);const n=d.length();q.position.copy(a).lerp(b,.5);q.scale.set(1,n,1);q.quaternion.setFromUnitVectors(u,d.divideScalar(n||1));j.position.copy(b)};
+   move.show=on=>{q.visible=j.visible=on};return move};
   this.arms=[-1,1].map(()=>({upper:limb(m.hoodie,.062,.05),lower:limb(m.hoodie,.05,.036),hand:mesh(this.ball,m.skin)}));
   this.legs=[-1,1].map(()=>({upper:limb(m.jeans,.092,.066),lower:limb(m.jeans,.066,.05),shoe:new T.Group()}));
   for(const l of this.legs){
@@ -40157,7 +40342,7 @@ class Rider{
   const chestLean=.14+.3*q-.02*w,shoulder=hip.clone().add(new T.Vector3(0,.47*cos(chestLean),-.47*sin(chestLean)));
   this.torso.position.copy(hip);this.torso.rotation.set(-chestLean,-.12,0);
   this.head.position.copy(hip).add(new T.Vector3(0,.665*cos(chestLean),-.62*sin(chestLean)-.02));this.head.rotation.set(-.03,(c.rack||0)*-1.1,(c.lean||0)*.75);
-  this.head.visible=this.torso.visible=!first;
+  this.head.visible=this.torso.visible=!first;for(const q of this.arms)q.upper.show(!first);
   // Grips in the turning frame of the stem.
   const spin=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),model.rake),turn=model.steer.rotation.y;
   const bend=(a,b,l1,l2,pole)=>{
@@ -41456,6 +41641,7 @@ function lightWindows(stage,materials){
  for(let i=0;i<10;i++)patch(materials['cityWall'+i],[4,4],[1,7].includes(i)?[.1,.2,.92,.82]:[.26,.2,.76,.76],i===3?.5:.36);
  for(let i=0;i<3;i++)patch(materials['avGlass'+i],[12,3],[.04,.06,.96,.94],.4);
  for(let i=0;i<4;i++)patch(materials['avCurtain'+i],[12,4],[.04,.06,.96,.94],.36);
+ if(materials.avHouse)patch(materials.avHouse,[4,2],[.1,.1,.9,.88],.4);
  if(materials.avFlats)patch(materials.avFlats,[4,4],[.24,.2,.78,.78],.36)
 }
 const cityLampSpots=new Map();
@@ -41933,7 +42119,7 @@ function bindControls(){
   if(k==='KeyG'&&race?.city&&!e.repeat){e.preventDefault();cityGuide();return}
   if((settings.cam===2||settings.cam===0)&&['KeyQ','KeyE','KeyX'].includes(k)){
    e.preventDefault();
-   if(k==='KeyX'){if(settings.cam===0)orbitSnap(0);else resetLook()}else keyboard.add(k);
+   if(k==='KeyX'){if(freeOn())centreFree();else if(settings.cam===0)orbitSnap(0);else resetLook()}else keyboard.add(k);
    return
   }
   if(k==='KeyF'&&!e.repeat&&!riding()){e.preventDefault();changeDriveMode();return}
@@ -42161,7 +42347,7 @@ function controls(){
  info('Turn the rim with your finger or drag across the center. Release to straighten up. In Vake or Highway, pause to choose Calm, Medium or Quick steering.');
  info(!settings.roam&&settings.auto?'Auto throttle is on. Hold Gas for full power. Brake always takes priority.':'Release Gas to coast. Slide your finger down a pedal to ease the pressure.');
  if(!settings.roam)info('Turn into a bend, tap the handbrake, then steer gently into the slide. Use the camera to switch between Chase, Bumper, Rear quarter and Cockpit.');
- if(settings.city)info('Map © OpenStreetMap contributors, ODbL. Trees from canopy height maps by WRI and Meta, CC BY 4.0.');
+ if(settings.city)info('Map © OpenStreetMap contributors, ODbL. Trees from canopy height maps by WRI and Meta, CC BY 4.0. Roofs: contains modified Copernicus Sentinel data 2026.');
  action(state==='home'?(settings.roam?settings.drift?'Start drift':'Drive now':settings.trial?'Start run':'Start race'):'Resume',state==='home'?start:donePanel,'',true)
 }
 function preferences(){
@@ -42311,7 +42497,7 @@ function drawCruise(r,input){
  $('cruise').classList.toggle('hot',slide?r.sliding:r.passTime>0);
  let tip=r.until>r.clock?r.tip:'';
  if(r.city&&r.started&&r.clock>2.1&&r.clock<5.1&&!tip)tip=mobile?'Tap the map for directions':'G   ·   Vake map';
- if(!r.started&&!tip)tip=settings.cam===2?(abs(r.lookYaw||0)>.18?'':mobile?'Hold Gas · Drag to look':'Hold W · Drag to look'):settings.cam===0?(abs(r.orbitYaw||0)>.09?'':mobile?'Hold Gas · Drag to orbit':'Hold W · Drag to orbit'):(mobile?'Hold Gas to drive':'Hold W to drive');
+ if(!r.started&&!tip)tip=settings.cam===2?(abs(r.lookYaw||0)>.18?'':mobile?'Hold Gas · Drag to look':'Hold W · Drag to look'):settings.cam===0?(abs(r.orbitYaw||0)>.09?'':r.city?(mobile?'Hold Gas · Drag to look · Pinch to zoom':'Hold W · Drag to look · Scroll to zoom'):mobile?'Hold Gas · Drag to orbit':'Hold W · Drag to orbit'):(mobile?'Hold Gas to drive':'Hold W to drive');
  else if(r.slideOn&&!r.driftScore&&p.v>11&&!tip&&r.travelled<180)tip=mobile?'Turn the wheel with Gas held':'Hold W and steer with A or D';
  $('banner').hidden=!tip;$('banner').classList.remove('count');
  $('announcer').textContent='';$('detail').textContent=tip
@@ -42324,8 +42510,9 @@ function draw(t){
  }
  if(settings.cam===2)prepareCabin(race);
  $('damageButton').hidden=!race.you.damage||race.done||!!riding();
- if(!renderPhysical(race,settings.cam,t))drawWorld(race,settings.cam,t,back);
- renderHud(hud,race,mobile,settings.cam);
+ const view=viewNow();
+ if(!renderPhysical(race,view,t))drawWorld(race,view,t,back);
+ renderHud(hud,race,mobile,view);
  renderMirror(race,t);
  const hit=String(race.flash>0);if(body.dataset.impact!==hit)body.dataset.impact=hit;
  const pedals=inputState();updateInstruments(race,pedals.gas,pedals.brake);
@@ -42378,7 +42565,7 @@ function onTick(now){
  }
  let dt=lastTime?clamp((now-lastTime)*.001,0,.135):.01;lastTime=now;
  if(settings.cam===2)advanceLook(race,dt);
- if(settings.cam===0)advanceOrbit(race,dt);
+ if(freeOn(race))advanceFree(race,dt);else if(settings.cam===0)advanceOrbit(race,dt);
  wheelInput.setSpeed(race.you.v,race.slideOn,settings.sensitivity);
  const data=inputState();
  let n=max(1,Math.ceil(dt*120));for(let j=0;j<n;j++)race.update(dt/n,data);
@@ -42398,11 +42585,15 @@ function onTick(now){
  if(race.done)finish();
  if(race?.bust)bustedPanel()
 }
-setupInstruments();bindControls();setupGarage();setupCabin();setupStudio();setupMissions();updateSettings();
+setupInstruments();bindControls();setupGarage();setupCabin();setupFree();setupStudio();setupMissions();updateSettings();
 wheelInput.onDrag=degrees=>{
  if(settings.cam===2&&eye?.inside&&!panel)paintHands(degrees)
 };
-resources=init().catch(e=>{loadError=true;console.error(e)});
+resources=init().then(()=>{if(window.name==='retry')window.name=''}).catch(e=>{
+ loadError=true;noteError(e);console.error(e);
+ // One fresh start, in case the phone stopped the graphics while loading.
+ if(!window.name){window.name='retry';setTimeout(()=>location.reload(),900)}
+});
 // Some embedded browsers suspend animation callbacks even on a visible page.
 // Timers continue the same single clock while animation callbacks are late.
 let lastRefresh=0,lastTick=0;

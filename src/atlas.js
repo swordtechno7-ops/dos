@@ -205,7 +205,7 @@ function badgeDot(c,x,y,radius,badge,heading,selected){
 function drawCityMap(r){
  if(r.navTime!==undefined&&r.clock-r.navTime<.047)return;
  r.navTime=r.clock;
- const p=r.you.ground,s=1.06,map=$('navigator'),c=map.getContext('2d'),w=map.width,h=map.height;
+ const p=r.you.ground,s=1.06,map=$('navigator'),c=map.getContext('2d',{willReadFrequently:true}),w=map.width,h=map.height;
  const m=r.navMap??={art:canvasOf(840),x:Infinity,z:Infinity};
  if(abs(m.x-p.x)>142||abs(m.z-p.z)>142){
   m.x=p.x;m.z=p.z;atlasBase(m.art.getContext('2d'),840,840,m.x,m.z,s,true)

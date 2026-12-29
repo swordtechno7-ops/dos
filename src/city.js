@@ -154,7 +154,7 @@ function cityWall(b,data,rand,lite,streets){
   }
  }
  if(info)planCap(b,'slate',planLoop(info.osm),roof);
- else surveyRoof(b,ring,roof,top,levels||4,lite)
+ else surveyRoof(b,ring,roof,top,levels||4,lite,roofOf(data))
 }
 // Match the paved junction to the same surface used for tyre contact.
 function cityApron(b,n,lite){
@@ -203,7 +203,7 @@ function cityRoad(b,e,index,streets,lite){
   band('road',-w,laneMiddle,s,t,ground,20.71,1.079,base/20.71,.072,.473);
   band('road',laneMiddle,w,s,t,ground,20.71,1.10,base/20.71,.537,.927);
   if(dual&&k>1.1){
-   band('busLane',-w+.16,left,s,t,.021,26,1,base/26);
+   b.quad('busLane',P(-w+.16,s,.021),P(left,s,.021),P(left,t,.021),P(-w+.16,t,.021),0,(s-base)/26,1,(t-base)/26);
    band('stripe',left-.063,left+.056,s,t,.033,4,.91)
   }
   if((!junction(e.u)||k>8)&&(!junction(e.v)||k<L-8)){
@@ -245,7 +245,7 @@ function cityRoad(b,e,index,streets,lite){
    b.quad('cityCurb',P(u,s,-.14),P(u,t,-.14),P(u,t,.13),P(u,s,.13),0,0,len*.68,1,.81);
    band('cityCurb',u,u+side*.19,s,t,.132,1.41);
    if(wide)band('stripe',u-side*.4,u-side*.3,from,to,.036,4,.87);
-   if(!lite)band('paddock',u-side*.31,u,s,t,.023,4,.56)
+   if(!lite)band('road',u-side*.31,u,s,t,.023,20.71,.8,0,.1,.13)
   }
  }
  if(crossing){

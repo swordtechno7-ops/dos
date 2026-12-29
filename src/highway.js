@@ -578,7 +578,7 @@ function valleyCamera(r,view,t){
  const a=cos(angle),b=sin(angle);
  const f=min(W*.962,H*(near?1.095:r.city?1.082:1.192))*(1-.119*smooth(0,1,velocity));
  const aspect=W/H;
- let arm=near?(slim?.3:cab?-.16:-2.33):range;
+ let arm=near?(slim?.1:cab?-.16:-2.33):range;
  const pos=d=>[p.x-b*d-(cab?.33*a:0),p.z-a*d+(cab?.33*b:0)];
  if(!near){
   if(r.city)arm=wallCamera(r,p.x,p.z,-b,-a,arm,p.y+1,(slim?.86:1.26)/range);
