@@ -1,0 +1,49 @@
+# App Store Connect text
+
+**Name:** Vake Rush
+**Subtitle:** Ride and race around Tbilisi
+**Category:** Games, Racing (second: Action)
+**Keywords:** tbilisi,vake,georgia,scooter,escooter,wheelie,police,chase,driving,city,drift,car,racing
+**Price:** Free
+
+## Description
+
+Ride the streets of Vake, Tbilisi, on an electric scooter or behind the wheel of an everyday car.
+
+Drive around and the police will come after you. Five stars bring roadblocks and a helicopter. Lose them to earn coins, then spend them on new cars, scooters and paint.
+
+- Explore Vake: Chavchavadze Avenue, Vake Park, Mikheil Meskhi Stadium and Turtle Lake, built from open map data
+- Pull long wheelies for coins, but don't tip over
+- Draw your own design on your scooter
+- Missions, player levels and a daily gift
+- Steer with buttons, by tilting your phone, or with a wheel
+- Day, golden hour and night
+- Extra modes: highway, drift, time trial and downhill sprint
+- Works offline, with no ads
+
+Two optional vehicles are one-time purchases. Everything else is earned by playing. Vehicles and shops in the game are fictional.
+
+Map data © OpenStreetMap contributors.
+
+## In-app purchases (both "Non-Consumable")
+
+| Product ID | Reference name | Display name | Description | Price |
+|---|---|---|---|---|
+| `ge.vakerush.game.furia` | Furia V10 | Furia V10 | Unlocks the Furia V10 sports car. | $1.49 |
+| `ge.vakerush.game.twinstorm` | Twin Storm | Twin Storm | Unlocks the Twin Storm scooter. | $0.99 |
+
+If you change the bundle ID, both product IDs must start with the new one. Each purchase needs a review screenshot: open the garage in the app, tap the vehicle and take a picture of the purchase window.
+
+## App privacy
+
+"Data Not Collected".
+
+## Age rating answers that matter
+
+- Cartoon or fantasy violence: infrequent (cars crash and riders fall, nobody is hurt)
+- Realistic violence, gambling, web access, user content, chat, ads: none
+- Loot boxes: none
+
+## Notes for the reviewer
+
+The game works offline and needs no account. The two premium vehicles are in Garage, near the middle and at the end of the list. "Restore purchases" is in the same window. Coins cannot be bought.

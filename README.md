@@ -25,6 +25,12 @@ On a phone the first drive asks how to steer: arrows, tilt or the wheel. The pau
 
 The script lists the packages it needs. It signs with your own key from `VAKE_KEYSTORE`. Keep that key safe and out of this repository, because Android only installs updates signed with the same key. Raise `VERSION_CODE` for every update. The app shows the same HTML file full screen and has no internet permission.
 
+## iPhone app
+
+    node tools/build.mjs --appstore
+
+See `ios/README.md` for the App Store steps.
+
 ## Coins and real money
 
 Game coins are earned by playing and cannot be bought. The Dualtron and the Lamborghini cost real money instead. `src/store.js` holds the shop. Put your payment page addresses in `storeFront.pay` there. `node tools/make-store-keys.mjs <folder outside this repository>` makes a new signing key and a private page that creates unlock codes for buyers. The game checks codes offline, so a determined person can still bypass them.
