@@ -21,7 +21,9 @@ Drive around and the police will come after you. Five stars bring roadblocks and
 - Extra modes: highway, drift, time trial and downhill sprint
 - Works offline, with no ads
 
-Two optional vehicles are one-time purchases. Everything else is earned by playing. Vehicles and shops in the game are fictional.
+Two optional vehicles are one-time purchases. Everything else is earned by playing.
+
+Vehicle and brand names belong to their owners. The game is not made or endorsed by them.
 
 Map data © OpenStreetMap contributors.
 
@@ -29,10 +31,14 @@ Map data © OpenStreetMap contributors.
 
 | Product ID | Reference name | Display name | Description | Price |
 |---|---|---|---|---|
-| `ge.vakerush.game.furia` | Furia V10 | Furia V10 | Unlocks the Furia V10 sports car. | $1.49 |
-| `ge.vakerush.game.twinstorm` | Twin Storm | Twin Storm | Unlocks the Twin Storm scooter. | $0.99 |
+| `ge.vakerush.game.furia` | Lamborghini | Lamborghini Huracán | Unlocks the Lamborghini Huracán. | $1.49 |
+| `ge.vakerush.game.twinstorm` | Dualtron | Dualtron Thunder 2 | Unlocks the Dualtron Thunder 2. | $0.99 |
 
 If you change the bundle ID, both product IDs must start with the new one. Each purchase needs a review screenshot: open the garage in the app, tap the vehicle and take a picture of the purchase window.
+
+## If Apple rejects the brand names
+
+App Review may ask for written permission to use the real names (guideline 5.2). Without it, set `realNames` to `false` in `tools/appstore-edition.mjs`, rebuild, and update this page and the screenshots.
 
 ## App privacy
 

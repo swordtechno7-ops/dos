@@ -2,8 +2,8 @@
   "identifier" : "4C9A71E2",
   "nonRenewingSubscriptions" : [],
   "products" : [
-    {"displayPrice" : "1.49", "familyShareable" : false, "internalID" : "6A1F0001", "localizations" : [{"description" : "Unlocks the Furia V10 sports car.", "displayName" : "Furia V10", "locale" : "en_US"}], "productID" : "ge.vakerush.game.furia", "referenceName" : "Furia V10", "type" : "NonConsumable"},
-    {"displayPrice" : "0.99", "familyShareable" : false, "internalID" : "6A1F0002", "localizations" : [{"description" : "Unlocks the Twin Storm scooter.", "displayName" : "Twin Storm", "locale" : "en_US"}], "productID" : "ge.vakerush.game.twinstorm", "referenceName" : "Twin Storm", "type" : "NonConsumable"}
+    {"displayPrice" : "1.49", "familyShareable" : false, "internalID" : "6A1F0001", "localizations" : [{"description" : "Unlocks the Lamborghini Huracán.", "displayName" : "Lamborghini Huracán", "locale" : "en_US"}], "productID" : "ge.vakerush.game.furia", "referenceName" : "Furia V10", "type" : "NonConsumable"},
+    {"displayPrice" : "0.99", "familyShareable" : false, "internalID" : "6A1F0002", "localizations" : [{"description" : "Unlocks the Dualtron Thunder 2.", "displayName" : "Dualtron Thunder 2", "locale" : "en_US"}], "productID" : "ge.vakerush.game.twinstorm", "referenceName" : "Twin Storm", "type" : "NonConsumable"}
   ],
   "settings" : {"_locale" : "en_US", "_storefront" : "USA"},
   "subscriptionGroups" : [],

@@ -1,6 +1,8 @@
-// The App Store edition: made-up vehicle, shop and badge names, and Apple's
-// payment in place of store.js. The normal build does not use this file.
-// Streets, parks, public buildings and the stadium keep their real names.
+// The App Store edition: Apple's payment in place of store.js, and plain badges
+// instead of drawn maker logos. The normal build does not use this file.
+// Set realNames to false for made-up vehicle and shop names, in case App Review
+// asks for that. Then change store/LISTING.md and the screenshots to match.
+const realNames=true;
 const vehicles={
  'KuKirin G2':'Falcon X1','Xiaomi Pro 2':'Metro Lite','Ninebot Max G30':'Metro Max','Ninebot Max G3':'Metro Ultra','Dualtron Thunder 2':'Twin Storm',
  'Lada 2107':'Retro 07','Opel Astra':'Comet Hatch','Opel Zafira':'Comet Family','Toyota Prius':'Eco Hybrid','Ford Transit':'Cargo Van',
@@ -72,8 +74,20 @@ function swap(name,text,list){
 }
 export const appStoreOrder=order=>order.filter(n=>n!=='store-key').map(n=>n==='store'?'apple':n);
 export function appStoreSource(name,text){
- if(/^(economy|scooters|real-car-data)\.js$/.test(name))for(const [a,b] of Object.entries(vehicles))text=text.replaceAll("'"+a+"'","'"+b+"'").replaceAll("'"+a+' ·',"'"+b+' ·');
+ if(realNames){
+  if(name==='real-car-data.js')text=swap(name,text,bodywork.filter(([a])=>/^(P\.(dot|ring|c\.)|\.word\('V')/.test(a)).map(([a,b])=>[a,b.replace("'REGENT'","'CAMRY'")]))
+ }else text=madeUp(name,text);
  if(name==='economy.js')text=swap(name,text,[["const cashPrice=v=>v.cash+' ₾';",'const cashPrice=v=>applePrice(v);'],["cashPrice(v)+' · real money'",'cashPrice(v)'],["'Get it · '","'Buy · '"]]);
+ if(name==='shell.html'){
+  const from=text.indexOf('<p>This one costs real money'),to=text.indexOf('</form>',from);
+  if(from<0||to<0)throw Error('The purchase dialog moved');
+  text=text.slice(0,from)+'\n '+text.slice(to) // apple.js builds the App Store dialog
+ }
+ if(name==='shell.html')text=swap(name,text,[['<title>Redline · Alpine Rush</title>','<title>Vake Rush</title>']]);
+ return text
+}
+function madeUp(name,text){
+ if(/^(economy|scooters|real-car-data)\.js$/.test(name))for(const [a,b] of Object.entries(vehicles))text=text.replaceAll("'"+a+"'","'"+b+"'").replaceAll("'"+a+' ·',"'"+b+' ·');
  if(name==='real-car-data.js')text=swap(name,text,bodywork);
  if(name==='scooter-models.js')text=swap(name,text,scooterWords);
  if(name==='vake-extra.js')text=plainSigns(text);
@@ -81,11 +95,5 @@ export function appStoreSource(name,text){
  if(name==='atlas.js')text=swap(name,text,[["{Liberty:['#cc2341','L']","{Vake:['#cc2341','V']"],["SPAR:['#087c54','S']","FRESH:['#087c54','F']"],["'#a91335','N']","'#a91335','G']"]]);
  if(name==='market.js')text=swap(name,text,[["label('N',69","label('G',69"]]);
  if(placeFiles.has(name))for(const [a,b] of places)text=text.replaceAll(a,b);
- if(name==='shell.html'){
-  const from=text.indexOf('<p>This one costs real money'),to=text.indexOf('</form>',from);
-  if(from<0||to<0)throw Error('The purchase dialog moved');
-  text=text.slice(0,from)+'\n '+text.slice(to) // apple.js builds the App Store dialog
- }
- if(name==='shell.html')text=swap(name,text,[['<title>Redline · Alpine Rush</title>','<title>Vake Rush</title>']]);
  return text
 }

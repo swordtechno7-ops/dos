@@ -1,6 +1,6 @@
 # Vake Rush for iPhone
 
-`VakeRush.xcodeproj` is the app. The game inside it is `VakeRush/index.html`, made by `node tools/build.mjs --appstore`. Run that again after changing anything in `src/`. This edition has made-up vehicle and shop names and sells the two premium vehicles through Apple.
+`VakeRush.xcodeproj` is the app. The game inside it is `VakeRush/index.html`, made by `node tools/build.mjs --appstore`. Run that again after changing anything in `src/`. This edition sells the two premium vehicles through Apple. It uses the real vehicle and shop names, with plain badges in place of maker logos. `store/LISTING.md` explains how to switch to made-up names.
 
 `store/` holds the App Store text, the privacy policy and the screenshots (6.9-inch iPhone).
 
