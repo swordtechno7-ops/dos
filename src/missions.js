@@ -8,9 +8,10 @@ const missionKinds={
  stops:{goals:[2,3,5,8],pay:25,text:n=>'Stop at '+n+' bus stops',unit:''},
  clean:{goals:[1,2,3,5],pay:25,text:n=>'Drive '+n+' km without a crash',unit:'km',best:true},
  earn:{goals:[25,60,120,250],pay:30,text:n=>'Earn '+n+' coins in one chase',unit:'',best:true},
+ deliver:{goals:[1,3,5,8],pay:30,text:n=>'Finish '+n+(n===1?' delivery':' deliveries'),unit:''},
  link:{goals:[1],pay:40,text:()=>'Ride from Meskhi gate to the park fountain',unit:''}
 };
-const missionOrder=['drive','stops','wheelie','escape','link','clean','earn'];
+const missionOrder=['drive','deliver','stops','wheelie','escape','link','clean','earn'];
 const dailyGifts=[25,40,60,80,100,150,250];
 function missionState(){
  const m=settings.missions??={slots:[],done:{},next:0,xp:0,day:'',streak:0,shown:0};

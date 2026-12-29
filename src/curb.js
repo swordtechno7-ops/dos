@@ -113,13 +113,15 @@ function hideCurbCars(stage){
  for(const m of stage.curb.models.values())m.body.visible=m.trim.visible=false
 }
 // Ground floors of ordinary houses: framed windows, some behind a grille.
-function groundFloor(b,x,z,X,Z,w,winding,seed,door){
- const s=Math.sign(winding),y0=vakeY(x,z),y1=vakeY(X,Z),n=min(9,floor((w-1.2)/3.1));
- if(n<1||abs(y1-y0)>2.4)return;
- const u=(Z-z)/w*s,v=(x-X)/w*s,at=(d,y,o)=>[mix(x,X,d)+u*o,mix(y0,y1,d)+y,mix(z,Z,d)+v*o],flat=max(y0,y1)-min(y0,y1);
+function groundFloor(b,x,z,X,Z,w,winding,seed,door,shop){
+ const s=Math.sign(winding),y0=vakeY(x,z),y1=vakeY(X,Z),n=min(16,floor((w-1.2)/3.1));
+ if(n<1||abs(y1-y0)>7)return;
+ // On a steep street the rows of windows stay level above the high end.
+ const steep=abs(y1-y0)>2.4,high=max(y0,y1);
+ const u=(Z-z)/w*s,v=(x-X)/w*s,at=(d,y,o)=>[mix(x,X,d)+u*o,(steep?high:mix(y0,y1,d))+y,mix(z,Z,d)+v*o],flat=max(y0,y1)-min(y0,y1);
  for(let i=0;i<n;i++){
-  const c=(i+.5)/n,lo=1.1+flat*.2;
-  if(door&&abs(c-.5)*w<2.5)continue;
+  const c=(i+.5)/n,lo=steep?.75:1.1+flat*.2;
+  if(door&&abs(c-.5)*w<2.5||shop&&edgeHasShop(mix(x,X,c-.6/n),mix(z,Z,c-.6/n),mix(x,X,c+.6/n),mix(z,Z,c+.6/n)))continue;
   houseOpening(b,at,c,.8/w,lo,lo+1.95,houseCell(seed,i),.045)
  }
 }

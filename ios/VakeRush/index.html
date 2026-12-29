@@ -1067,7 +1067,7 @@ body[data-scooter=true] .pedal{--accent:#ff6649;border-radius:.34em;border-color
 body[data-scooter=true] .pedal .rideArt{width:62%;flex:1;min-height:0;color:#dfe6eb}
 body[data-scooter=true] #gas{--accent:var(--ride);--tint:color-mix(in srgb,var(--ride) 38%,#0b1014);width:calc(var(--unit)*.92)}
 body[data-scooter=true] #brake{width:calc(var(--unit)*.97)}
-body[data-scooter=true] .pedal b{font-size:max(.142em,.7rem);letter-spacing:0}
+body[data-scooter=true] .pedal b{font-size:max(.13em,.62rem);letter-spacing:-.01em}
 body[data-scooter=true] #hand{border-radius:999px;border-color:var(--ride)}
 body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.9em;height:1.9em}body[data-scooter=true] #hand.pressed{background:var(--ride);border-color:#fff}body[data-scooter=true] #hand.pressed .rideArt{color:#fff}
 @media(max-width:710px) and (orientation:portrait){body[data-scooter=true] #steering{width:calc(calc(var(--vw)*100) - var(--left) - var(--right) - var(--pedalWidth) - 16px)}body[data-scooter=true] #glance{left:var(--left);transform:none;bottom:calc(var(--floor) + var(--unit)*1.65)}}
@@ -1076,7 +1076,13 @@ body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.
 #missionChip{display:block;width:100%;margin-top:6px;padding:5px 8px 6px;text-align:left;background:#101923c9;border:1px solid #ffffff38;border-radius:6px;color:#eef3f6;font:600 .69rem/1.28 Road,sans-serif;pointer-events:auto}
 #missionChip b{color:#ffc93c;font-weight:700}#missionChip span{display:block}
 #missionChip>i{display:block;height:3px;margin-top:4px;border-radius:2px;background:#ffffff2b;overflow:hidden}#missionBar{display:block;height:100%;background:#ffc93c;transform-origin:left;transition:transform .3s}
-body.cinema #missionChip,body:not([data-city=true]) #missionsBtn{display:none}
+#jobChip{display:block;width:100%;margin-top:6px;padding:5px 8px 6px;text-align:left;background:#0e2a20ec;border:1.5px solid #46e39a;border-radius:6px;color:#f3fbf7;font:600 .69rem/1.28 Road,sans-serif;pointer-events:auto}
+#jobChip[hidden]{display:none}#missionChip[hidden]{display:none}#jobChip b{color:#6ff0b4;font-weight:700}#jobChip span{display:block}
+#jobChip>i{display:block;height:3px;margin-top:4px;border-radius:2px;background:#ffffff2b;overflow:hidden}#jobBar{display:block;height:100%;background:#46e39a;transform-origin:left}
+#jobChip[data-stage=pick]{border-color:#ffb63f;background:#2b200cec}#jobChip[data-stage=pick] b{color:#ffcf77}#jobChip[data-stage=pick] #jobBar{background:#ffb63f}
+#jobChip[data-stage=late]{border-color:#ff6a55;background:#301311ec}#jobChip[data-stage=late] b{color:#ff9d8d}#jobChip[data-stage=late] #jobBar{background:#ff6a55}
+#jobChip[data-stage=offer]{animation:offerIn .4s ease-out}@keyframes offerIn{from{transform:translateX(-14px);opacity:0}}
+body.cinema #jobChip,body.cinema #missionChip,body:not([data-city=true]) #missionsBtn{display:none}
 #missionsBtn{position:relative}#missionBadge{position:absolute;right:-9px;top:2px;width:9px;height:9px;border-radius:50%;background:#ffc93c;box-shadow:0 0 0 3px #ffc93c44}
 .item .missionLine{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,#ffc93c calc(var(--part)*100%),transparent 0)}.item:has(.missionLine){position:relative}
 #arrows{display:none;position:absolute;left:var(--left);bottom:var(--floor);gap:12px;z-index:4;pointer-events:none}
@@ -1111,7 +1117,7 @@ body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);
  <div id="world"><canvas id="mountains"></canvas><canvas id="asphalt" aria-label="Mountain race"></canvas><canvas id="overlay"></canvas><div class="vignette"></div></div>
  <div id="intro">
   <div class="hero"></div><div class="grade"></div>
-  <div id="logo"><i></i><i></i><i></i><span>REDLINE</span><small>V21</small></div>
+  <div id="logo"><i></i><i></i><i></i><span>REDLINE</span><small>V22</small></div>
   <div class="splash">
    <div class="location" id="region"><i></i><b id="district">Tbilisi</b><span>/</span><b id="country">Georgia</b></div>
    <h1><span id="editionName">Vake</span><br><em>Rush</em></h1>
@@ -1173,7 +1179,7 @@ body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);
   <div class="wing" id="wingL" aria-hidden="true"><canvas id="wingGlassL"></canvas><i></i></div>
   <div class="wing" id="wingR" aria-hidden="true"><canvas id="wingGlassR"></canvas><i></i></div>
   <button id="damageButton" title="Inspect damage · I" aria-label="Inspect damage" aria-keyshortcuts="I" hidden><svg><use href="#car"/></svg><span>Damage</span></button>
-  <div id="cityHud"><button id="cityMap" aria-label="Open Vake map" aria-keyshortcuts="G" title="Vake map · G"><canvas id="navigator" width="378" height="206"></canvas><span id="cityName">Vake</span></button><span class="attribution">© OpenStreetMap contributors</span><button id="missionChip" title="Next mission"><span id="missionText"></span><b id="missionPart"></b><i><i id="missionBar"></i></i></button><button id="stadiumView" hidden>View stadium</button></div>
+  <div id="cityHud"><button id="cityMap" aria-label="Open Vake map" aria-keyshortcuts="G" title="Vake map · G"><canvas id="navigator" width="378" height="206"></canvas><span id="cityName">Vake</span></button><span class="attribution">© OpenStreetMap contributors</span><button id="missionChip" title="Next mission"><span id="missionText"></span><b id="missionPart"></b><i><i id="missionBar"></i></i></button><button id="jobChip" hidden title="Delivery · J"><span id="jobText"></span><b id="jobPart"></b><i><i id="jobBar"></i></i></button><button id="stadiumView" hidden>View stadium</button></div>
   <div id="chaseHud" hidden>
    <div id="wanted"><div id="stars" role="img" aria-label="Wanted level"></div><small id="chaseText"></small></div>
    <div id="wallet"><b id="walletAmount">0</b></div>
@@ -4402,7 +4408,7 @@ function drawGarage(now){
  $('orbit').setAttribute('aria-valuenow',Math.round(v.yaw*180/PI));
  const tall=viewW()<=viewH(),small=viewH()<680;
  const a=cos(v.yaw),b=sin(v.yaw),angle=atan2(b,a);
- const slim=!!riding()&&!inspecting,shop=studio.open||bench.open,look=bench.open&&slim?slotOf(bench.slot).look:null,d=slim?(shop?2.15:2.75)+.2*abs(b):5.16+1.15*abs(b),y=slim?v.height*.92+.1:v.height;
+ const slim=!!riding()&&!inspecting,shop=studio.open||bench.open,look=bench.open&&slim?slotOf(bench.slot).look:null,d=slim?(shop?2.15:2.3)+.2*abs(b):5.16+1.15*abs(b),y=slim?v.height*.92+.1:v.height;
  // Fit all four corners in perspective, including the overhanging rear wing.
  let left=0,right=0,near=d;
  for(let x of slim?[-.36,.36]:[-1.03,1.03])for(let z of slim?[-.7,.7]:[-2.39,2.31]){
@@ -4410,6 +4416,7 @@ function drawGarage(now){
   left=min(left,screen);right=max(right,screen);near=min(near,depth)
  }
  let f=min(W*(tall?1.12:.994),W*(tall?.928:.87)/(right-left),H*(small?1.277:1.465),H*(small?.318:.327)/((y-.09)/near-(y-.676)/d));
+ if(slim&&!shop)f*=1.1;
  let middle=H*(tall?(small?.359:.397):small?.425:.45);
  if(studio.open)middle=H*(tall?-.165:.47);
  else if(inspecting)middle=H*(tall?.459:.48);
@@ -5114,7 +5121,7 @@ function checkLastRun(){
  if(!died?.at||Date.now()-died.at>864e5)return false;
  settings.crash=died;if(mobile)settings.lean=true;save();return true
 }
-function crashText(c){return 'V21.7 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
+function crashText(c){return 'V22.0 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
 function crashPanel(){
  dialog('crash','Redline','Last crash');info('The game closed while you were driving. Send a screenshot of this line:');info(crashText(settings.crash));
  action('OK',()=>{settings.crash=null;save();donePanel()},'',true)
@@ -5439,13 +5446,15 @@ function hideCurbCars(stage){
  for(const m of stage.curb.models.values())m.body.visible=m.trim.visible=false
 }
 // Ground floors of ordinary houses: framed windows, some behind a grille.
-function groundFloor(b,x,z,X,Z,w,winding,seed,door){
- const s=Math.sign(winding),y0=vakeY(x,z),y1=vakeY(X,Z),n=min(9,floor((w-1.2)/3.1));
- if(n<1||abs(y1-y0)>2.4)return;
- const u=(Z-z)/w*s,v=(x-X)/w*s,at=(d,y,o)=>[mix(x,X,d)+u*o,mix(y0,y1,d)+y,mix(z,Z,d)+v*o],flat=max(y0,y1)-min(y0,y1);
+function groundFloor(b,x,z,X,Z,w,winding,seed,door,shop){
+ const s=Math.sign(winding),y0=vakeY(x,z),y1=vakeY(X,Z),n=min(16,floor((w-1.2)/3.1));
+ if(n<1||abs(y1-y0)>7)return;
+ // On a steep street the rows of windows stay level above the high end.
+ const steep=abs(y1-y0)>2.4,high=max(y0,y1);
+ const u=(Z-z)/w*s,v=(x-X)/w*s,at=(d,y,o)=>[mix(x,X,d)+u*o,(steep?high:mix(y0,y1,d))+y,mix(z,Z,d)+v*o],flat=max(y0,y1)-min(y0,y1);
  for(let i=0;i<n;i++){
-  const c=(i+.5)/n,lo=1.1+flat*.2;
-  if(door&&abs(c-.5)*w<2.5)continue;
+  const c=(i+.5)/n,lo=steep?.75:1.1+flat*.2;
+  if(door&&abs(c-.5)*w<2.5||shop&&edgeHasShop(mix(x,X,c-.6/n),mix(z,Z,c-.6/n),mix(x,X,c+.6/n),mix(z,Z,c+.6/n)))continue;
   houseOpening(b,at,c,.8/w,lo,lo+1.95,houseCell(seed,i),.045)
  }
 }
@@ -5593,7 +5602,7 @@ class SpeedFilm{
     float l=dot(c,vec3(.2126,.7152,.0722));
     c=mix(vec3(l),c,1.09-.06*film.z);
     c*=mix(vec3(.955,1.,1.05),grade,smoothstep(.02,.62,l));
-    c*=mix(1.02,.87,smoothstep(.32,.79,length((coord-.5)*vec2(1.06,1.))));
+    c*=mix(1.02,.93,smoothstep(.36,.82,length((coord-.5)*vec2(1.06,1.))));
     // A very slight convexity opens up the corners of the mirror.
     if(glassRect.z>0.){
      vec2 m=(coord-glassRect.xy)/glassRect.zw;
@@ -7512,7 +7521,7 @@ function installRoadLight(stage,material){
     float film=smoothstep(.53,.875,surface.r+.138*(surface.b-.51)+.145*(grain-.5));
     float dust=urbanDay*(.84+.17*surface.r);
     film*=1.-dust*.94;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.186,.161,.129)+diffuseColor.rgb*vec3(.78,.74,.68),dust);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.066,.067,.07)+diffuseColor.rgb*vec3(.66,.665,.68),dust);
     diffuseColor.rgb*=1.02+(.16*(surface.b-.5)+.26*(grain-.5))-.225*film;
    `)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -7859,7 +7868,7 @@ class Summit{
   gpu.shadowMap.needsUpdate=true;
   const plane=this.edgePlane;
   gpu.localClippingEnabled=!r.city;
-  this.materials.grass.color.setHex(r.city?0xbcc886:0x939c67);if(!r.city||display)hideCurbCars(this);
+  this.materials.grass.color.setHex(r.city?0xbcc886:0x939c67);if(!r.city||display){hideCurbCars(this);hidePeople(this);if(this.beacon)this.beacon.visible=false}
   const sight=leafSight.value??=new THREE.Vector4();
   if(r.city&&!display&&!r.vista&&!eye.inside){
    const v=this.sightAt??=new THREE.Vector3(),g=c.ground;cam.updateMatrixWorld();
@@ -7869,7 +7878,7 @@ class Summit{
    plane.normal.set(eye.b,0,-eye.a);
    plane.constant=-plane.normal.dot(cam.position)-eye.clearNear
   }
-  filmLight(this,r,display);this.layer.draw(this.scene,cam,display?0:c.v,view);
+  filmLight(this,r,display);this.layer.draw(this.scene,cam,display?0:r.city?16+(c.v-6)*(r.scooter?1.7:1.1):c.v,view);
   plane.constant=1e5
  }
 }
@@ -8392,7 +8401,7 @@ function freeEye(r,t){
  // In at once, out gently, so a wall never shows from behind.
  v.arm=reach<v.arm?max(reach,approach(v.arm,reach,38,dt)-.02):approach(v.arm,reach,5,dt);
  const arm=min(v.arm,reach+.12),x=focus[0]-b*cp*arm,z=focus[2]-a*cp*arm,y=max(focus[1]+sp*arm,vakeY(x,z)+.28);
- const f=min(W*.8,H*.94)*(1-.1*smooth(0,1,velocity));
+ const f=min(W*.8,H*.94)*(1-.1*smooth(0,1,velocity)-.15*smooth(.35,1,c.v/min(r.topSpeed||45,45)));
  // The rider sits a little below the middle, which leaves room for the road.
  const tilt=pitch-.075*smooth(.9,.1,pitch);
  eye={position:[x,y,z],a,b,angle:yaw,velocity,heading:c.angle,f,pitch:0,arm:max(.6,arm*cp),lean:slim?-(c.lean||0)*.12:0,
@@ -37319,7 +37328,7 @@ function citySurfaces(){
  avenueSurfaces();venuePaint();avenueShopsPaint();surveyPaint();groundsPaint();detailPaint();marketPaint();facadePaint();squarePaint();
  bake('vakeAsphalt',512,1024,(c,w,h)=>{
   c.drawImage(tex.road.canvas,0,0,w,h);
-  c.fillStyle='#c7b399aa';c.fillRect(0,0,w,h)
+  c.fillStyle='#8f9093b0';c.fillRect(0,0,w,h)
  },false,true);
  const rnd=rng(11562);
  for(let i=0;i<4;i++){
@@ -37464,7 +37473,7 @@ function cityWall(b,data,rand,lite,streets){
    for(let k=0;k<w-.49;k+=3.3)b.quad('avSteel',P(k/w,-.29),P((k+.17)/w,-.29),P((k+.17)/w,3.64),P(k/w,3.64))
   }else{
    b.quad(foot,[x,y-.51,z],[X,Y-.51,Z],[X,Y+3.8,Z],[x,y+3.8,z],0,0,w/5.41,1,.86);
-   if(!lite&&w>4.3&&(info||levels>3)&&!edgeHasShop(x,z,X,Z))groundFloor(b,x,z,X,Z,w,winding,floor(abs(x*2+Z*9)),w>6.7)
+   if(!lite&&w>4.3&&(info||levels>3))groundFloor(b,x,z,X,Z,w,winding,floor(abs(x*2+Z*9)),w>6.7,edgeHasShop(x,z,X,Z))
   }
  }
  if(info)planCap(b,'slate',planLoop(info.osm),roof);
@@ -37804,7 +37813,7 @@ function cityStage(stage,r){
  }
  stage.pool??=new CityPool(stage);stage.pool.begin();
  stage.materials.ocean.uniforms.clock.value=r.clock%3600;
- vakeTiles(r,stage);drawCurbCars(stage,r)
+ vakeTiles(r,stage);drawCurbCars(stage,r);drawPeople(stage,r);jobStage(stage,r)
 }
 function waitingShelter(b,p,lite){
  // Steel posts, a cantilevered roof, backlit timetable and a timber bench.
@@ -40304,6 +40313,7 @@ class ScooterRig{
  }
 }
 // A standing rider. Hands follow the bar, feet the deck, knees take the rest.
+const std2=(color,roughness)=>new THREE.MeshStandardMaterial({color,roughness});
 class Rider{
  constructor(m){
   const T=THREE;this.root=new T.Group();this.m=m;this.ball=new T.SphereGeometry(1,18,12);
@@ -40334,6 +40344,11 @@ class Rider{
   const visor=mesh(new T.SphereGeometry(1,22,10,PI*1.18,PI*.64,PI*.42,PI*.24),m.visor,this.head);visor.scale.set(.113,.13,.139);visor.position.set(0,.04,-.004);
   const band=mesh(new T.TorusGeometry(.128,.007,6,30),m.strap,this.head);band.rotation.x=PI/2;band.scale.set(.96,1.14,1);band.position.set(0,.03,.004);
   for(const q of [this.torso,this.head,...this.legs.map(l=>l.shoe)])fuseParts(q,[],this.ball)
+  // The thermal box, worn while an order is on board.
+  this.crate=new T.Group();this.torso.add(this.crate);
+  const box=mesh(new T.BoxGeometry(.4,.42,.34),m.crate??=std2(0x14a37c,.75),this.crate);box.position.set(0,.34,.33);
+  const lid=mesh(new T.BoxGeometry(.415,.05,.355),m.pack,this.crate);lid.position.set(0,.56,.33);
+  const strip=mesh(new T.BoxGeometry(.405,.03,.345),m.reflectBand??=std2(0xf2f4f3,.4),this.crate);strip.position.set(0,.24,.33)
  }
  pose(c,model,matrix,first){
   const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,-z),s=model.s,[,dw,dy]=s.deck,q=c.crouch||0,w=c.wheelie||0;
@@ -40344,7 +40359,7 @@ class Rider{
   const chestLean=.14+.3*q-.02*w,shoulder=hip.clone().add(new T.Vector3(0,.47*cos(chestLean),-.47*sin(chestLean)));
   this.torso.position.copy(hip);this.torso.rotation.set(-chestLean,-.12,0);
   this.head.position.copy(hip).add(new T.Vector3(0,.665*cos(chestLean),-.62*sin(chestLean)-.02));this.head.rotation.set(-.03,(c.rack||0)*-1.1,(c.lean||0)*.75);
-  this.head.visible=this.torso.visible=!first;for(const q of this.arms)q.upper.show(!first);
+  this.head.visible=this.torso.visible=!first;this.crate.visible=state==='drive'&&race?.job?.stage==='drop';for(const q of this.arms)q.upper.show(!first);
   // Grips in the turning frame of the stem.
   const spin=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),model.rake),turn=model.steer.rotation.y;
   const bend=(a,b,l1,l2,pole)=>{
@@ -41532,13 +41547,13 @@ function policeStage(stage,r){
 "use strict";
 // Time of day, sky, night lights, film grade, director camera and opening shot.
 const moods=[
- {name:'Day',sun:[.52,.96,.49],tint:0xfff2df,power:3.94,sky:0xfff6ee,ground:0xb5bed3,fill:1.37,fog:0xa4bed8,mist:.00125,exposure:.93,glow:1,signs:1,night:0,cabin:1,
-  zenith:[.075,.2,.5],horizon:[.66,.8,.95],land:[1,1,1],haze:[.42,.56,.72],halo:[1.5,1.2,.8],cloud:[1.05,1.07,1.1],shade:[.55,.65,.8],cover:.52,grade:[1.02,1,.985],env:null},
+ {name:'Day',sun:[.52,.96,.49],tint:0xffefd2,power:4.75,sky:0xf2f6ff,ground:0xb3b5bd,fill:1.3,fog:0x9fc1e6,mist:.00088,exposure:1,glow:1,signs:1,night:0,cabin:1,
+  zenith:[.045,.17,.55],horizon:[.47,.7,.98],land:[1,1,1],haze:[.36,.54,.78],halo:[1.6,1.3,.85],cloud:[1.22,1.22,1.22],shade:[.62,.71,.86],cover:.43,grade:[1.03,1,.97],env:null},
  {name:'Golden hour',sun:[-.86,.27,.15],tint:0xffa858,power:6.1,sky:0xffdcc0,ground:0x8c90bc,fill:1.02,fog:0xdca982,mist:.0017,exposure:1.07,glow:.8,signs:1.35,night:.34,cabin:.92,
   zenith:[.09,.17,.4],horizon:[1.02,.55,.27],land:[1.12,.76,.5],haze:[.74,.45,.32],halo:[2.4,1.05,.32],cloud:[1.5,.78,.45],shade:[.4,.31,.42],cover:.44,grade:[1.06,.99,.92],env:['#38577f','#e79a5c','#4c3b35','#1f1e24']},
  {name:'Night',sun:[.38,.68,-.6],tint:0x9dbcff,power:.95,sky:0x7088bd,ground:0x4a4a62,fill:.95,fog:0x131d31,mist:.0019,exposure:1.32,glow:.2,signs:3,night:1,cabin:.4,
   zenith:[.004,.009,.027],horizon:[.045,.062,.11],land:[.06,.085,.13],haze:[.03,.043,.08],halo:[.14,.19,.3],cloud:[.06,.075,.12],shade:[.012,.018,.035],cover:.4,grade:[.96,.99,1.07],env:['#070c18','#2a2f42','#191b22','#0c0d11']},
- {name:'Garage',sun:[-.62,.62,.5],tint:0xffd2a0,power:5.4,sky:0xffe8d6,ground:0xa8a6b8,fill:2.1,fog:0xdca982,mist:.0011,exposure:1.16,glow:1,signs:1,night:0,cabin:1,
+ {name:'Garage',sun:[-.62,.62,.5],tint:0xffd2a0,power:4.3,sky:0xffe8d6,ground:0x9c9aae,fill:1.45,fog:0xdca982,mist:.0011,exposure:1.16,glow:1,signs:1,night:0,cabin:1,
   zenith:[.09,.17,.4],horizon:[1.02,.55,.27],land:[1.0,.8,.62],haze:[.74,.47,.36],halo:[1.6,.8,.3],cloud:[1.5,.8,.5],shade:[.42,.33,.44],cover:.46,grade:[1.05,1,.94],env:['#5a7ca6','#f0a868','#6b5247','#2f2c31']}
 ];
 function moodOf(r,display){return r.city||display&&settings.city?moods[display?3:settings.daytime]||moods[0]:null}
@@ -41672,7 +41687,7 @@ function lightCity(stage,r,display){
  const p=c.ground,near=[];
  for(const q of cityLampSpots.values()){const d=(q[0]-p.x)**2+(q[2]-p.z)**2;if(d<3600)near.push([d,q])}
  near.sort((a,b)=>a[0]-b[0]);
- stage.streetLights.forEach((l,i)=>{const q=near[i];l.intensity=q?230*night*smooth(60,38,Math.sqrt(q[0])):0;if(q)l.position.set(q[1][0],q[1][1]-.5,-q[1][2])});
+ stage.streetLights.forEach((l,i)=>{const q=near[i];l.intensity=q?165*night*smooth(60,38,Math.sqrt(q[0])):0;if(q)l.position.set(q[1][0],q[1][1]-.5,-q[1][2])});
  // Headlight of the player's car or scooter.
  const front=r.scooter?.5:2.35,h=r.scooter?1:.62,a=sin(c.angle),b=cos(c.angle),on=c.fall?0:1;
  stage.lamp.intensity=(r.scooter?170:360)*smooth(.3,.95,night)*on;
@@ -41833,9 +41848,10 @@ const missionKinds={
  stops:{goals:[2,3,5,8],pay:25,text:n=>'Stop at '+n+' bus stops',unit:''},
  clean:{goals:[1,2,3,5],pay:25,text:n=>'Drive '+n+' km without a crash',unit:'km',best:true},
  earn:{goals:[25,60,120,250],pay:30,text:n=>'Earn '+n+' coins in one chase',unit:'',best:true},
+ deliver:{goals:[1,3,5,8],pay:30,text:n=>'Finish '+n+(n===1?' delivery':' deliveries'),unit:''},
  link:{goals:[1],pay:40,text:()=>'Ride from Meskhi gate to the park fountain',unit:''}
 };
-const missionOrder=['drive','stops','wheelie','escape','link','clean','earn'];
+const missionOrder=['drive','deliver','stops','wheelie','escape','link','clean','earn'];
 const dailyGifts=[25,40,60,80,100,150,250];
 function missionState(){
  const m=settings.missions??={slots:[],done:{},next:0,xp:0,day:'',streak:0,shown:0};
@@ -41928,6 +41944,229 @@ function drawHomeLevel(){
 function setupMissions(){
  $('missionsBtn').onclick=missionsPanel;
  $('missionChip').onclick=()=>{const m=missionState();m.shown=(m.shown+1)%m.slots.length;save();drawMission();$('missionChip').blur()}
+}
+</script><script>"use strict";
+// People walking along the pavements. One instanced mesh draws them all, and
+// the legs and arms swing in the vertex shader. They step aside for the player.
+const PEOPLE_MAX=56;
+const peopleShirts=['#b8bec6','#2b3340','#7a2f2c','#d9d2c2','#3f5a45','#c9a14a','#46628a','#1c1e22','#8b5a78','#e8e8e6','#a4532e','#5e6a72'];
+const peoplePants=['#20242b','#2f3e57','#4a4238','#17181b','#6c6a64','#354a6b'];
+const peopleSkin=['#d8a682','#c48f6b','#e3b795','#b07a58'],peopleHair=['#17120f','#2e2018','#4a3423','#8a8378','#6b4a2a'];
+function personGeometry(){
+ const T=THREE,P=[],N=[],K=[],L=[],I=[],v=new T.Vector3();
+ // part: 0 top, 1 trousers, 2 skin, 3 hair, 4 shoe. limb: hip or shoulder
+ // height, swing, knee or elbow height, bend.
+ const add=(g,part,limb,x,y,z,sx=1,sy=1,sz=1)=>{
+  const p=g.attributes.position,n=g.attributes.normal,at=P.length/3;
+  for(let i=0;i<p.count;i++){
+   P.push(p.getX(i)*sx+x,p.getY(i)*sy+y,p.getZ(i)*sz+z);v.set(n.getX(i)/sx,n.getY(i)/sy,n.getZ(i)/sz).normalize();
+   N.push(v.x,v.y,v.z);K.push(part);L.push(...limb)
+  }
+  for(const i of g.index.array)I.push(at+i);g.dispose()
+ };
+ const still=[0,0,0,0],tube=(a,b,h)=>new T.CylinderGeometry(a,b,h,8,1);
+ add(new T.CylinderGeometry(.185,.15,.5,10,1),0,still,0,1.18,0,1,1,.62);
+ add(new T.SphereGeometry(.186,10,5,0,TAU,0,PI/2),0,still,0,1.43,0,1,.42,.62);
+ add(tube(.15,.155,.16),1,still,0,.92,0,1,1,.68);
+ add(tube(.05,.058,.1),2,still,0,1.52,0);
+ add(new T.SphereGeometry(.105,10,8),2,still,0,1.645,0,.88,1.16,1);
+ add(new T.SphereGeometry(.112,10,6,0,TAU,0,PI*.56),3,still,0,1.675,.017,.92,1.08,1.02);
+ for(const s of [-1,1]){
+  const arm=[1.4,-s*.62,1.13,1],leg=[.9,s*.52,.49,-1],upper=[arm[0],arm[1],0,0],thigh=[leg[0],leg[1],0,0];
+  add(tube(.052,.044,.3),0,upper,s*.215,1.27,0);add(tube(.043,.034,.27),0,arm,s*.222,1.0,0);
+  add(new T.SphereGeometry(.043,6,5),2,arm,s*.224,.845,0,.8,1.3,1);
+  add(tube(.082,.06,.44),1,thigh,s*.085,.69,0);add(tube(.06,.044,.42),1,leg,s*.087,.28,0);
+  add(new T.BoxGeometry(.088,.075,.25),4,leg,s*.09,.038,-.045)
+ }
+ const g=new T.BufferGeometry(),set=(n,a,k)=>g.setAttribute(n,new T.Float32BufferAttribute(a,k));
+ set('position',P,3);set('normal',N,3);set('part',K,1);set('limb',L,4);g.setIndex(I);return g
+}
+function peopleMesh(stage){
+ const T=THREE,g=personGeometry(),row=k=>new T.InstancedBufferAttribute(new Float32Array(PEOPLE_MAX*k),k);
+ for(const [n,k] of [['stride',2],['topTone',3],['legTone',3],['skinTone',3],['hairTone',3]])g.setAttribute(n,row(k));
+ g.attributes.stride.setUsage(T.DynamicDrawUsage);
+ const mat=new T.MeshLambertMaterial();
+ mat.onBeforeCompile=p=>{
+  p.vertexShader=('attribute float part;attribute vec4 limb;attribute vec2 stride;attribute vec3 topTone,legTone,skinTone,hairTone;varying vec3 tone;\n'+
+   'mat2 swingBy(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}\n'+p.vertexShader)
+   .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+    float beat=sin(stride.x),knee=0.;mat2 hip=mat2(1.);
+    if(limb.x>0.){
+     hip=swingBy(beat*limb.y*stride.y);
+     if(limb.z>0.)knee=limb.w<0.?-(.12+.85*max(0.,cos(stride.x)*sign(limb.y)))*stride.y:.18+.35*stride.y;
+     objectNormal.yz=hip*(swingBy(knee)*objectNormal.yz);
+    }`)
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+    if(limb.x>0.){
+     transformed.y-=limb.z;if(limb.z>0.)transformed.yz=swingBy(knee)*transformed.yz;transformed.y+=limb.z-limb.x;
+     transformed.yz=hip*transformed.yz;transformed.y+=limb.x;
+    }
+    transformed.y+=.022*abs(cos(stride.x))*stride.y;
+    tone=part<.5?topTone:part<1.5?legTone:part<2.5?skinTone:part<3.5?hairTone:vec3(.05,.05,.055);`);
+  p.fragmentShader='varying vec3 tone;\n'+p.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=tone;')
+ };
+ mat.customProgramCacheKey=()=>'people';
+ const m=new T.InstancedMesh(g,mat,PEOPLE_MAX);m.frustumCulled=false;m.count=0;m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;stage.scene.add(m);
+ return m
+}
+// The free stretches of pavement beside one street.
+function walkways(r,e){
+ const S=r.streets,out=[];
+ const free=(x,z)=>{
+  if(S.near(x,z).some(q=>roadDistance(q,x,z)<q.w+.35)||bespokeLot(x,z))return false;
+  if(trunksAt(r,x,z).some(t=>{const l=t.len||0,u=l?clamp(((x-t.x)*t.dx+(z-t.z)*t.dz)/l):0;return hypot(t.x+(t.dx||0)*u-x,t.z+(t.dz||0)*u-z)<t.rad+.3}))return false;
+  return !wallsAt(r,x,z).some(w=>{const u=clamp(((x-w.x)*w.dx+(z-w.z)*w.dz)/w.len);return hypot(w.x+w.dx*u-x,w.z+w.dz*u-z)<.5})
+ };
+ for(const side of [-1,1]){
+  let best=null;
+  for(const off of [2,1.35,2.8]){
+   let from=-1;const l=side*(e.w+off);
+   for(let d=2;d<=e.length-1;d+=1.5){
+    const ok=free(...streetPoint(e,d,l))&&free(...streetPoint(e,d,l-side*.7));
+    if(ok&&from<0)from=d;
+    if((!ok||d+1.5>e.length-1)&&from>=0){const to=ok?d:d-1.5;if(to-from>(best?best.b-best.a:8))best={e,l,a:from,b:to};from=-1}
+   }
+   if(best&&best.b-best.a>e.length*.6)break
+  }
+  if(best)out.push(best)
+ }
+ return out
+}
+function peopleOn(r,e,seed){
+ const list=[];
+ for(const way of walkways(r,e)){
+  const n=min(4,Math.round((way.b-way.a)/19*(e.avenue||e.w>5?1.6:.9)+.2)),q=rng(seed*31+(way.l>0?7:3));
+  for(let i=0;i<n;i++)list.push({way,d:mix(way.a,way.b,q()),dir:q()<.5?-1:1,v:q(1,1.55),beat:q(0,6.28),yaw:null,shy:0,rank:q(),
+   size:q(.93,1.07),top:floor(q(0,12)),leg:floor(q(0,6)),skin:floor(q(0,4)),hair:floor(q(0,5))})
+ }
+ return list
+}
+function drawPeople(stage,r){
+ const p=r.you.ground,crowd=r.crowd??={ways:new Map(),near:[],next:0,clock:r.clock},m=stage.people??=peopleMesh(stage);
+ const dt=clamp(r.clock-crowd.clock,0,.1),reach=stage.compact?62:88;crowd.clock=r.clock;
+ if(r.vista){m.count=0;m.visible=false;return}
+ // One new street at a time keeps the frame time level.
+ if(r.clock>=crowd.next||crowd.near.some(q=>!q.list)){
+  crowd.next=r.clock+.6;
+  crowd.near=r.streets.edges.map((e,i)=>({e,i})).filter(({e})=>e.length>14&&e.w>=2.2&&!/Ascent|Exit/.test(e.name)&&roadDistance(e,p.x,p.z)<reach+8).map(q=>({...q,list:crowd.ways.get(q.i)}));
+  const q=crowd.near.find(q=>!q.list);
+  if(q&&r.curbTiles?.size)crowd.ways.set(q.i,q.list=peopleOn(r,q.e,q.i))
+ }
+ const share=[1,.9,.42][settings.daytime]??1,M=drawPeople.M??=new THREE.Object3D(),g=m.geometry.attributes,tone=drawPeople.C??=new THREE.Color();
+ const limit=stage.compact?[40,40,32,24,18][stage.quality]??32:PEOPLE_MAX,c=r.you;let n=0;
+ const color=(a,i,hex)=>{tone.set(hex);a.setXYZ(i,tone.r,tone.g,tone.b)};
+ for(const {list} of crowd.near)for(const q of list||[]){
+  if(n>=limit)break;if(q.rank>share)continue;
+  const {e,a,b,l}=q.way;
+  let [x,z]=streetPoint(e,q.d,l);const dx=x-p.x,dz=z-p.z,d=hypot(dx,dz);
+  if(d>reach)continue;
+  // Step back from someone riding straight at them.
+  const across=dx*cos(c.angle)-dz*sin(c.angle),ahead=dx*sin(c.angle)+dz*cos(c.angle);
+  const scared=c.v>1.5&&ahead>-1.5&&ahead<3+c.v*.7&&abs(across)<1.7;
+  const away=scared?(across*(e.a*cos(c.angle)+e.b*sin(c.angle))>=0?1:-1)*1.15:0;
+  q.shy=approach(q.shy,away,scared?9:1.6,dt);
+  const pace=scared?.25:1;q.d+=q.dir*q.v*pace*dt;
+  if(q.d>b){q.d=b;q.dir=-1}else if(q.d<a){q.d=a;q.dir=1}
+  [x,z]=streetPoint(e,q.d,l+q.shy);
+  const yaw=e.angle+(q.dir<0?PI:0);q.yaw=q.yaw===null?yaw:q.yaw+yawDelta(yaw-q.yaw)*min(1,dt*5);
+  q.beat=(q.beat+dt*q.v*4.4*max(pace,min(1.5,abs(away-q.shy)*2)))%TAU;
+  M.position.set(x,vakeY(x,z)+.12,-z);M.rotation.set(0,-q.yaw,0);M.scale.setScalar(q.size);M.updateMatrix();m.setMatrixAt(n,M.matrix);
+  g.stride.setXY(n,q.beat,scared?.5:1);
+  color(g.topTone,n,peopleShirts[q.top]);color(g.legTone,n,peoplePants[q.leg]);color(g.skinTone,n,peopleSkin[q.skin]);color(g.hairTone,n,peopleHair[q.hair]);n++
+ }
+ m.count=n;m.visible=n>0;
+ if(n){m.instanceMatrix.needsUpdate=true;for(const k of ['stride','topTone','legTone','skinTone','hairTone'])g[k].needsUpdate=true}
+}
+function hidePeople(stage){if(stage.people)stage.people.visible=false}
+</script><script>"use strict";
+// Delivery jobs: collect an order from a mapped cafe or market, then bring it
+// to a street in Vake before the time runs out. Crashes cost part of the tip.
+const jobShops=()=>jobShops.list??=surveySigns().filter(s=>(s[1]===2||s[1]===3)&&!/wine|vintage|vino|beer|pub\b|\bbar\b|whisk|hookah|tobacco|ღვინ|ლუდ/i.test(s[0])).map(s=>({name:s[0],x:s[2],z:s[3]}))
+ .concat(cityLocations.filter(q=>q[5]==='Shops'&&/spar|nikora|meama|caffeine|sakurami|cinnamon/i.test(q[0])).map(q=>({name:q[0].split(' · ')[0],x:q[1],z:q[2]})));
+const jobClock=s=>floor(max(0,s)/60)+':'+String(floor(max(0,s)%60)).padStart(2,'0');
+function jobStop(r,name,x,z){
+ const nav=vakeRoute(r,-1,[name,x,z,0,'','Pin','']),e=nav.dest.edge,s=(x-e.x)*e.a-(z-e.z)*e.b<0?-1:1;
+ const [X,Z]=streetPoint(e,nav.dest.along,cityLane(e)*(e.rev?s:1));
+ return {name,x:X,z:Z,nav,street:e.name}
+}
+function newJob(r){
+ const p=r.you.ground,far=(a,b)=>hypot(a.x-b.x,a.z-b.z),pick=a=>a[floor(Math.random()*a.length)];
+ let shops=jobShops().filter(s=>{const d=far(s,p);return d>90&&d<700});
+ if(!shops.length)shops=[jobShops().reduce((a,b)=>far(a,p)<far(b,p)?a:b)];
+ const shop=pick(shops),homes=r.streets.edges.filter(e=>{const d=far(e,shop);return e.length>32&&e.w<5&&e.w>=2.2&&e.name&&!/Ascent|Exit|Lane$/.test(e.name)&&d>320&&d<1300});
+ if(!homes.length)return null;
+ const e=pick(homes),[x,z]=streetPoint(e,e.length*(.3+.4*Math.random())),way=far(shop,{x,z})*1.4;
+ return {stage:'offer',until:r.clock+15,shop,home:{name:e.name+' '+(2+floor(Math.random()*60)),x,z},way,pay:Math.round(12+way*.024),hits:0}
+}
+function takeJob(r){
+ const j=r.job;if(!j||j.stage!=='offer')return;
+ j.stage='pick';j.goal=jobStop(r,j.shop.name,j.shop.x,j.shop.z);r.navigation=j.goal.nav;r.navTime=undefined;j.hold=0;
+ r.message('Pick up at '+j.shop.name,2.4);r.event('coin',1);buzz(20)
+}
+function dropJob(r,text){if(r.navigation&&r.navigation===r.job?.goal?.nav)r.navigation=null;r.job=null;r.nextJob=r.clock+35;r.navTime=undefined;if(text)r.message(text,2.6)}
+function jobTick(r,dt){
+ if(!r.city||r.vista)return;
+ let j=r.job;const p=r.you.ground;
+ if(!j){
+  r.nextJob??=r.clock+14;
+  if(r.clock>r.nextJob&&r.started&&!r.police?.stars&&!(r.you.fall>0)){r.job=newJob(r);r.nextJob=r.clock+45}
+  return
+ }
+ if(j.stage==='offer'){if(r.clock>j.until||r.police?.stars)dropJob(r);return}
+ const g=j.goal,d=j.near=hypot(p.x-g.x,p.z-g.z);
+ // The guide line ends a little before the kerb. Bring it back if they leave.
+ if(!r.navigation&&d<28)j.lost=true;
+ if(!r.navigation&&j.lost&&d>48){j.lost=false;g.nav=vakeRoute(r,-1,[g.name,g.x,g.z,0,'','Pin','']);r.navigation=g.nav;r.navTime=undefined}
+ if(j.stage==='drop'){
+  if((r.hits||0)>j.seen||r.you.fall>0&&!j.fell){j.hits++;r.message('Careful with the order!',1.6)}
+  j.seen=r.hits||0;j.fell=r.you.fall>0;
+  if(r.clock>j.end&&!j.late){j.late=true;r.message('Late: half pay',2)}
+  if(r.clock>j.end+90){dropJob(r,'The customer cancelled');return}
+ }
+ if(d>8.5)return;
+ if(r.you.v>4.2){if(r.clock>(j.told||0)){j.told=r.clock+4;r.message('Stop here',1.4)}return}
+ if(j.stage==='pick'){
+  const speed=min(12,(r.topSpeed||15)*.7);
+  j.stage='drop';j.total=j.way/speed+28;j.end=r.clock+j.total;j.seen=r.hits||0;j.lost=false;
+  j.goal=jobStop(r,j.home.name,j.home.x,j.home.z);r.navigation=j.goal.nav;r.navTime=undefined;
+  r.message('Order on board   ·   '+j.home.name,2.6);r.event('coin',1);buzz(30);return
+ }
+ const left=clamp((j.end-r.clock)/j.total),tip=j.late?0:Math.round(j.pay*(.15+.6*left)*max(0,1-.34*j.hits)),base=j.late?Math.round(j.pay/2):j.pay;
+ pay(base+tip,'Delivery');missionAdd('deliver',1,r);r.event('star',1);buzz([30,40,30]);
+ dropJob(r,'Delivered   ·   +'+price(base+tip)+(tip?'   ·   tip '+tip:''));save()
+}
+function drawJob(r){
+ const j=r.job,el=$('jobChip'),show=!!j&&!r.vista;
+ if(el.hidden===show){el.hidden=!show;$('missionChip').hidden=show}
+ if(!show)return;
+ const left=j.stage==='offer'?(j.until-r.clock)/15:j.stage==='drop'?(j.end-r.clock)/j.total:1;
+ const a=j.stage==='offer'?'Delivery from '+j.shop.name:j.stage==='pick'?'Pick up at '+j.shop.name:'Deliver to '+j.home.name;
+ const b=j.stage==='offer'?'Take it · '+j.pay+' coins':j.stage==='pick'?mapDistance(j.near||0)+' · '+j.pay+' coins':(j.late?'Late':jobClock(j.end-r.clock))+' · '+mapDistance(j.near||0);
+ if($('jobText').textContent!==a)$('jobText').textContent=a;if($('jobPart').textContent!==b)$('jobPart').textContent=b;
+ el.dataset.stage=j.late?'late':j.stage;$('jobBar').style.transform='scaleX('+clamp(left).toFixed(3)+')'
+}
+// A column of light marks the place to stop.
+function jobStage(stage,r){
+ const g=r.city&&!r.vista&&r.job?.goal;let m=stage.beacon;
+ if(!g){if(m)m.visible=false;return}
+ if(!m){
+  const T=THREE,geo=new T.CylinderGeometry(2.6,2.6,1,36,1,true);
+  m=stage.beacon=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,uniforms:{tint:{value:new T.Color()},time:{value:0}},
+   vertexShader:'varying float h;varying float s;void main(){h=position.y+.5;s=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'uniform vec3 tint;uniform float time;varying float h;varying float s;void main(){float a=pow(1.-h,2.6)*.62+.5*smoothstep(.035,.0,h)+.16*smoothstep(.04,.0,abs(fract(h-time*.35)-.5))*(1.-h);gl_FragColor=vec4(tint*1.6,a);}'}));
+  m.frustumCulled=false;m.renderOrder=6;stage.scene.add(m)
+ }
+ m.visible=true;m.material.uniforms.tint.value.set(r.job.stage==='pick'?0xffa92e:0x3df08f);m.material.uniforms.time.value=r.clock;
+ const y=vakeY(g.x,g.z);m.scale.set(1,11,1);m.position.set(g.x,y+5.45,-g.z)
+}
+function setupJobs(){
+ $('jobChip').onclick=()=>{$('jobChip').blur();const r=race;if(!r?.job)return;if(r.job.stage==='offer')takeJob(r);else jobMenu()}
+}
+function jobMenu(){
+ const j=race?.job;if(!j)return;
+ dialog('job',j.stage==='pick'?'Pick up at '+j.shop.name:'Deliver to '+j.home.name,'Delivery');
+ info('Stop inside the light. A quick, careful ride earns a bigger tip.');
+ action('Keep going',backToGame,'',true);action('Give up this delivery',()=>{dropJob(race,'Delivery cancelled');backToGame()})
 }
 </script><script>
 "use strict";
@@ -42124,6 +42363,7 @@ function bindControls(){
    if(k==='KeyX'){if(freeOn())centreFree();else if(settings.cam===0)orbitSnap(0);else resetLook()}else keyboard.add(k);
    return
   }
+  if(k==='KeyJ'&&!e.repeat&&race?.job){e.preventDefault();$('jobChip').click();return}
   if(k==='KeyF'&&!e.repeat&&!riding()){e.preventDefault();changeDriveMode();return}
   if(k==='KeyV'&&!e.repeat&&race?.city){e.preventDefault();toggleDirector();return}
   if(k==='KeyT'&&!e.repeat&&race?.city){e.preventDefault();cycleTime();return}
@@ -42477,7 +42717,7 @@ function drawCruise(r,input){
  $('keytips').style.opacity=!r.started&&W/H>1.26?'1':'0';
  $('chaseHud').hidden=!r.city;
  if(r.city){
-  drawPolice(r);drawTrick(r);drawCityMap(r);drawMission();
+  drawPolice(r);drawTrick(r);drawCityMap(r);drawMission();drawJob(r);
   const nearby=p.v>.65?-1:nearbyVenue(p.ground);
   $('stadiumView').hidden=nearby<0;
   if(nearby>=0){
@@ -42573,7 +42813,7 @@ function onTick(now){
  let n=max(1,Math.ceil(dt*120));for(let j=0;j<n;j++)race.update(dt/n,data);
  wheelInput.animate(race.clock<0?data.axis:race.steer,dt,data.wheel?0:data.axis);
  race.you.rimAngle=wheelInput.degrees*D2R;
- engine.update(race,settings.sound&&!panel);missionTick(race,dt);
+ engine.update(race,settings.sound&&!panel);missionTick(race,dt);jobTick(race,dt);
  for(let ev of race.notify){
   engine.event(ev.name,ev.val);phoneEvent(ev.name,ev.val);
   if(ev.name==='sector'){
@@ -42587,7 +42827,7 @@ function onTick(now){
  if(race.done)finish();
  if(race?.bust)bustedPanel()
 }
-setupInstruments();bindControls();setupGarage();setupCabin();setupFree();setupStudio();setupMissions();updateSettings();
+setupInstruments();bindControls();setupGarage();setupCabin();setupFree();setupStudio();setupMissions();setupJobs();updateSettings();
 wheelInput.onDrag=degrees=>{
  if(settings.cam===2&&eye?.inside&&!panel)paintHands(degrees)
 };

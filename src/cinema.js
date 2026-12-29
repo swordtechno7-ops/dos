@@ -2,13 +2,13 @@
 "use strict";
 // Time of day, sky, night lights, film grade, director camera and opening shot.
 const moods=[
- {name:'Day',sun:[.52,.96,.49],tint:0xfff2df,power:3.94,sky:0xfff6ee,ground:0xb5bed3,fill:1.37,fog:0xa4bed8,mist:.00125,exposure:.93,glow:1,signs:1,night:0,cabin:1,
-  zenith:[.075,.2,.5],horizon:[.66,.8,.95],land:[1,1,1],haze:[.42,.56,.72],halo:[1.5,1.2,.8],cloud:[1.05,1.07,1.1],shade:[.55,.65,.8],cover:.52,grade:[1.02,1,.985],env:null},
+ {name:'Day',sun:[.52,.96,.49],tint:0xffefd2,power:4.75,sky:0xf2f6ff,ground:0xb3b5bd,fill:1.3,fog:0x9fc1e6,mist:.00088,exposure:1,glow:1,signs:1,night:0,cabin:1,
+  zenith:[.045,.17,.55],horizon:[.47,.7,.98],land:[1,1,1],haze:[.36,.54,.78],halo:[1.6,1.3,.85],cloud:[1.22,1.22,1.22],shade:[.62,.71,.86],cover:.43,grade:[1.03,1,.97],env:null},
  {name:'Golden hour',sun:[-.86,.27,.15],tint:0xffa858,power:6.1,sky:0xffdcc0,ground:0x8c90bc,fill:1.02,fog:0xdca982,mist:.0017,exposure:1.07,glow:.8,signs:1.35,night:.34,cabin:.92,
   zenith:[.09,.17,.4],horizon:[1.02,.55,.27],land:[1.12,.76,.5],haze:[.74,.45,.32],halo:[2.4,1.05,.32],cloud:[1.5,.78,.45],shade:[.4,.31,.42],cover:.44,grade:[1.06,.99,.92],env:['#38577f','#e79a5c','#4c3b35','#1f1e24']},
  {name:'Night',sun:[.38,.68,-.6],tint:0x9dbcff,power:.95,sky:0x7088bd,ground:0x4a4a62,fill:.95,fog:0x131d31,mist:.0019,exposure:1.32,glow:.2,signs:3,night:1,cabin:.4,
   zenith:[.004,.009,.027],horizon:[.045,.062,.11],land:[.06,.085,.13],haze:[.03,.043,.08],halo:[.14,.19,.3],cloud:[.06,.075,.12],shade:[.012,.018,.035],cover:.4,grade:[.96,.99,1.07],env:['#070c18','#2a2f42','#191b22','#0c0d11']},
- {name:'Garage',sun:[-.62,.62,.5],tint:0xffd2a0,power:5.4,sky:0xffe8d6,ground:0xa8a6b8,fill:2.1,fog:0xdca982,mist:.0011,exposure:1.16,glow:1,signs:1,night:0,cabin:1,
+ {name:'Garage',sun:[-.62,.62,.5],tint:0xffd2a0,power:4.3,sky:0xffe8d6,ground:0x9c9aae,fill:1.45,fog:0xdca982,mist:.0011,exposure:1.16,glow:1,signs:1,night:0,cabin:1,
   zenith:[.09,.17,.4],horizon:[1.02,.55,.27],land:[1.0,.8,.62],haze:[.74,.47,.36],halo:[1.6,.8,.3],cloud:[1.5,.8,.5],shade:[.42,.33,.44],cover:.46,grade:[1.05,1,.94],env:['#5a7ca6','#f0a868','#6b5247','#2f2c31']}
 ];
 function moodOf(r,display){return r.city||display&&settings.city?moods[display?3:settings.daytime]||moods[0]:null}
@@ -142,7 +142,7 @@ function lightCity(stage,r,display){
  const p=c.ground,near=[];
  for(const q of cityLampSpots.values()){const d=(q[0]-p.x)**2+(q[2]-p.z)**2;if(d<3600)near.push([d,q])}
  near.sort((a,b)=>a[0]-b[0]);
- stage.streetLights.forEach((l,i)=>{const q=near[i];l.intensity=q?230*night*smooth(60,38,Math.sqrt(q[0])):0;if(q)l.position.set(q[1][0],q[1][1]-.5,-q[1][2])});
+ stage.streetLights.forEach((l,i)=>{const q=near[i];l.intensity=q?165*night*smooth(60,38,Math.sqrt(q[0])):0;if(q)l.position.set(q[1][0],q[1][1]-.5,-q[1][2])});
  // Headlight of the player's car or scooter.
  const front=r.scooter?.5:2.35,h=r.scooter?1:.62,a=sin(c.angle),b=cos(c.angle),on=c.fall?0:1;
  stage.lamp.intensity=(r.scooter?170:360)*smooth(.3,.95,night)*on;

@@ -107,7 +107,7 @@ function freeEye(r,t){
  // In at once, out gently, so a wall never shows from behind.
  v.arm=reach<v.arm?max(reach,approach(v.arm,reach,38,dt)-.02):approach(v.arm,reach,5,dt);
  const arm=min(v.arm,reach+.12),x=focus[0]-b*cp*arm,z=focus[2]-a*cp*arm,y=max(focus[1]+sp*arm,vakeY(x,z)+.28);
- const f=min(W*.8,H*.94)*(1-.1*smooth(0,1,velocity));
+ const f=min(W*.8,H*.94)*(1-.1*smooth(0,1,velocity)-.15*smooth(.35,1,c.v/min(r.topSpeed||45,45)));
  // The rider sits a little below the middle, which leaves room for the road.
  const tilt=pitch-.075*smooth(.9,.1,pitch);
  eye={position:[x,y,z],a,b,angle:yaw,velocity,heading:c.angle,f,pitch:0,arm:max(.6,arm*cp),lean:slim?-(c.lean||0)*.12:0,

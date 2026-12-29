@@ -96,7 +96,7 @@ function drawGarage(now){
  $('orbit').setAttribute('aria-valuenow',Math.round(v.yaw*180/PI));
  const tall=viewW()<=viewH(),small=viewH()<680;
  const a=cos(v.yaw),b=sin(v.yaw),angle=atan2(b,a);
- const slim=!!riding()&&!inspecting,shop=studio.open||bench.open,look=bench.open&&slim?slotOf(bench.slot).look:null,d=slim?(shop?2.15:2.75)+.2*abs(b):5.16+1.15*abs(b),y=slim?v.height*.92+.1:v.height;
+ const slim=!!riding()&&!inspecting,shop=studio.open||bench.open,look=bench.open&&slim?slotOf(bench.slot).look:null,d=slim?(shop?2.15:2.3)+.2*abs(b):5.16+1.15*abs(b),y=slim?v.height*.92+.1:v.height;
  // Fit all four corners in perspective, including the overhanging rear wing.
  let left=0,right=0,near=d;
  for(let x of slim?[-.36,.36]:[-1.03,1.03])for(let z of slim?[-.7,.7]:[-2.39,2.31]){
@@ -104,6 +104,7 @@ function drawGarage(now){
   left=min(left,screen);right=max(right,screen);near=min(near,depth)
  }
  let f=min(W*(tall?1.12:.994),W*(tall?.928:.87)/(right-left),H*(small?1.277:1.465),H*(small?.318:.327)/((y-.09)/near-(y-.676)/d));
+ if(slim&&!shop)f*=1.1;
  let middle=H*(tall?(small?.359:.397):small?.425:.45);
  if(studio.open)middle=H*(tall?-.165:.47);
  else if(inspecting)middle=H*(tall?.459:.48);

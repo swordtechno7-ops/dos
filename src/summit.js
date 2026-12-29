@@ -97,7 +97,7 @@ function installRoadLight(stage,material){
     float film=smoothstep(.53,.875,surface.r+.138*(surface.b-.51)+.145*(grain-.5));
     float dust=urbanDay*(.84+.17*surface.r);
     film*=1.-dust*.94;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.186,.161,.129)+diffuseColor.rgb*vec3(.78,.74,.68),dust);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.066,.067,.07)+diffuseColor.rgb*vec3(.66,.665,.68),dust);
     diffuseColor.rgb*=1.02+(.16*(surface.b-.5)+.26*(grain-.5))-.225*film;
    `)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
@@ -444,7 +444,7 @@ class Summit{
   gpu.shadowMap.needsUpdate=true;
   const plane=this.edgePlane;
   gpu.localClippingEnabled=!r.city;
-  this.materials.grass.color.setHex(r.city?0xbcc886:0x939c67);if(!r.city||display)hideCurbCars(this);
+  this.materials.grass.color.setHex(r.city?0xbcc886:0x939c67);if(!r.city||display){hideCurbCars(this);hidePeople(this);if(this.beacon)this.beacon.visible=false}
   const sight=leafSight.value??=new THREE.Vector4();
   if(r.city&&!display&&!r.vista&&!eye.inside){
    const v=this.sightAt??=new THREE.Vector3(),g=c.ground;cam.updateMatrixWorld();
@@ -454,7 +454,7 @@ class Summit{
    plane.normal.set(eye.b,0,-eye.a);
    plane.constant=-plane.normal.dot(cam.position)-eye.clearNear
   }
-  filmLight(this,r,display);this.layer.draw(this.scene,cam,display?0:c.v,view);
+  filmLight(this,r,display);this.layer.draw(this.scene,cam,display?0:r.city?16+(c.v-6)*(r.scooter?1.7:1.1):c.v,view);
   plane.constant=1e5
  }
 }

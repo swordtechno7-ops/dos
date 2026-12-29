@@ -48,6 +48,8 @@ Game coins are earned by playing and cannot be bought. The Dualtron and the Lamb
 | `src/cinema.js` | time of day, lighting, colour, intro |
 | `src/vake-detail.js`, `detail.js` | bus stops, real trees, gates, street furniture, far city |
 | `src/missions.js` | missions, player level, daily gift |
+| `src/jobs.js` | delivery jobs between mapped shops and streets |
+| `src/people.js` | people walking on the pavements |
 | `src/phone.js` | touch and tilt steering, vibration, full screen |
 | `src/turn.js` | plays sideways when a phone is held upright |
 | `src/memory.js` | keeps phones within their memory, light mode after a crash |

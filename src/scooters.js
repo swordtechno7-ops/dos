@@ -207,6 +207,7 @@ class ScooterRig{
  }
 }
 // A standing rider. Hands follow the bar, feet the deck, knees take the rest.
+const std2=(color,roughness)=>new THREE.MeshStandardMaterial({color,roughness});
 class Rider{
  constructor(m){
   const T=THREE;this.root=new T.Group();this.m=m;this.ball=new T.SphereGeometry(1,18,12);
@@ -237,6 +238,11 @@ class Rider{
   const visor=mesh(new T.SphereGeometry(1,22,10,PI*1.18,PI*.64,PI*.42,PI*.24),m.visor,this.head);visor.scale.set(.113,.13,.139);visor.position.set(0,.04,-.004);
   const band=mesh(new T.TorusGeometry(.128,.007,6,30),m.strap,this.head);band.rotation.x=PI/2;band.scale.set(.96,1.14,1);band.position.set(0,.03,.004);
   for(const q of [this.torso,this.head,...this.legs.map(l=>l.shoe)])fuseParts(q,[],this.ball)
+  // The thermal box, worn while an order is on board.
+  this.crate=new T.Group();this.torso.add(this.crate);
+  const box=mesh(new T.BoxGeometry(.4,.42,.34),m.crate??=std2(0x14a37c,.75),this.crate);box.position.set(0,.34,.33);
+  const lid=mesh(new T.BoxGeometry(.415,.05,.355),m.pack,this.crate);lid.position.set(0,.56,.33);
+  const strip=mesh(new T.BoxGeometry(.405,.03,.345),m.reflectBand??=std2(0xf2f4f3,.4),this.crate);strip.position.set(0,.24,.33)
  }
  pose(c,model,matrix,first){
   const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,-z),s=model.s,[,dw,dy]=s.deck,q=c.crouch||0,w=c.wheelie||0;
@@ -247,7 +253,7 @@ class Rider{
   const chestLean=.14+.3*q-.02*w,shoulder=hip.clone().add(new T.Vector3(0,.47*cos(chestLean),-.47*sin(chestLean)));
   this.torso.position.copy(hip);this.torso.rotation.set(-chestLean,-.12,0);
   this.head.position.copy(hip).add(new T.Vector3(0,.665*cos(chestLean),-.62*sin(chestLean)-.02));this.head.rotation.set(-.03,(c.rack||0)*-1.1,(c.lean||0)*.75);
-  this.head.visible=this.torso.visible=!first;for(const q of this.arms)q.upper.show(!first);
+  this.head.visible=this.torso.visible=!first;this.crate.visible=state==='drive'&&race?.job?.stage==='drop';for(const q of this.arms)q.upper.show(!first);
   // Grips in the turning frame of the stem.
   const spin=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),model.rake),turn=model.steer.rotation.y;
   const bend=(a,b,l1,l2,pole)=>{

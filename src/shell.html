@@ -1067,7 +1067,7 @@ body[data-scooter=true] .pedal{--accent:#ff6649;border-radius:.34em;border-color
 body[data-scooter=true] .pedal .rideArt{width:62%;flex:1;min-height:0;color:#dfe6eb}
 body[data-scooter=true] #gas{--accent:var(--ride);--tint:color-mix(in srgb,var(--ride) 38%,#0b1014);width:calc(var(--unit)*.92)}
 body[data-scooter=true] #brake{width:calc(var(--unit)*.97)}
-body[data-scooter=true] .pedal b{font-size:max(.142em,.7rem);letter-spacing:0}
+body[data-scooter=true] .pedal b{font-size:max(.13em,.62rem);letter-spacing:-.01em}
 body[data-scooter=true] #hand{border-radius:999px;border-color:var(--ride)}
 body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.9em;height:1.9em}body[data-scooter=true] #hand.pressed{background:var(--ride);border-color:#fff}body[data-scooter=true] #hand.pressed .rideArt{color:#fff}
 @media(max-width:710px) and (orientation:portrait){body[data-scooter=true] #steering{width:calc(calc(var(--vw)*100) - var(--left) - var(--right) - var(--pedalWidth) - 16px)}body[data-scooter=true] #glance{left:var(--left);transform:none;bottom:calc(var(--floor) + var(--unit)*1.65)}}
@@ -1076,7 +1076,13 @@ body[data-scooter=true] #hand .rideArt{color:var(--ride);stroke-width:2;width:1.
 #missionChip{display:block;width:100%;margin-top:6px;padding:5px 8px 6px;text-align:left;background:#101923c9;border:1px solid #ffffff38;border-radius:6px;color:#eef3f6;font:600 .69rem/1.28 Road,sans-serif;pointer-events:auto}
 #missionChip b{color:#ffc93c;font-weight:700}#missionChip span{display:block}
 #missionChip>i{display:block;height:3px;margin-top:4px;border-radius:2px;background:#ffffff2b;overflow:hidden}#missionBar{display:block;height:100%;background:#ffc93c;transform-origin:left;transition:transform .3s}
-body.cinema #missionChip,body:not([data-city=true]) #missionsBtn{display:none}
+#jobChip{display:block;width:100%;margin-top:6px;padding:5px 8px 6px;text-align:left;background:#0e2a20ec;border:1.5px solid #46e39a;border-radius:6px;color:#f3fbf7;font:600 .69rem/1.28 Road,sans-serif;pointer-events:auto}
+#jobChip[hidden]{display:none}#missionChip[hidden]{display:none}#jobChip b{color:#6ff0b4;font-weight:700}#jobChip span{display:block}
+#jobChip>i{display:block;height:3px;margin-top:4px;border-radius:2px;background:#ffffff2b;overflow:hidden}#jobBar{display:block;height:100%;background:#46e39a;transform-origin:left}
+#jobChip[data-stage=pick]{border-color:#ffb63f;background:#2b200cec}#jobChip[data-stage=pick] b{color:#ffcf77}#jobChip[data-stage=pick] #jobBar{background:#ffb63f}
+#jobChip[data-stage=late]{border-color:#ff6a55;background:#301311ec}#jobChip[data-stage=late] b{color:#ff9d8d}#jobChip[data-stage=late] #jobBar{background:#ff6a55}
+#jobChip[data-stage=offer]{animation:offerIn .4s ease-out}@keyframes offerIn{from{transform:translateX(-14px);opacity:0}}
+body.cinema #jobChip,body.cinema #missionChip,body:not([data-city=true]) #missionsBtn{display:none}
 #missionsBtn{position:relative}#missionBadge{position:absolute;right:-9px;top:2px;width:9px;height:9px;border-radius:50%;background:#ffc93c;box-shadow:0 0 0 3px #ffc93c44}
 .item .missionLine{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,#ffc93c calc(var(--part)*100%),transparent 0)}.item:has(.missionLine){position:relative}
 #arrows{display:none;position:absolute;left:var(--left);bottom:var(--floor);gap:12px;z-index:4;pointer-events:none}
@@ -1111,7 +1117,7 @@ body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);
  <div id="world"><canvas id="mountains"></canvas><canvas id="asphalt" aria-label="Mountain race"></canvas><canvas id="overlay"></canvas><div class="vignette"></div></div>
  <div id="intro">
   <div class="hero"></div><div class="grade"></div>
-  <div id="logo"><i></i><i></i><i></i><span>REDLINE</span><small>V21</small></div>
+  <div id="logo"><i></i><i></i><i></i><span>REDLINE</span><small>V22</small></div>
   <div class="splash">
    <div class="location" id="region"><i></i><b id="district">Tbilisi</b><span>/</span><b id="country">Georgia</b></div>
    <h1><span id="editionName">Vake</span><br><em>Rush</em></h1>
@@ -1173,7 +1179,7 @@ body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);
   <div class="wing" id="wingL" aria-hidden="true"><canvas id="wingGlassL"></canvas><i></i></div>
   <div class="wing" id="wingR" aria-hidden="true"><canvas id="wingGlassR"></canvas><i></i></div>
   <button id="damageButton" title="Inspect damage · I" aria-label="Inspect damage" aria-keyshortcuts="I" hidden><svg><use href="#car"/></svg><span>Damage</span></button>
-  <div id="cityHud"><button id="cityMap" aria-label="Open Vake map" aria-keyshortcuts="G" title="Vake map · G"><canvas id="navigator" width="378" height="206"></canvas><span id="cityName">Vake</span></button><span class="attribution">© OpenStreetMap contributors</span><button id="missionChip" title="Next mission"><span id="missionText"></span><b id="missionPart"></b><i><i id="missionBar"></i></i></button><button id="stadiumView" hidden>View stadium</button></div>
+  <div id="cityHud"><button id="cityMap" aria-label="Open Vake map" aria-keyshortcuts="G" title="Vake map · G"><canvas id="navigator" width="378" height="206"></canvas><span id="cityName">Vake</span></button><span class="attribution">© OpenStreetMap contributors</span><button id="missionChip" title="Next mission"><span id="missionText"></span><b id="missionPart"></b><i><i id="missionBar"></i></i></button><button id="jobChip" hidden title="Delivery · J"><span id="jobText"></span><b id="jobPart"></b><i><i id="jobBar"></i></i></button><button id="stadiumView" hidden>View stadium</button></div>
   <div id="chaseHud" hidden>
    <div id="wanted"><div id="stars" role="img" aria-label="Wanted level"></div><small id="chaseText"></small></div>
    <div id="wallet"><b id="walletAmount">0</b></div>

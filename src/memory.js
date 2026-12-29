@@ -54,7 +54,7 @@ function checkLastRun(){
  if(!died?.at||Date.now()-died.at>864e5)return false;
  settings.crash=died;if(mobile)settings.lean=true;save();return true
 }
-function crashText(c){return 'V21.7 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
+function crashText(c){return 'V22.0 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
 function crashPanel(){
  dialog('crash','Redline','Last crash');info('The game closed while you were driving. Send a screenshot of this line:');info(crashText(settings.crash));
  action('OK',()=>{settings.crash=null;save();donePanel()},'',true)

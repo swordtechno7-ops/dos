@@ -193,6 +193,7 @@ function bindControls(){
    if(k==='KeyX'){if(freeOn())centreFree();else if(settings.cam===0)orbitSnap(0);else resetLook()}else keyboard.add(k);
    return
   }
+  if(k==='KeyJ'&&!e.repeat&&race?.job){e.preventDefault();$('jobChip').click();return}
   if(k==='KeyF'&&!e.repeat&&!riding()){e.preventDefault();changeDriveMode();return}
   if(k==='KeyV'&&!e.repeat&&race?.city){e.preventDefault();toggleDirector();return}
   if(k==='KeyT'&&!e.repeat&&race?.city){e.preventDefault();cycleTime();return}
@@ -546,7 +547,7 @@ function drawCruise(r,input){
  $('keytips').style.opacity=!r.started&&W/H>1.26?'1':'0';
  $('chaseHud').hidden=!r.city;
  if(r.city){
-  drawPolice(r);drawTrick(r);drawCityMap(r);drawMission();
+  drawPolice(r);drawTrick(r);drawCityMap(r);drawMission();drawJob(r);
   const nearby=p.v>.65?-1:nearbyVenue(p.ground);
   $('stadiumView').hidden=nearby<0;
   if(nearby>=0){
@@ -642,7 +643,7 @@ function onTick(now){
  let n=max(1,Math.ceil(dt*120));for(let j=0;j<n;j++)race.update(dt/n,data);
  wheelInput.animate(race.clock<0?data.axis:race.steer,dt,data.wheel?0:data.axis);
  race.you.rimAngle=wheelInput.degrees*D2R;
- engine.update(race,settings.sound&&!panel);missionTick(race,dt);
+ engine.update(race,settings.sound&&!panel);missionTick(race,dt);jobTick(race,dt);
  for(let ev of race.notify){
   engine.event(ev.name,ev.val);phoneEvent(ev.name,ev.val);
   if(ev.name==='sector'){
@@ -656,7 +657,7 @@ function onTick(now){
  if(race.done)finish();
  if(race?.bust)bustedPanel()
 }
-setupInstruments();bindControls();setupGarage();setupCabin();setupFree();setupStudio();setupMissions();updateSettings();
+setupInstruments();bindControls();setupGarage();setupCabin();setupFree();setupStudio();setupMissions();setupJobs();updateSettings();
 wheelInput.onDrag=degrees=>{
  if(settings.cam===2&&eye?.inside&&!panel)paintHands(degrees)
 };

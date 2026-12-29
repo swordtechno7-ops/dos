@@ -5,7 +5,7 @@ function citySurfaces(){
  avenueSurfaces();venuePaint();avenueShopsPaint();surveyPaint();groundsPaint();detailPaint();marketPaint();facadePaint();squarePaint();
  bake('vakeAsphalt',512,1024,(c,w,h)=>{
   c.drawImage(tex.road.canvas,0,0,w,h);
-  c.fillStyle='#c7b399aa';c.fillRect(0,0,w,h)
+  c.fillStyle='#8f9093b0';c.fillRect(0,0,w,h)
  },false,true);
  const rnd=rng(11562);
  for(let i=0;i<4;i++){
@@ -150,7 +150,7 @@ function cityWall(b,data,rand,lite,streets){
    for(let k=0;k<w-.49;k+=3.3)b.quad('avSteel',P(k/w,-.29),P((k+.17)/w,-.29),P((k+.17)/w,3.64),P(k/w,3.64))
   }else{
    b.quad(foot,[x,y-.51,z],[X,Y-.51,Z],[X,Y+3.8,Z],[x,y+3.8,z],0,0,w/5.41,1,.86);
-   if(!lite&&w>4.3&&(info||levels>3)&&!edgeHasShop(x,z,X,Z))groundFloor(b,x,z,X,Z,w,winding,floor(abs(x*2+Z*9)),w>6.7)
+   if(!lite&&w>4.3&&(info||levels>3))groundFloor(b,x,z,X,Z,w,winding,floor(abs(x*2+Z*9)),w>6.7,edgeHasShop(x,z,X,Z))
   }
  }
  if(info)planCap(b,'slate',planLoop(info.osm),roof);
@@ -490,7 +490,7 @@ function cityStage(stage,r){
  }
  stage.pool??=new CityPool(stage);stage.pool.begin();
  stage.materials.ocean.uniforms.clock.value=r.clock%3600;
- vakeTiles(r,stage);drawCurbCars(stage,r)
+ vakeTiles(r,stage);drawCurbCars(stage,r);drawPeople(stage,r);jobStage(stage,r)
 }
 function waitingShelter(b,p,lite){
  // Steel posts, a cantilevered roof, backlit timetable and a timber bench.

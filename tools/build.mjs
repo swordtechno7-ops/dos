@@ -10,7 +10,7 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const src=name=>{const text=readFileSync(resolve(root,'src',name),'utf8');return apple?appStoreSource(name,text):text};
 export const order=('three turn core pipeline assets cars dents vehicle-render pass hud-draw audio wheel garage noise '+
  'pbr-cars batch memory pool curb film highway traffic-bodies landscape mirror summit cabin free-camera hands vake-map vake-extra vake-roofs vake-detail vake-streets '+
- 'avenue frontage market buildings park landmarks city atlas survey grounds detail stadium real-car-data real-cars scooters scooter-parts scooter-models scooter-hud economy store-key store police cinema phone missions main').split(' ');
+ 'avenue frontage market buildings park landmarks city atlas survey grounds detail stadium real-car-data real-cars scooters scooter-parts scooter-models scooter-hud economy store-key store police cinema phone missions people jobs main').split(' ');
 let page=src('shell.html');
 for(const name of apple?appStoreOrder(order):order){
  let code=src(name+'.js');

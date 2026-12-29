@@ -96,7 +96,7 @@ class SpeedFilm{
     float l=dot(c,vec3(.2126,.7152,.0722));
     c=mix(vec3(l),c,1.09-.06*film.z);
     c*=mix(vec3(.955,1.,1.05),grade,smoothstep(.02,.62,l));
-    c*=mix(1.02,.87,smoothstep(.32,.79,length((coord-.5)*vec2(1.06,1.))));
+    c*=mix(1.02,.93,smoothstep(.36,.82,length((coord-.5)*vec2(1.06,1.))));
     // A very slight convexity opens up the corners of the mirror.
     if(glassRect.z>0.){
      vec2 m=(coord-glassRect.xy)/glassRect.zw;
