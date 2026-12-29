@@ -31,15 +31,23 @@ jobs:
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id"
           set -o pipefail
           xcodebuild test -project ios/VakeRush.xcodeproj -scheme VakeRush -destination "id=$id" \
-            -resultBundlePath out/tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee out.log | grep -E "error:|warning: |PAGE|SPEED|PRICE|Test Case|Timed|\*\*" || { tail -60 out.log; exit 1; }
+            -resultBundlePath out/tests.xcresult 2>&1 | tee out.log | grep -E "error:|PAGE|SPEED|PRICE|Test Case|\*\* TEST" || { tail -60 out.log; exit 1; }
       - name: Save pictures
         if: always()
-        run: xcrun xcresulttool export attachments --path out/tests.xcresult --output-path out/pictures || true
+        run: |
+          xcrun xcresulttool export attachments --path out/tests.xcresult --output-path out/pictures || true
+          # Small copies in the log, for tools that can read logs but not artifacts.
+          for f in out/pictures/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out small.jpg >/dev/null
+            echo "PICTURE $(basename "$f") $(base64 -i small.jpg | tr -d '\n')"
+          done
       - name: Build for a real iPhone
+        if: always()
         run: |
           set -o pipefail
           xcodebuild archive -project ios/VakeRush.xcodeproj -scheme VakeRush -destination generic/platform=iOS \
-            -archivePath out/VakeRush.xcarchive CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO 2>&1 | tee out.log | grep -E "error:|warning: |\*\*" || { tail -60 out.log; exit 1; }
+            -archivePath out/VakeRush.xcarchive ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME= CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO 2>&1 | tee out.log | grep -E "error:|warning: |\*\*" || { tail -60 out.log; exit 1; }
           du -sh out/VakeRush.xcarchive/Products/Applications/VakeRush.app
           plutil -p out/VakeRush.xcarchive/Products/Applications/VakeRush.app/Info.plist | grep -E "DTSDKName|MinimumOS|BundleIdentifier|Version|IconName"
       - uses: actions/upload-artifact@v4

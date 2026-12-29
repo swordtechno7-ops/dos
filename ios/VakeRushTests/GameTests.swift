@@ -55,8 +55,10 @@ final class GameTests: XCTestCase {
         session.disableDialogs = true
         session.clearTransactions()
         try await wait("ready===true")
-        _ = try await run("(home(),$('garageBtn').click(),shopPick=rideById('lambo'),refreshGarage(),garageAction(),1)")
-        try await wait("!$('storeBuy').disabled", seconds: 30)
+        _ = try await run("(home(),$('garageBtn').click(),1)")
+        try await wait("state==='garage'&&!loading")
+        _ = try await run("(shopPick=rideById('lambo'),refreshGarage(),garageAction(),1)")
+        try await wait("!$('store').hidden&&!$('storeBuy').disabled", seconds: 30)
         print("PRICE", try await run("$('storePrice').textContent"))
         try picture("shop")
         _ = try await run("($('storeBuy').click(),1)")
