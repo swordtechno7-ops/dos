@@ -484,10 +484,20 @@ function fallbackEngine(){
 function renderPhysical(r,view,t,display=false){
  if(!summit)return false;
  try{
-  summit.render(r,view,t,display);return true
+  if(!display&&!panel&&!r.vista&&summit.busy())return true;
+  summit.render(r,view,t,display);summit.sent();summit.failed=0;return true
  }catch(error){
+  noteError(error);
+  if(world.getContext('webgl2')?.isContextLost()){pause();return true}
+  // One bad frame is skipped. Only a renderer that keeps failing is replaced.
+  if(summit.tick>1){
+   summit.failed=(summit.failed||0)+1;
+   if(summit.failed===30)restartSimple();
+   return true
+  }
+  // The simple renderer needs the pictures that were already handed over.
+  if(Object.values(tex).some(q=>!q.canvas.width)){if(!summit.failed)restartSimple();summit.failed=1;return true}
   console.warn('Switching to the lightweight renderer',error);
-  if(world.getContext('webgl2')?.isContextLost())pause();
   fallbackEngine();return false
  }
 }
@@ -502,7 +512,7 @@ async function prepareTrack(){
 async function init(){
  try{
   const context=world.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
-  if(context&&typeof THREE!=='undefined')summit=new Summit(world,context,mobile);
+  if(context&&typeof THREE!=='undefined'&&!simpleStart())summit=new Summit(world,context,mobile);
   else if(!context)graphics=glDraw(world);
  }catch(e){console.warn('WebGL initialization failed',e)}
  if(!summit&&!graphics)fallbackEngine();
@@ -656,13 +666,14 @@ let lastRefresh=0,lastTick=0;
 function refresh(){
  const now=performance.now();lastRefresh=now;
  requestAnimationFrame(refresh);
- if(now-lastTick<3)return;
+ // Phones with 120 Hz screens get every second frame: half the heat, same speed.
+ if(now-lastTick<(mobile?11:3))return;
  lastTick=now;onTick(now)
 }
 requestAnimationFrame(refresh);
 setInterval(()=>{
  if(document.hidden||state==='home'||panel||loading)return;
  const now=performance.now();
- if(now-lastRefresh>98&&now-lastTick>23){lastTick=now;onTick(now)}
+ if(now-lastRefresh>(mobile?300:98)&&now-lastTick>(mobile?90:23)){lastTick=now;onTick(now)}
 },32)
 

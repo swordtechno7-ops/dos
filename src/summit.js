@@ -322,6 +322,20 @@ class Summit{
   }
   car.frame.visible=true;this.effects.group.visible=visible
  }
+ // Never let the graphics chip fall more than two frames behind. A queue of
+ // unfinished frames is what makes a phone run out of memory.
+ sent(){
+  const gl=this.gpu.getContext(),f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  if(f){(this.fences??=[]).push(f);gl.flush()}
+ }
+ busy(){
+  const gl=this.gpu.getContext(),L=this.fences;if(!L?.length)return false;
+  while(L.length&&gl.getSyncParameter(L[0],gl.SYNC_STATUS)===gl.SIGNALED)gl.deleteSync(L.shift());
+  if(L.length<2){this.waiting=0;return false}
+  const now=performance.now();this.waiting||=now;
+  if(now-this.waiting<700)return true;
+  for(const f of L)gl.deleteSync(f);L.length=0;this.waiting=0;return false
+ }
  // Reduce only the resolution of the 3D pass on sustained slow frames.
  // Instruments, input, physics steps and the browser canvas keep their own resolution.
  fit(t,display){

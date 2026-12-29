@@ -5084,22 +5084,44 @@ function releaseAfterUpload(t){
  return t
 }
 const runKey='redline.running';
-function markRun(on){try{if(on)localStorage.setItem(runKey,Date.now());else localStorage.removeItem(runKey)}catch(e){}}
-// The mark is still there only if the page died while someone was driving.
+let runStart=0,lastError='';
+function noteError(e){lastError=String(e?.message||e).slice(0,140)}
+// While driving, a short note is kept so that a crash can be explained later.
+function runNote(){
+ const p=summit?.pool,m=race?.you?.ground;
+ return {at:Date.now(),s:Math.round((Date.now()-runStart)/1000),ride:settings.ride,light:!!settings.lean,q:summit?.quality??-1,
+  mb:p?Math.round([...p.meshes.values()].reduce((a,q)=>a+q.points.size*32+q.corners.size*4,0)/1e6):0,tex:summit?.gpu.info.memory.textures??0,geo:summit?.gpu.info.memory.geometries??0,
+  pos:m?Math.round(m.x)+'/'+Math.round(m.z):'',stars:race?.police?.stars||0,late:Math.round(performance.now()-lastRefresh),err:lastError}
+}
+function markRun(on){
+ if(on&&!runStart)runStart=Date.now();if(!on)runStart=0;
+ try{if(on)localStorage.setItem(runKey,JSON.stringify(runNote()));else localStorage.removeItem(runKey)}catch(e){}
+}
+// The note is still there only if the page died while someone was driving.
 function checkLastRun(){
- let died=false;
- try{const at=Number(localStorage.getItem(runKey));died=at>0&&Date.now()-at<864e5;localStorage.removeItem(runKey)}catch(e){}
+ let died=null;
+ try{died=JSON.parse(localStorage.getItem(runKey));localStorage.removeItem(runKey)}catch(e){}
  // Where storage is blocked the window name still survives a reload.
  if(window.name==='lean'){window.name='';if(mobile)settings.lean=true}
- if(died&&mobile&&!settings.lean){settings.lean=true;save();return true}
- return false
+ if(!died?.at||Date.now()-died.at>864e5)return false;
+ settings.crash=died;if(mobile)settings.lean=true;save();return true
+}
+function crashText(c){return 'V21.5 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
+function crashPanel(){
+ dialog('crash','Redline','Last crash');info('The game closed while you were driving. Send a screenshot of this line:');info(crashText(settings.crash));
+ action('OK',()=>{settings.crash=null;save();donePanel()},'',true)
 }
 function setupMemory(){
  const restarted=checkLastRun();
+ addEventListener('error',e=>noteError(e.message));addEventListener('unhandledrejection',e=>noteError(e.reason));
  addEventListener('pagehide',()=>markRun(false));
  document.addEventListener('visibilitychange',()=>markRun(!document.hidden&&state==='drive'));
- if(restarted)setTimeout(()=>coinPop('Light mode is on, because the game closed last time.'),1500)
+ setInterval(()=>{if(state==='drive'&&!document.hidden&&!loading)markRun(true)},2000);
+ if(restarted)setTimeout(()=>{if(state==='home'&&!panel)crashPanel()},600)
 }
+// Restart with the simple renderer when the full one keeps failing.
+function restartSimple(){save();markRun(false);try{window.name='simple'}catch(e){}location.reload()}
+function simpleStart(){if(window.name!=='simple')return false;window.name='';return true}
 // The graphics chip gave up. Start again lighter instead of a frozen picture.
 function graphicsLost(){
  if(mobile){settings.lean=true;try{window.name='lean'}catch(e){}}save();markRun(false);
@@ -5110,6 +5132,9 @@ function graphicsLost(){
 "use strict";
 // One mesh per material for the whole district. Every map square owns ranges in
 // shared buffers, so a street full of props costs one draw call per material.
+// The buffers come in small pages: writing to one that is still being drawn makes
+// phones copy all of it, so a page must stay cheap to copy.
+const PAGE_POINTS=12288,PAGE_CORNERS=24576;
 class SpanList{
  constructor(size){this.size=size;this.free=[[0,size]]}
  take(n){
@@ -5127,55 +5152,52 @@ class SpanList{
   if(i+1<L.length&&at+n===L[i+1][0]){L[i][1]+=L[i+1][1];L.splice(i+1,1)}
   if(i&&L[i-1][0]+L[i-1][1]===L[i][0]){L[i-1][1]+=L[i][1];L.splice(i,1)}
  }
- grow(size){const old=this.size;this.size=size;this.give(old,size-old)}
 }
 const poolAttributes=[['position',3,Float32Array],['normal',4,Int8Array],['uv',2,Float32Array],['color',4,Uint16Array]];
 const flatMaterials=new Set(['avJet','avSquare','road','stripe','busLane','grass','paving','avCycle','lampPool','leafshadow','avPavement','tarmac','paddock','cityCurb']);
 class CityPool{
  constructor(stage){
-  this.stage=stage;this.meshes=new Map();this.views=new Map();this.tick=0;this.half=new Map();
+  this.stage=stage;this.meshes=new Map();this.pages=new Map();this.serial=0;this.views=new Map();this.tick=0;this.half=new Map();
   this.frustum=new THREE.Frustum();this.matrix=new THREE.Matrix4()
  }
- buffers(name,vertices,indices,old){
+ buffers(vertices,indices){
   const T=THREE,geo=new T.BufferGeometry();
   for(const [key,n,Kind] of poolAttributes){
-   const array=new Kind(vertices*n);if(old)array.set(old.attributes[key].array);
+   const array=new Kind(vertices*n);
    const attr=key==='color'?new T.Float16BufferAttribute(array,n):new T.BufferAttribute(array,n,key==='normal');
    attr.array=array;attr.setUsage(T.DynamicDrawUsage);geo.setAttribute(key,attr)
   }
-  const index=new Uint32Array(indices);if(old)index.set(old.index.array);
+  const index=new Uint32Array(indices);
   geo.setIndex(new T.BufferAttribute(index,1).setUsage(T.DynamicDrawUsage));
   geo.boundingSphere=new T.Sphere(new T.Vector3(),1e6);
   return geo
  }
+ // Find room in an existing page or open a new one.
  mesh(name,v,n){
-  let m=this.meshes.get(name);
-  if(!m){
-   const V=max(4096,Math.ceil(v*3/1024)*1024),I=max(6144,Math.ceil(n*3/1024)*1024);
-   m=new THREE.Mesh(this.buffers(name,V,I),this.stage.materials[name]);
+  if(!this.pages.has(name))this.pages.set(name,[]);
+  const pages=this.pages.get(name);
+  for(const m of pages){
+   const at=m.points.take(v);if(at<0)continue;
+   const from=m.corners.take(n);if(from<0){m.points.give(at,v);continue}
+   return [m,at,from]
+  }
+  const first=!pages.length,V=max(v,first?3072:PAGE_POINTS),I=max(n,first?6144:PAGE_CORNERS);
+  const m=this.open(name,V,I);pages.push(m);return [m,m.points.take(v),m.corners.take(n)]
+ }
+ open(name,V,I){
+   const m=new THREE.Mesh(this.buffers(V,I),this.stage.materials[name]);
    Object.assign(m,{isRangeMesh:true,frustumCulled:false,receiveShadow:true,castShadow:!flatMaterials.has(name),matrixAutoUpdate:false,ranges:[],
     points:new SpanList(V),corners:new SpanList(I),_multiDrawStarts:new Int32Array(64),_multiDrawCounts:new Int32Array(64),_multiDrawCount:0});
    m.name=name;m.layers.enable(1);
    m.onBeforeRender=(gpu,scene,camera)=>this.select(m,camera,false);
    m.onBeforeShadow=(gpu,object,camera,light)=>this.select(m,light,true);
-   this.meshes.set(name,m);this.stage.scene.add(m)
-  }
+   m.pageKey=this.serial++;this.meshes.set(m.pageKey,m);this.stage.scene.add(m);
   return m
- }
- grow(m,v,n){
-  const V=max(m.points.size+v,Math.ceil(m.points.size*1.6)),I=max(m.corners.size+n,Math.ceil(m.corners.size*1.6));
-  const old=m.geometry;m.geometry=this.buffers(m.name,V,I,old);old.dispose();
-  m.points.grow(V);m.corners.grow(I)
  }
  // Copy one material of a square into the shared buffers.
  put(tile,name,data){
   const v=data.xyz.length/3,n=data.indices.length;if(!n)return;
-  const m=this.mesh(name,v,n);
-  let at=m.points.take(v),from=m.corners.take(n);
-  if(at<0||from<0){
-   if(at>=0)m.points.give(at,v);if(from>=0)m.corners.give(from,n);
-   this.grow(m,v,n);at=m.points.take(v);from=m.corners.take(n)
-  }
+  const [m,at,from]=this.mesh(name,v,n);
   const g=m.geometry,{position,normal,uv,color}=g.attributes,xyz=data.xyz,ix=data.indices,out=g.index.array;
   position.array.set(xyz,at*3);uv.array.set(data.uv,at*2);
   const tint=data.tint,col=color.array,half=this.half;
@@ -5209,9 +5231,14 @@ class CityPool{
  tile(x,z,far){return {pooled:true,visible:false,far,cast:false,x,z:-z,ranges:[],box:new THREE.Box3(),seen:new Map()}}
  remove(tile){
   for(const [m,r] of tile.ranges){
-   m.points.give(r.at,r.v);m.corners.give(r.from,r.n);m.ranges.splice(m.ranges.indexOf(r),1)
+   m.points.give(r.at,r.v);m.corners.give(r.from,r.n);m.ranges.splice(m.ranges.indexOf(r),1);
+   if(!m.ranges.length)this.close(m)
   }
   tile.ranges.length=0;tile.visible=false
+ }
+ close(m){
+  const pages=this.pages.get(m.name);pages.splice(pages.indexOf(m),1);
+  this.meshes.delete(m.pageKey);this.stage.scene.remove(m);m.geometry.dispose()
  }
  // Forget last frame's visibility answers.
  begin(){this.tick++}
@@ -5250,7 +5277,7 @@ class CityPool{
  }
  clear(){
   for(const m of this.meshes.values()){this.stage.scene.remove(m);m.geometry.dispose()}
-  this.meshes.clear();this.views.clear()
+  this.meshes.clear();this.pages.clear();this.views.clear()
  }
 }
 // Join the fixed parts of a model that share a material. Groups listed in
@@ -7658,6 +7685,20 @@ class Summit{
    this.face=(i+1)%6
   }
   car.frame.visible=true;this.effects.group.visible=visible
+ }
+ // Never let the graphics chip fall more than two frames behind. A queue of
+ // unfinished frames is what makes a phone run out of memory.
+ sent(){
+  const gl=this.gpu.getContext(),f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  if(f){(this.fences??=[]).push(f);gl.flush()}
+ }
+ busy(){
+  const gl=this.gpu.getContext(),L=this.fences;if(!L?.length)return false;
+  while(L.length&&gl.getSyncParameter(L[0],gl.SYNC_STATUS)===gl.SIGNALED)gl.deleteSync(L.shift());
+  if(L.length<2){this.waiting=0;return false}
+  const now=performance.now();this.waiting||=now;
+  if(now-this.waiting<700)return true;
+  for(const f of L)gl.deleteSync(f);L.length=0;this.waiting=0;return false
  }
  // Reduce only the resolution of the 3D pass on sustained slow frames.
  // Instruments, input, physics steps and the browser canvas keep their own resolution.
@@ -42186,10 +42227,20 @@ function fallbackEngine(){
 function renderPhysical(r,view,t,display=false){
  if(!summit)return false;
  try{
-  summit.render(r,view,t,display);return true
+  if(!display&&!panel&&!r.vista&&summit.busy())return true;
+  summit.render(r,view,t,display);summit.sent();summit.failed=0;return true
  }catch(error){
+  noteError(error);
+  if(world.getContext('webgl2')?.isContextLost()){pause();return true}
+  // One bad frame is skipped. Only a renderer that keeps failing is replaced.
+  if(summit.tick>1){
+   summit.failed=(summit.failed||0)+1;
+   if(summit.failed===30)restartSimple();
+   return true
+  }
+  // The simple renderer needs the pictures that were already handed over.
+  if(Object.values(tex).some(q=>!q.canvas.width)){if(!summit.failed)restartSimple();summit.failed=1;return true}
   console.warn('Switching to the lightweight renderer',error);
-  if(world.getContext('webgl2')?.isContextLost())pause();
   fallbackEngine();return false
  }
 }
@@ -42204,7 +42255,7 @@ async function prepareTrack(){
 async function init(){
  try{
   const context=world.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
-  if(context&&typeof THREE!=='undefined')summit=new Summit(world,context,mobile);
+  if(context&&typeof THREE!=='undefined'&&!simpleStart())summit=new Summit(world,context,mobile);
   else if(!context)graphics=glDraw(world);
  }catch(e){console.warn('WebGL initialization failed',e)}
  if(!summit&&!graphics)fallbackEngine();
@@ -42358,14 +42409,15 @@ let lastRefresh=0,lastTick=0;
 function refresh(){
  const now=performance.now();lastRefresh=now;
  requestAnimationFrame(refresh);
- if(now-lastTick<3)return;
+ // Phones with 120 Hz screens get every second frame: half the heat, same speed.
+ if(now-lastTick<(mobile?11:3))return;
  lastTick=now;onTick(now)
 }
 requestAnimationFrame(refresh);
 setInterval(()=>{
  if(document.hidden||state==='home'||panel||loading)return;
  const now=performance.now();
- if(now-lastRefresh>98&&now-lastTick>23){lastTick=now;onTick(now)}
+ if(now-lastRefresh>(mobile?300:98)&&now-lastTick>(mobile?90:23)){lastTick=now;onTick(now)}
 },32)
 
 </script>

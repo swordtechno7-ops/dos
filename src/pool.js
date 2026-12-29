@@ -2,6 +2,9 @@
 "use strict";
 // One mesh per material for the whole district. Every map square owns ranges in
 // shared buffers, so a street full of props costs one draw call per material.
+// The buffers come in small pages: writing to one that is still being drawn makes
+// phones copy all of it, so a page must stay cheap to copy.
+const PAGE_POINTS=12288,PAGE_CORNERS=24576;
 class SpanList{
  constructor(size){this.size=size;this.free=[[0,size]]}
  take(n){
@@ -19,55 +22,52 @@ class SpanList{
   if(i+1<L.length&&at+n===L[i+1][0]){L[i][1]+=L[i+1][1];L.splice(i+1,1)}
   if(i&&L[i-1][0]+L[i-1][1]===L[i][0]){L[i-1][1]+=L[i][1];L.splice(i,1)}
  }
- grow(size){const old=this.size;this.size=size;this.give(old,size-old)}
 }
 const poolAttributes=[['position',3,Float32Array],['normal',4,Int8Array],['uv',2,Float32Array],['color',4,Uint16Array]];
 const flatMaterials=new Set(['avJet','avSquare','road','stripe','busLane','grass','paving','avCycle','lampPool','leafshadow','avPavement','tarmac','paddock','cityCurb']);
 class CityPool{
  constructor(stage){
-  this.stage=stage;this.meshes=new Map();this.views=new Map();this.tick=0;this.half=new Map();
+  this.stage=stage;this.meshes=new Map();this.pages=new Map();this.serial=0;this.views=new Map();this.tick=0;this.half=new Map();
   this.frustum=new THREE.Frustum();this.matrix=new THREE.Matrix4()
  }
- buffers(name,vertices,indices,old){
+ buffers(vertices,indices){
   const T=THREE,geo=new T.BufferGeometry();
   for(const [key,n,Kind] of poolAttributes){
-   const array=new Kind(vertices*n);if(old)array.set(old.attributes[key].array);
+   const array=new Kind(vertices*n);
    const attr=key==='color'?new T.Float16BufferAttribute(array,n):new T.BufferAttribute(array,n,key==='normal');
    attr.array=array;attr.setUsage(T.DynamicDrawUsage);geo.setAttribute(key,attr)
   }
-  const index=new Uint32Array(indices);if(old)index.set(old.index.array);
+  const index=new Uint32Array(indices);
   geo.setIndex(new T.BufferAttribute(index,1).setUsage(T.DynamicDrawUsage));
   geo.boundingSphere=new T.Sphere(new T.Vector3(),1e6);
   return geo
  }
+ // Find room in an existing page or open a new one.
  mesh(name,v,n){
-  let m=this.meshes.get(name);
-  if(!m){
-   const V=max(4096,Math.ceil(v*3/1024)*1024),I=max(6144,Math.ceil(n*3/1024)*1024);
-   m=new THREE.Mesh(this.buffers(name,V,I),this.stage.materials[name]);
+  if(!this.pages.has(name))this.pages.set(name,[]);
+  const pages=this.pages.get(name);
+  for(const m of pages){
+   const at=m.points.take(v);if(at<0)continue;
+   const from=m.corners.take(n);if(from<0){m.points.give(at,v);continue}
+   return [m,at,from]
+  }
+  const first=!pages.length,V=max(v,first?3072:PAGE_POINTS),I=max(n,first?6144:PAGE_CORNERS);
+  const m=this.open(name,V,I);pages.push(m);return [m,m.points.take(v),m.corners.take(n)]
+ }
+ open(name,V,I){
+   const m=new THREE.Mesh(this.buffers(V,I),this.stage.materials[name]);
    Object.assign(m,{isRangeMesh:true,frustumCulled:false,receiveShadow:true,castShadow:!flatMaterials.has(name),matrixAutoUpdate:false,ranges:[],
     points:new SpanList(V),corners:new SpanList(I),_multiDrawStarts:new Int32Array(64),_multiDrawCounts:new Int32Array(64),_multiDrawCount:0});
    m.name=name;m.layers.enable(1);
    m.onBeforeRender=(gpu,scene,camera)=>this.select(m,camera,false);
    m.onBeforeShadow=(gpu,object,camera,light)=>this.select(m,light,true);
-   this.meshes.set(name,m);this.stage.scene.add(m)
-  }
+   m.pageKey=this.serial++;this.meshes.set(m.pageKey,m);this.stage.scene.add(m);
   return m
- }
- grow(m,v,n){
-  const V=max(m.points.size+v,Math.ceil(m.points.size*1.6)),I=max(m.corners.size+n,Math.ceil(m.corners.size*1.6));
-  const old=m.geometry;m.geometry=this.buffers(m.name,V,I,old);old.dispose();
-  m.points.grow(V);m.corners.grow(I)
  }
  // Copy one material of a square into the shared buffers.
  put(tile,name,data){
   const v=data.xyz.length/3,n=data.indices.length;if(!n)return;
-  const m=this.mesh(name,v,n);
-  let at=m.points.take(v),from=m.corners.take(n);
-  if(at<0||from<0){
-   if(at>=0)m.points.give(at,v);if(from>=0)m.corners.give(from,n);
-   this.grow(m,v,n);at=m.points.take(v);from=m.corners.take(n)
-  }
+  const [m,at,from]=this.mesh(name,v,n);
   const g=m.geometry,{position,normal,uv,color}=g.attributes,xyz=data.xyz,ix=data.indices,out=g.index.array;
   position.array.set(xyz,at*3);uv.array.set(data.uv,at*2);
   const tint=data.tint,col=color.array,half=this.half;
@@ -101,9 +101,14 @@ class CityPool{
  tile(x,z,far){return {pooled:true,visible:false,far,cast:false,x,z:-z,ranges:[],box:new THREE.Box3(),seen:new Map()}}
  remove(tile){
   for(const [m,r] of tile.ranges){
-   m.points.give(r.at,r.v);m.corners.give(r.from,r.n);m.ranges.splice(m.ranges.indexOf(r),1)
+   m.points.give(r.at,r.v);m.corners.give(r.from,r.n);m.ranges.splice(m.ranges.indexOf(r),1);
+   if(!m.ranges.length)this.close(m)
   }
   tile.ranges.length=0;tile.visible=false
+ }
+ close(m){
+  const pages=this.pages.get(m.name);pages.splice(pages.indexOf(m),1);
+  this.meshes.delete(m.pageKey);this.stage.scene.remove(m);m.geometry.dispose()
  }
  // Forget last frame's visibility answers.
  begin(){this.tick++}
@@ -142,7 +147,7 @@ class CityPool{
  }
  clear(){
   for(const m of this.meshes.values()){this.stage.scene.remove(m);m.geometry.dispose()}
-  this.meshes.clear();this.views.clear()
+  this.meshes.clear();this.pages.clear();this.views.clear()
  }
 }
 // Join the fixed parts of a model that share a material. Groups listed in

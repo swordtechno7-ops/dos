@@ -32,22 +32,44 @@ function releaseAfterUpload(t){
  return t
 }
 const runKey='redline.running';
-function markRun(on){try{if(on)localStorage.setItem(runKey,Date.now());else localStorage.removeItem(runKey)}catch(e){}}
-// The mark is still there only if the page died while someone was driving.
+let runStart=0,lastError='';
+function noteError(e){lastError=String(e?.message||e).slice(0,140)}
+// While driving, a short note is kept so that a crash can be explained later.
+function runNote(){
+ const p=summit?.pool,m=race?.you?.ground;
+ return {at:Date.now(),s:Math.round((Date.now()-runStart)/1000),ride:settings.ride,light:!!settings.lean,q:summit?.quality??-1,
+  mb:p?Math.round([...p.meshes.values()].reduce((a,q)=>a+q.points.size*32+q.corners.size*4,0)/1e6):0,tex:summit?.gpu.info.memory.textures??0,geo:summit?.gpu.info.memory.geometries??0,
+  pos:m?Math.round(m.x)+'/'+Math.round(m.z):'',stars:race?.police?.stars||0,late:Math.round(performance.now()-lastRefresh),err:lastError}
+}
+function markRun(on){
+ if(on&&!runStart)runStart=Date.now();if(!on)runStart=0;
+ try{if(on)localStorage.setItem(runKey,JSON.stringify(runNote()));else localStorage.removeItem(runKey)}catch(e){}
+}
+// The note is still there only if the page died while someone was driving.
 function checkLastRun(){
- let died=false;
- try{const at=Number(localStorage.getItem(runKey));died=at>0&&Date.now()-at<864e5;localStorage.removeItem(runKey)}catch(e){}
+ let died=null;
+ try{died=JSON.parse(localStorage.getItem(runKey));localStorage.removeItem(runKey)}catch(e){}
  // Where storage is blocked the window name still survives a reload.
  if(window.name==='lean'){window.name='';if(mobile)settings.lean=true}
- if(died&&mobile&&!settings.lean){settings.lean=true;save();return true}
- return false
+ if(!died?.at||Date.now()-died.at>864e5)return false;
+ settings.crash=died;if(mobile)settings.lean=true;save();return true
+}
+function crashText(c){return 'V21.5 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
+function crashPanel(){
+ dialog('crash','Redline','Last crash');info('The game closed while you were driving. Send a screenshot of this line:');info(crashText(settings.crash));
+ action('OK',()=>{settings.crash=null;save();donePanel()},'',true)
 }
 function setupMemory(){
  const restarted=checkLastRun();
+ addEventListener('error',e=>noteError(e.message));addEventListener('unhandledrejection',e=>noteError(e.reason));
  addEventListener('pagehide',()=>markRun(false));
  document.addEventListener('visibilitychange',()=>markRun(!document.hidden&&state==='drive'));
- if(restarted)setTimeout(()=>coinPop('Light mode is on, because the game closed last time.'),1500)
+ setInterval(()=>{if(state==='drive'&&!document.hidden&&!loading)markRun(true)},2000);
+ if(restarted)setTimeout(()=>{if(state==='home'&&!panel)crashPanel()},600)
 }
+// Restart with the simple renderer when the full one keeps failing.
+function restartSimple(){save();markRun(false);try{window.name='simple'}catch(e){}location.reload()}
+function simpleStart(){if(window.name!=='simple')return false;window.name='';return true}
 // The graphics chip gave up. Start again lighter instead of a frozen picture.
 function graphicsLost(){
  if(mobile){settings.lean=true;try{window.name='lean'}catch(e){}}save();markRun(false);
