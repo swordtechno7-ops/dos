@@ -39,8 +39,10 @@ final class GameTests: XCTestCase {
         let facts = try await run("[loadError,!!summit,mobile,innerWidth>innerHeight,VakeApp.platform,settings.sound].join()")
         print("PAGE", facts)
         try picture("home")
-        _ = try await run("(settings.touchSteer=1,settings.police=false,updateSettings(),start(),1)")
-        try await wait("state==='drive'")
+        // If the graphics stop before the first drive, the game loads once more.
+        // Then press Drive again, as a player would, and say so in the log.
+        try await wait("(state==='home'&&ready&&!loading&&!restarting&&(settings.touchSteer=1,settings.police=false,updateSettings(),start()),state==='drive'&&!loading)")
+        print("RESTARTED", try await run("performance.getEntriesByType('navigation')[0]?.type==='reload'"))
         _ = try await run("(held.gas=1)")
         try await Task.sleep(nanoseconds: 8_000_000_000)
         print("SPEED", try await run("(race.you.v*3.6).toFixed(1)"))

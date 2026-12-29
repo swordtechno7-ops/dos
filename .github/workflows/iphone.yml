@@ -31,7 +31,7 @@ jobs:
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id"
           set -o pipefail
           xcodebuild test -project ios/VakeRush.xcodeproj -scheme VakeRush -destination "id=$id" \
-            -resultBundlePath out/tests.xcresult 2>&1 | tee out.log | grep -E "error:|PAGE|SPEED|PRICE|Test Case|\*\* TEST" || { tail -60 out.log; exit 1; }
+            -resultBundlePath out/tests.xcresult 2>&1 | tee out.log | grep -E "error:|PAGE|RESTARTED|SPEED|PRICE|Test Case|\*\* TEST" || { tail -60 out.log; exit 1; }
       - name: Save pictures
         if: always()
         run: |

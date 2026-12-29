@@ -54,7 +54,7 @@ function checkLastRun(){
  if(!died?.at||Date.now()-died.at>864e5)return false;
  settings.crash=died;if(mobile)settings.lean=true;save();return true
 }
-function crashText(c){return 'V22.0 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
+function crashText(c){return 'V22.1 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
 function crashPanel(){
  dialog('crash','Redline','Last crash');info('The game closed while you were driving. Send a screenshot of this line:');info(crashText(settings.crash));
  action('OK',()=>{settings.crash=null;save();donePanel()},'',true)
@@ -71,7 +71,18 @@ function setupMemory(){
 function restartSimple(){save();markRun(false);try{window.name='simple'}catch(e){}location.reload()}
 function simpleStart(){if(window.name!=='simple')return false;window.name='';return true}
 // The graphics chip gave up. Start again lighter instead of a frozen picture.
+// Graphics that stopped before the first drive cost nothing, so load once more
+// at full quality. The name stays until a drive has begun, so it cannot loop.
+const graphicsGone=()=>!!summit&&world.getContext('webgl2')?.isContextLost()===true;
+function loadAgain(drive){
+ if(window.name||summit?.tick)return false;
+ save();markRun(false);$('loading').hidden=false;window.name=drive?'again':'retry';
+ if(window.name)location.reload();return !!window.name
+}
+let restarting=false;
 function graphicsLost(){
+ if(restarting)return;restarting=true;
+ if(loadAgain(false))return;
  if(mobile){settings.lean=true;try{window.name='lean'}catch(e){}}save();markRun(false);
  dialog('loaderror','Redline','Restarting');info('The phone ran out of graphics memory. The game restarts in light mode. Your progress is saved.');
  setTimeout(()=>location.reload(),2500)

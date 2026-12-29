@@ -5125,7 +5125,7 @@ function checkLastRun(){
  if(!died?.at||Date.now()-died.at>864e5)return false;
  settings.crash=died;if(mobile)settings.lean=true;save();return true
 }
-function crashText(c){return 'V22.0 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
+function crashText(c){return 'V22.1 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
 function crashPanel(){
  dialog('crash','Redline','Last crash');info('The game closed while you were driving. Send a screenshot of this line:');info(crashText(settings.crash));
  action('OK',()=>{settings.crash=null;save();donePanel()},'',true)
@@ -5142,7 +5142,18 @@ function setupMemory(){
 function restartSimple(){save();markRun(false);try{window.name='simple'}catch(e){}location.reload()}
 function simpleStart(){if(window.name!=='simple')return false;window.name='';return true}
 // The graphics chip gave up. Start again lighter instead of a frozen picture.
+// Graphics that stopped before the first drive cost nothing, so load once more
+// at full quality. The name stays until a drive has begun, so it cannot loop.
+const graphicsGone=()=>!!summit&&world.getContext('webgl2')?.isContextLost()===true;
+function loadAgain(drive){
+ if(window.name||summit?.tick)return false;
+ save();markRun(false);$('loading').hidden=false;window.name=drive?'again':'retry';
+ if(window.name)location.reload();return !!window.name
+}
+let restarting=false;
 function graphicsLost(){
+ if(restarting)return;restarting=true;
+ if(loadAgain(false))return;
  if(mobile){settings.lean=true;try{window.name='lean'}catch(e){}}save();markRun(false);
  dialog('loaderror','Redline','Restarting');info('The phone ran out of graphics memory. The game restarts in light mode. Your progress is saved.');
  setTimeout(()=>location.reload(),2500)
@@ -42696,15 +42707,17 @@ async function start(entry){
   await resources;
   if(summit&&!summit.tick)await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
   if(!ready)throw Error('Resource unavailable');
+  if(!restarting&&graphicsGone()&&loadAgain(true)){restarting=true;return}
   race=entry==='park'?new VakeDrive(settings.skill,vakeDensity(),0,settings.cam===2):settings.roam?newDrive():new Race(settings.skill,settings.auto,settings.trial);state='drive';resetLook();notifyTime=0;updateSettings();
   lastTime=0;dirty=true;resize();markRun(true);
   $('banner').hidden=true;$('cue').hidden=true;
-  if(entry==='park'){race.landmark=0;stadiumCamera(1)}else draw(0)
+  if(entry==='park'){race.landmark=0;stadiumCamera(1)}else draw(0);
+  if(/^(retry|again)$/.test(window.name)&&!graphicsGone())window.name=''
  }catch(err){
   loadError=true;console.error(err);home();
   dialog('loaderror','Redline','Loading failed');info('The track could not load. Open the complete HTML file in a browser.');
   action('Try again',start,'',true)
- }finally{$('loading').hidden=true;loading=false}
+ }finally{$('loading').hidden=!restarting;loading=false}
 }
 function drawCruise(r,input){
  const p=r.you,drift=r.drift,slide=r.slideOn||r.chainTime>0&&r.sliding;
@@ -42827,11 +42840,12 @@ setupInstruments();bindControls();setupGarage();setupCabin();setupFree();setupSt
 wheelInput.onDrag=degrees=>{
  if(settings.cam===2&&eye?.inside&&!panel)paintHands(degrees)
 };
-resources=init().then(()=>{if(window.name==='retry')window.name=''}).catch(e=>{
+resources=init().catch(e=>{
  loadError=true;noteError(e);console.error(e);
  // One fresh start, in case the phone stopped the graphics while loading.
  if(!window.name){window.name='retry';setTimeout(()=>location.reload(),900)}
 });
+resources.then(()=>{if(ready&&window.name==='again')start()});
 // Some embedded browsers suspend animation callbacks even on a visible page.
 // Timers continue the same single clock while animation callbacks are late.
 let lastRefresh=0,lastTick=0;

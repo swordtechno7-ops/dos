@@ -530,15 +530,17 @@ async function start(entry){
   await resources;
   if(summit&&!summit.tick)await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
   if(!ready)throw Error('Resource unavailable');
+  if(!restarting&&graphicsGone()&&loadAgain(true)){restarting=true;return}
   race=entry==='park'?new VakeDrive(settings.skill,vakeDensity(),0,settings.cam===2):settings.roam?newDrive():new Race(settings.skill,settings.auto,settings.trial);state='drive';resetLook();notifyTime=0;updateSettings();
   lastTime=0;dirty=true;resize();markRun(true);
   $('banner').hidden=true;$('cue').hidden=true;
-  if(entry==='park'){race.landmark=0;stadiumCamera(1)}else draw(0)
+  if(entry==='park'){race.landmark=0;stadiumCamera(1)}else draw(0);
+  if(/^(retry|again)$/.test(window.name)&&!graphicsGone())window.name=''
  }catch(err){
   loadError=true;console.error(err);home();
   dialog('loaderror','Redline','Loading failed');info('The track could not load. Open the complete HTML file in a browser.');
   action('Try again',start,'',true)
- }finally{$('loading').hidden=true;loading=false}
+ }finally{$('loading').hidden=!restarting;loading=false}
 }
 function drawCruise(r,input){
  const p=r.you,drift=r.drift,slide=r.slideOn||r.chainTime>0&&r.sliding;
@@ -661,11 +663,12 @@ setupInstruments();bindControls();setupGarage();setupCabin();setupFree();setupSt
 wheelInput.onDrag=degrees=>{
  if(settings.cam===2&&eye?.inside&&!panel)paintHands(degrees)
 };
-resources=init().then(()=>{if(window.name==='retry')window.name=''}).catch(e=>{
+resources=init().catch(e=>{
  loadError=true;noteError(e);console.error(e);
  // One fresh start, in case the phone stopped the graphics while loading.
  if(!window.name){window.name='retry';setTimeout(()=>location.reload(),900)}
 });
+resources.then(()=>{if(ready&&window.name==='again')start()});
 // Some embedded browsers suspend animation callbacks even on a visible page.
 // Timers continue the same single clock while animation callbacks are late.
 let lastRefresh=0,lastTick=0;
