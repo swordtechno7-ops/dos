@@ -14,11 +14,16 @@ function readTilt(e){
  if(e.beta===null||e.gamma===null||e.beta===undefined)return;
  const b=e.beta*D2R,g=e.gamma*D2R,a=(screen.orientation?.angle??window.orientation??0)*D2R;
  const x=-cos(b)*sin(g),y=sin(b),right=x*cos(a)-y*sin(a);
+ tiltFrom(right)
+}
+// right is how far the up direction leans towards the right edge of the screen.
+function tiltFrom(right){
  const roll=Math.asin(clamp(-right,-1,1))/D2R,k=clamp((abs(roll)-1.6)/[30,25,20][settings.sensitivity]);
  tilt.value=Math.sign(roll)*k**1.18;tilt.seen=performance.now()
 }
 async function startTilt(){
  if(tilt.on)return true;
+ if(window.VakeNative){VakeNative.tilt(true);return tilt.on=true}
  try{
   const E=window.DeviceOrientationEvent;
   if(!E)return false;

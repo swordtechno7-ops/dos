@@ -1,0 +1,475 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		3CB1060AD6743F9C3F64801E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F6E4C6B349F44EEA24366C1A /* Foundation.framework */; };
+		440F751FF7C57842DE0DBED1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 86E29FE6FC2ACF5DF808E27B /* Assets.xcassets */; };
+		7827A0B88E4460D438AD9EE7 /* SavedProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4322D4FBBB66F40A16170B2C /* SavedProgress.swift */; };
+		7BE01EC48E6210E2F2A48CA6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5562C3BA8789D26D2A553165 /* PrivacyInfo.xcprivacy */; };
+		9E4A92C77BB6FECB9A3D239A /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63D4DD30CC8C52D0282D7F89 /* App.swift */; };
+		AD5A14E9E5B1860A24D8B8B6 /* GameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35A79138D65ACE380C1FB69E /* GameTests.swift */; };
+		BD735C77020D8D0EECE3FB2B /* Shop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CAD5705BC58362B4DBE237A /* Shop.swift */; };
+		C270A13B8AA83AF2DF1B07B5 /* index.html in Resources */ = {isa = PBXBuildFile; fileRef = D7910255DF19EC7C0B0A2F01 /* index.html */; };
+		C5BC4955CD32E8AA9B09030D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F6E4C6B349F44EEA24366C1A /* Foundation.framework */; };
+		EFE2F3C5B6CADE028F81DF70 /* GameController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9FE5A2A3BA1630F789FC66C /* GameController.swift */; };
+		F86057195FF756237FB1B68E /* Products.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 70F2A36A76CB85ACAC48C7AC /* Products.storekit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		47DC27E847FE57AC142FEE9C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2BF677A9A08A86D7F561BFE2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5DB91C67B368F406D18AD192;
+			remoteInfo = VakeRush;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		35A79138D65ACE380C1FB69E /* GameTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameTests.swift; sourceTree = "<group>"; };
+		4322D4FBBB66F40A16170B2C /* SavedProgress.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SavedProgress.swift; sourceTree = "<group>"; };
+		5562C3BA8789D26D2A553165 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		63D4DD30CC8C52D0282D7F89 /* App.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		6CAD5705BC58362B4DBE237A /* Shop.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Shop.swift; sourceTree = "<group>"; };
+		70F2A36A76CB85ACAC48C7AC /* Products.storekit */ = {isa = PBXFileReference; includeInIndex = 1; path = Products.storekit; sourceTree = "<group>"; };
+		86E29FE6FC2ACF5DF808E27B /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9272839EF808E536C36C77B0 /* VakeRush.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VakeRush.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C65CC8111CE06DFE089AEF2C /* VakeRushTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VakeRushTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C9FE5A2A3BA1630F789FC66C /* GameController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GameController.swift; sourceTree = "<group>"; };
+		CD6B0545E3A0EEA269D7292C /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D7910255DF19EC7C0B0A2F01 /* index.html */ = {isa = PBXFileReference; includeInIndex = 1; path = index.html; sourceTree = "<group>"; };
+		F6E4C6B349F44EEA24366C1A /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		27D8D9B92404BCEE49795820 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C5BC4955CD32E8AA9B09030D /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A40BECAF03631C60F3CCB5D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3CB1060AD6743F9C3F64801E /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0A64B2CD7A5AE089350E683A /* VakeRush */ = {
+			isa = PBXGroup;
+			children = (
+				63D4DD30CC8C52D0282D7F89 /* App.swift */,
+				86E29FE6FC2ACF5DF808E27B /* Assets.xcassets */,
+				C9FE5A2A3BA1630F789FC66C /* GameController.swift */,
+				CD6B0545E3A0EEA269D7292C /* Info.plist */,
+				5562C3BA8789D26D2A553165 /* PrivacyInfo.xcprivacy */,
+				4322D4FBBB66F40A16170B2C /* SavedProgress.swift */,
+				6CAD5705BC58362B4DBE237A /* Shop.swift */,
+				D7910255DF19EC7C0B0A2F01 /* index.html */,
+			);
+			name = VakeRush;
+			path = VakeRush;
+			sourceTree = "<group>";
+		};
+		1725616BAAC055E65EBA3805 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				F6E4C6B349F44EEA24366C1A /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		670D6B0AD5DD815D0E567A01 = {
+			isa = PBXGroup;
+			children = (
+				E0C0CBCC15E13B24CAF14D60 /* Products */,
+				93CCB7E2368DFE5120291743 /* Frameworks */,
+				0A64B2CD7A5AE089350E683A /* VakeRush */,
+				AECB57EB4CFBA6DCF245B747 /* VakeRushTests */,
+			);
+			sourceTree = "<group>";
+		};
+		93CCB7E2368DFE5120291743 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				1725616BAAC055E65EBA3805 /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		AECB57EB4CFBA6DCF245B747 /* VakeRushTests */ = {
+			isa = PBXGroup;
+			children = (
+				35A79138D65ACE380C1FB69E /* GameTests.swift */,
+				70F2A36A76CB85ACAC48C7AC /* Products.storekit */,
+			);
+			name = VakeRushTests;
+			path = VakeRushTests;
+			sourceTree = "<group>";
+		};
+		E0C0CBCC15E13B24CAF14D60 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				9272839EF808E536C36C77B0 /* VakeRush.app */,
+				C65CC8111CE06DFE089AEF2C /* VakeRushTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5DB91C67B368F406D18AD192 /* VakeRush */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BA7CAF04279AF8D463FCDFC6 /* Build configuration list for PBXNativeTarget "VakeRush" */;
+			buildPhases = (
+				B5B01B849A0230CDF2AF7CD3 /* Sources */,
+				4A40BECAF03631C60F3CCB5D /* Frameworks */,
+				D0FD8B4D99DF571F6B9BB166 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VakeRush;
+			productName = VakeRush;
+			productReference = 9272839EF808E536C36C77B0 /* VakeRush.app */;
+			productType = "com.apple.product-type.application";
+		};
+		9A3C0504B451076E5D5BFA8F /* VakeRushTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3FC9566B8884191BA0D937E6 /* Build configuration list for PBXNativeTarget "VakeRushTests" */;
+			buildPhases = (
+				F740FE0D36F2586D48AAD90E /* Sources */,
+				27D8D9B92404BCEE49795820 /* Frameworks */,
+				9C4A57BCE2090BC93BE8CC1A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D05CDED6491942A1802721F9 /* PBXTargetDependency */,
+			);
+			name = VakeRushTests;
+			productName = VakeRushTests;
+			productReference = C65CC8111CE06DFE089AEF2C /* VakeRushTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2BF677A9A08A86D7F561BFE2 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 24D8C1FD4B9023631151F6F4 /* Build configuration list for PBXProject "VakeRush" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 670D6B0AD5DD815D0E567A01;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 100;
+			productRefGroup = E0C0CBCC15E13B24CAF14D60 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5DB91C67B368F406D18AD192 /* VakeRush */,
+				9A3C0504B451076E5D5BFA8F /* VakeRushTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		9C4A57BCE2090BC93BE8CC1A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F86057195FF756237FB1B68E /* Products.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D0FD8B4D99DF571F6B9BB166 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				440F751FF7C57842DE0DBED1 /* Assets.xcassets in Resources */,
+				7BE01EC48E6210E2F2A48CA6 /* PrivacyInfo.xcprivacy in Resources */,
+				C270A13B8AA83AF2DF1B07B5 /* index.html in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B5B01B849A0230CDF2AF7CD3 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9E4A92C77BB6FECB9A3D239A /* App.swift in Sources */,
+				EFE2F3C5B6CADE028F81DF70 /* GameController.swift in Sources */,
+				7827A0B88E4460D438AD9EE7 /* SavedProgress.swift in Sources */,
+				BD735C77020D8D0EECE3FB2B /* Shop.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F740FE0D36F2586D48AAD90E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD5A14E9E5B1860A24D8B8B6 /* GameTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D05CDED6491942A1802721F9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = VakeRush;
+			target = 5DB91C67B368F406D18AD192 /* VakeRush */;
+			targetProxy = 47DC27E847FE57AC142FEE9C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		03BF82B4E7705698BC40326B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = VakeRush/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ge.vakerush.game;
+				PRODUCT_NAME = VakeRush;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		74C047FD5ADBF023D3DB0079 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ge.vakerush.game.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/VakeRush.app/VakeRush";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A6F4BA31BDA4F63B40E98AF6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ge.vakerush.game.tests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/VakeRush.app/VakeRush";
+			};
+			name = Debug;
+		};
+		AC242A0DE67DD4C5A5C031CC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		B52A6B872C1EB8D65B289D04 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = VakeRush/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ge.vakerush.game;
+				PRODUCT_NAME = VakeRush;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		DF5EE12FEFF636EDC5492865 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		24D8C1FD4B9023631151F6F4 /* Build configuration list for PBXProject "VakeRush" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DF5EE12FEFF636EDC5492865 /* Debug */,
+				AC242A0DE67DD4C5A5C031CC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3FC9566B8884191BA0D937E6 /* Build configuration list for PBXNativeTarget "VakeRushTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				74C047FD5ADBF023D3DB0079 /* Release */,
+				A6F4BA31BDA4F63B40E98AF6 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BA7CAF04279AF8D463FCDFC6 /* Build configuration list for PBXNativeTarget "VakeRush" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B52A6B872C1EB8D65B289D04 /* Release */,
+				03BF82B4E7705698BC40326B /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2BF677A9A08A86D7F561BFE2 /* Project object */;
+}

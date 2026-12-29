@@ -1,21 +1,24 @@
 // Joins src/ into the single offline page: node tools/build.mjs [output]
+// With --appstore it makes the page inside the iPhone app instead.
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {dirname,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Script} from 'node:vm';
+import {appStoreOrder,appStoreSource} from './appstore-edition.mjs';
+const apple=process.argv.includes('--appstore'),target=process.argv.slice(2).find(a=>!a.startsWith('--'));
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const src=name=>readFileSync(resolve(root,'src',name),'utf8');
+const src=name=>{const text=readFileSync(resolve(root,'src',name),'utf8');return apple?appStoreSource(name,text):text};
 export const order=('three core pipeline assets cars dents vehicle-render pass hud-draw audio wheel garage noise '+
  'pbr-cars batch film highway traffic-bodies landscape mirror summit cabin hands vake-map vake-extra vake-detail vake-streets '+
  'avenue frontage market buildings park landmarks city atlas survey grounds detail stadium real-car-data real-cars scooters scooter-models scooter-hud economy store-key store police cinema phone missions main').split(' ');
 let page=src('shell.html');
-for(const name of order){
+for(const name of apple?appStoreOrder(order):order){
  const code=src(name+'.js');
  if(name!=='three'&&name!=='assets')new Script(code,{filename:name+'.js'}); // stop on a syntax error
  if(/<\/script/i.test(code))throw Error(name+'.js holds a closing script tag');
  page+='<script>'+code+'</script>';
 }
 page+='\n<script type="text/plain" id="font-licenses">'+src('licenses.txt')+'</script>\n</body></html>\n';
-const out=resolve(process.argv[2]||resolve(root,'dist/Alpine-Rush-V21.html'));
+const out=resolve(target||resolve(root,apple?'ios/VakeRush/index.html':'dist/Alpine-Rush-V21.html'));
 mkdirSync(dirname(out),{recursive:true});writeFileSync(out,page);
 console.log(out,(page.length/1048576).toFixed(2)+' MB');

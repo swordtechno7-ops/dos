@@ -1,0 +1,84 @@
+# Builds and tests the iPhone app on GitHub's Macs.
+# "Run workflow" with upload switched on also signs it and sends it to App Store
+# Connect. That needs the four secrets described in ios/README.md.
+name: iPhone app
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['ios/**', '.github/workflows/iphone.yml']
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Send this build to App Store Connect
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test in the iPhone simulator
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep iPhone | head
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices[][]|select(.name|test("^iPhone .*Pro Max"))][-1].udid')
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id"
+          set -o pipefail
+          xcodebuild test -project ios/VakeRush.xcodeproj -scheme VakeRush -destination "id=$id" \
+            -resultBundlePath out/tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee out.log | grep -E "error:|warning: |PAGE|SPEED|PRICE|Test Case|Timed|\*\*" || { tail -60 out.log; exit 1; }
+      - name: Save pictures
+        if: always()
+        run: xcrun xcresulttool export attachments --path out/tests.xcresult --output-path out/pictures || true
+      - name: Build for a real iPhone
+        run: |
+          set -o pipefail
+          xcodebuild archive -project ios/VakeRush.xcodeproj -scheme VakeRush -destination generic/platform=iOS \
+            -archivePath out/VakeRush.xcarchive CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO 2>&1 | tee out.log | grep -E "error:|warning: |\*\*" || { tail -60 out.log; exit 1; }
+          du -sh out/VakeRush.xcarchive/Products/Applications/VakeRush.app
+          plutil -p out/VakeRush.xcarchive/Products/Applications/VakeRush.app/Info.plist | grep -E "DTSDKName|MinimumOS|BundleIdentifier|Version|IconName"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: out/pictures
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: inputs.upload
+        with:
+          name: archive
+          path: out/VakeRush.xcarchive
+          include-hidden-files: true
+          retention-days: 1
+  upload:
+    needs: test
+    if: inputs.upload
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: archive
+          path: VakeRush.xcarchive
+      - name: Sign and send to App Store Connect
+        env:
+          KEY: ${{ secrets.APPLE_API_KEY }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for name in KEY KEY_ID ISSUER TEAM; do [ -n "${!name}" ] || { echo "::error::Add the APPLE_* secrets first, see ios/README.md"; exit 1; }; done
+          key="$RUNNER_TEMP/AuthKey.p8"; umask 077; printf '%s\n' "$KEY" > "$key"; trap 'rm -f "$key"' EXIT
+          chmod +x VakeRush.xcarchive/Products/Applications/VakeRush.app/VakeRush
+          plutil -create xml1 options.plist
+          plutil -insert method -string app-store-connect options.plist
+          plutil -insert destination -string upload options.plist
+          plutil -insert signingStyle -string automatic options.plist
+          plutil -insert teamID -string "$TEAM" options.plist
+          xcodebuild -exportArchive -archivePath VakeRush.xcarchive -exportOptionsPlist options.plist -exportPath out \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
