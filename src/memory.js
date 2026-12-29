@@ -3,7 +3,7 @@
 // Phones close a page that uses too much memory. Pictures are made smaller on
 // a phone, and the canvas behind each picture is emptied once the graphics chip
 // has its own copy. A crash turns on light mode for the next start.
-const signAtlases=new Set(['avShops','avMarket','avLetter','avStops','placeSigns','avPlaces','avSign','avVenues','citySigns','board']);
+const signAtlases=new Set(['avShops','avMarket','avLetter','avStops','avNumbers','placeSigns','avPlaces','avSign','avVenues','citySigns','board']);
 function phoneScale(name,w,h,compact){
  const side=max(w,h);
  if(!compact||side<1024||name==='avLED')return 1;
@@ -54,7 +54,7 @@ function checkLastRun(){
  if(!died?.at||Date.now()-died.at>864e5)return false;
  settings.crash=died;if(mobile)settings.lean=true;save();return true
 }
-function crashText(c){return 'V22.1 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
+function crashText(c){return 'V22.2 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
 function crashPanel(){
  dialog('crash','Redline','Last crash');info('The game closed while you were driving. Send a screenshot of this line:');info(crashText(settings.crash));
  action('OK',()=>{settings.crash=null;save();donePanel()},'',true)

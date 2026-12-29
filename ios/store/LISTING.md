@@ -27,7 +27,7 @@ Two optional vehicles are one-time purchases. Everything else is earned by playi
 
 Vehicle and brand names belong to their owners. The game is not made or endorsed by them.
 
-Map data © OpenStreetMap contributors. Trees from canopy height maps by WRI and Meta, CC BY 4.0. Roofs: contains modified Copernicus Sentinel data 2026.
+Map data © OpenStreetMap contributors. Trees from canopy height maps by WRI and Meta, CC BY 4.0. Roofs and tree kinds: contains modified Copernicus Sentinel data 2025–2026.
 
 ## In-app purchases (both "Non-Consumable")
 

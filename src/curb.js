@@ -76,6 +76,7 @@ function curbCars(r,key,trunks){
    list.push({x,z,y:(y0+y1)/2+.05,a,pitch:atan2(y1-y0,2*g),roll:side*0+.045,style,paint:curbPaint[(seed*5>>>1)%curbPaint.length]})
   }
  }
+ for(const [x,z,a,style,paint] of yardCars)if(floor(x/CITY_TILE)*4096+floor(z/CITY_TILE)===key)list.push({x,z,y:vakeY(x,z)+.13,a,pitch:0,roll:0,style,paint});
  const grid=r.trunkGrid??=new Map();
  for(const c of list){
   const q=realCar(c.style),h=(q.z1-q.z0)/2-.86,x=c.x-sin(c.a)*h,z=c.z-cos(c.a)*h,X=c.x+sin(c.a)*h,Z=c.z+cos(c.a)*h,k=floor(c.x/16)*8192+floor(c.z/16);

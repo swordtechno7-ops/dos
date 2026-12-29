@@ -9,28 +9,26 @@ const canopyCells=(()=>{
  const cells=new Map(),[X,Z]=VakeDetail.origin;
  for(let i=0;i<s.length;i+=7){
   const x=X+at(i,3)/10,z=Z+at(i+3,3)/10,k=floor(x/CITY_TILE)*4096+floor(z/CITY_TILE);
-  if(!cells.has(k))cells.set(k,[]);cells.get(k).push([x,z,at(i+6,1)/2])
+  if(!cells.has(k))cells.set(k,[]);cells.get(k).push([x,z,at(i+6,1)/2,VakeTrees[i/7]])
  }
  return cells
 })();
 // Places drawn by hand keep their own planting.
 function canopyOpen(x,z){
- if(bespokeLot(x,z)||stadiumEntry(x,z)||venueNear(x,z)&&!(x< -1048&&z>40))return false;
+ if(bespokeLot(x,z)||(x< -1000?inYard(x,z):stadiumEntry(x,z))||venueNear(x,z)&&!(x< -1048&&z>40))return false;
  if(x>389&&x<577&&z>281&&z<390||x>1480&&x<1587&&z>-62&&z<56||abs(x-1242)<26&&abs(z+301)<26)return false;
  if(x>-673&&x<-260&&z>-1174&&z<-967&&inTurtleLake(x,z))return false;
  if(x>-916&&x<-520&&(abs(x+.016*z+703)<12||x<-663&&x>-751&&z>149))return false;
  return !(x>-760&&x<-229&&z>128&&z<262)
 }
 function canopyTrees(b,key,streets,lite){
- const hill=(x,z)=>z<-385&&x<-425||x<-880&&z<-190;
  let k=0;
- for(const [x,z,h] of canopyCells.get(key)||[]){
+ for(const [x,z,h,kind] of canopyCells.get(key)||[]){
   if(++k%2&&lite)continue;
   if(!canopyOpen(x,z)||b.trunks.some(t=>abs(t[0]-x)<3&&abs(t[1]-z)<3))continue;
   if(streets.near(x,z).some(q=>roadDistance(q,x,z)<q.w+.9||nearApron(q.u,x,z,1)||nearApron(q.v,x,z,1)))continue;
   const seed=floor(abs(x*7.1+z*3.7)),H=clamp(h*1.14+1.2,4.4,25);
-  if(hill(x,z)&&seed%5<2)b.tree(mountFrame(x,z,0,vakeY(x,z)-.28),0,0,H*1.08,seed%2*2,seed%7,rng(seed),lite);
-  else cityTree(b,x,z,H,seed,lite)
+  cityTree(b,x,z,kind==='y'?max(H,8):H,seed,lite,kind)
  }
 }
 
@@ -214,10 +212,10 @@ function farTile(r,i,j){
   {const q=info?'-':roofOf(data1);planCap(b,roofMaterial[q]||'concrete',ring,base+h,roofTone[q]||(info?1:.8))}
  }
  let k=0;
- for(const [x,z,h] of canopyCells.get(key)||[]){
+ for(const [x,z,h,kind] of canopyCells.get(key)||[]){
   if(++k%3)continue;
   const y=vakeY(x,z)-.4,H=h*1.2+1.4,q=H*.62;
-  for(const t of [k*.7,k*.7+PI/2]){const c=cos(t)*q,s=sin(t)*q;b.quad('platan0',[x-c,y,z-s],[x+c,y,z+s],[x+c,y+H,z+s],[x-c,y+H,z-s],0,0,1,1,.86)}
+  for(const t of [k*.7,k*.7+PI/2]){const c=cos(t)*q,s=sin(t)*q;b.quad(kind==='d'?'platan0':'platan2',[x-c,y,z-s],[x+c,y,z+s],[x+c,y+H,z+s],[x-c,y+H,z-s],0,0,1,1,.86)}
  }
  return b
 }

@@ -2,7 +2,7 @@
 "use strict";
 // Material atlases shared by the PBR and lightweight renderers.
 function citySurfaces(){
- avenueSurfaces();venuePaint();avenueShopsPaint();surveyPaint();groundsPaint();detailPaint();marketPaint();facadePaint();squarePaint();
+ avenueSurfaces();venuePaint();avenueShopsPaint();surveyPaint();groundsPaint();detailPaint();marketPaint();facadePaint();squarePaint();numbersPaint();artPaint();
  bake('vakeAsphalt',512,1024,(c,w,h)=>{
   c.drawImage(tex.road.canvas,0,0,w,h);
   c.fillStyle='#8f9093b0';c.fillRect(0,0,w,h)
@@ -23,6 +23,19 @@ function citySurfaces(){
   const t=art.deciduous;
   bake('platan'+i,512,512,(c,w,h)=>c.drawImage(t,i*t.width*.5,6,t.width*.5,t.height*.98,0,0,w,h),true)
  }
+ // Pines with a full crown on a short trunk, cedars and slim cypresses, as
+ // they stand in Vake Park and around the stadium.
+ const part=(c,i,x,y,w,h,X,Y,Wd,Hd,flip,f)=>{
+  const t=art.trees,a=t.width/4;c.save();c.filter=f;if(flip){c.translate(2*X+Wd,0);c.scale(-1,1)}
+  c.drawImage(t,(i+x)*a,y*t.height,w*a,h*t.height,X,Y,Wd,Hd);c.restore()
+ };
+ const crownTone='brightness(1.12) saturate(.95) hue-rotate(20deg)';
+ bake('platan2',512,512,c=>{
+  part(c,1,.36,.36,.26,.63,214,196,88,316,false,'brightness(.75) saturate(.5)');
+  for(const [x,y,w,h,flip] of [[150,8,214,150,0],[52,74,228,158,1],[226,62,236,164,0],[128,104,250,170,1],[14,156,220,150,0],[270,146,226,158,1],[96,186,214,146,1],[212,196,220,146,0],[158,60,200,150,0],[40,236,200,120,0],[262,232,206,118,1],[150,250,210,110,0]])part(c,1,.02,.01,.96,.35,x,y,w,h,flip,crownTone)
+ },true);
+ bake('platan3',512,512,c=>{part(c,2,0,.01,1,.99,20,0,472,512,false,'brightness(.78) saturate(.6) hue-rotate(28deg)');part(c,2,.05,.2,.9,.6,-10,150,532,250,true,'brightness(.72) saturate(.55) hue-rotate(28deg)')},true);
+ bake('platan4',512,512,c=>{for(const [x,y,w,h,f] of [[186,0,140,512,0],[196,40,120,440,1],[192,170,128,330,0],[206,20,100,420,1]])part(c,2,.04,.01,.92,.97,x,y,w,h,f,'brightness(.5) saturate(.62) hue-rotate(16deg)')},true);
  bake('cityCurb',256,64,(c,w,h)=>{
   c.drawImage(tex.concrete.canvas,0,0,w,h);
   c.fillStyle='#746e67';c.fillRect(0,0,3,h);
@@ -86,7 +99,7 @@ function nearFade(mat,reach){
 function cityMaterials(materials,texFor){
  avenueMaterials(materials,texFor);
  const T=THREE;
- for(const name of ['cityWall0','cityWall1','cityWall2','cityWall3','cityWall4','cityWall5','cityWall6','cityWall7','cityWall8','cityWall9','cityCurb','busLane','citySigns','citySignal','placeSigns','platan0','platan1']){
+ for(const name of ['cityWall0','cityWall1','cityWall2','cityWall3','cityWall4','cityWall5','cityWall6','cityWall7','cityWall8','cityWall9','cityCurb','busLane','citySigns','citySignal','placeSigns','platan0','platan1','platan2','platan3','platan4']){
   const leaf=name.startsWith('platan'),glass=name==='cityWall3',map=texFor(name,!leaf);
   const common={map,vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide};
   if(leaf){
@@ -96,16 +109,16 @@ function cityMaterials(materials,texFor){
   else materials[name]=new T.MeshLambertMaterial({...common,emissiveMap:map,emissive:name==='citySignal'?0xe5fff5:0x454242})
  }
 }
-function cityTree(b,x,z,h,seed,lite){
+function cityTree(b,x,z,h,seed,lite,kind='d'){
  if(shopSightline(x,z)||fuelSites.some(([u,v,a,w,d])=>abs(x-u)<w+1&&abs(z-v)<d*.5+5))return;
  // A solid tree may never stand in a lane, on a street or on another tree.
  if(b.streets&&(laneAt(x,z)<.35||b.streets.near(x,z).some(q=>roadDistance(q,x,z)<q.w+.25)||b.trunks.some(t=>abs(t[0]-x)<.9&&abs(t[1]-z)<.9)))return;
- const y=vakeY(x,z)-.23,r=h*.385;
+ const y=vakeY(x,z)-.23,r=h*(kind==='p'?.36:kind==='c'?.42:.385),leaf='platan'+({p:2,c:3,y:4}[kind]??seed%2);
  b.trunks.push([x,z,.1+h*.014,'Tree']);
  for(let j=0;j<(lite?2:3);j++){
   const a=seed*.79+j*PI/(lite?2:3),dx=cos(a)*r,dz=sin(a)*r;
   const P=(s,t)=>[x+s*dx,y+t*h,z+s*dz];
-  b.quad('platan'+(seed%2),P(-1,0),P(1,0),P(1,1),P(-1,1),0,0,1,1,.91+.09*sin(seed))
+  b.quad(leaf,P(-1,0),P(1,0),P(1,1),P(-1,1),0,0,1,1,.91+.09*sin(seed))
  }
  if(lite){
   const P=(u,v)=>[x+u*r,vakeY(x+u*r,z+v*r)+.066,z+v*r];
@@ -374,7 +387,7 @@ function* cityBlockWork(r,i,j,lite){
    }else cityWall(b,a,rngCell,lite,r.streets)
   }
   for(const mark of data.labels||[])destinationBoard(b,mark);
-  yield;surveyTile(b,data,r.streets,lite);yield;detailTile(b,data,r.streets,lite);yield
+  yield;surveyTile(b,data,r.streets,lite);yield;detailTile(b,data,r.streets,lite);if(!lite)numberPlates(b,key);publicArt(b,key,lite);yield
  }
  if(i>=-7&&i<=-3&&j===1)avenueStreetFurniture(b,i,lite);
  if(i===-7&&j===0)memorialWalk(b,lite);

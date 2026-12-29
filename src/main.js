@@ -419,7 +419,7 @@ function controls(){
  info('Turn the rim with your finger or drag across the center. Release to straighten up. In Vake or Highway, pause to choose Calm, Medium or Quick steering.');
  info(!settings.roam&&settings.auto?'Auto throttle is on. Hold Gas for full power. Brake always takes priority.':'Release Gas to coast. Slide your finger down a pedal to ease the pressure.');
  if(!settings.roam)info('Turn into a bend, tap the handbrake, then steer gently into the slide. Use the camera to switch between Chase, Bumper, Rear quarter and Cockpit.');
- if(settings.city)info('Map © OpenStreetMap contributors, ODbL. Trees from canopy height maps by WRI and Meta, CC BY 4.0. Roofs: contains modified Copernicus Sentinel data 2026.');
+ if(settings.city)info('Map © OpenStreetMap contributors, ODbL. Trees from canopy height maps by WRI and Meta, CC BY 4.0. Roofs and tree kinds: contains modified Copernicus Sentinel data 2025–2026. House numbers from Overture Maps places.');
  action(state==='home'?(settings.roam?settings.drift?'Start drift':'Drive now':settings.trial?'Start run':'Start race'):'Resume',state==='home'?start:donePanel,'',true)
 }
 function preferences(){

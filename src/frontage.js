@@ -69,7 +69,7 @@ function citySolids(streets){
   const p=i=>[-705+7.66*cos(i*PI/24),232.8+7.66*sin(i*PI/24)];
   add(...p(j),...p(j+1),'Fountain')
  }
- stadiumSolids(add);groundsSolids(add);detailSolids(add);
+ stadiumSolids(add);yardSolids(add);artSolids(add);groundsSolids(add);detailSolids(add);
  box(-1085.6,138.6,-.123,34,1.3,0,0,'Gate');
  box(-1096,119.1,-.11,3.24,2.49);
  box(-741,174.4,-.092,7.29,4.78);

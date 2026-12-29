@@ -116,7 +116,7 @@ function avenueMaterials(materials,texFor){
    materials[name]=new T.MeshStandardMaterial({...base,metalness:[.33,.35,.24][n],roughness:[.31,.24,.44][n],envMapIntensity:n===2?.23:.44,emissiveMap:map,emissive:n===2?0x273c49:0x515964,color:n===2?0x94c7db:0xffffff})
   }else if(name==='avBusPaint'||name==='avFence'||name==='avIvy')materials[name]=new T.MeshLambertMaterial({...base,alphaTest:.53});
   else{
-   const lit=['avGlow','avSign','avDisplay','avRetail','avVenues','avFlood','avDrape','avLetter','avShops','avStops','avPlaces','avWindow','avFuel','avMarket'].includes(name);
+   const lit=['avGlow','avSign','avDisplay','avRetail','avVenues','avFlood','avDrape','avLetter','avShops','avStops','avNumbers','avPlaces','avWindow','avFuel','avMarket'].includes(name);
    materials[name]=new T.MeshLambertMaterial({...base,emissiveMap:map,emissive:lit?0x999088:0x373735})
   }
  }
@@ -331,13 +331,13 @@ function avenueZ(x,points=avSouth){
  }
  return points.at(-1)[1]
 }
-function avenueIsland(b,from,to,lower,upper,type,curbs=true){
+function avenueIsland(b,from,to,lower,upper,type,curbs=true,tint=1){
  const n=Math.ceil((to-from)/4);
  const pt=(x,f,y)=>{const z=f(x);return [x,vakeY(x,z)+y,z]};
  const height=type==='road'?.018:.119;
  for(let i=0;i<n;i++){
   const a=mix(from,to,i/n),d=mix(from,to,(i+1)/n),rep=type==='road'?18:4.2;
-  b.quad(type,pt(a,lower,height),pt(a,upper,height),pt(d,upper,height),pt(d,lower,height),.04,a/rep,type==='road'?.96:max(.2,(upper(a)-lower(a))/4),d/rep);
+  b.quad(type,pt(a,lower,height),pt(a,upper,height),pt(d,upper,height),pt(d,lower,height),.04,a/rep,type==='road'?.96:max(.2,(upper(a)-lower(a))/4),d/rep,tint);
   if(!curbs)continue;
   for(const f of [lower,upper]){
    b.quad('cityCurb',pt(a,f,-.07),pt(d,f,-.07),pt(d,f,.146),pt(a,f,.146),0,0,(d-a)*.71,1);

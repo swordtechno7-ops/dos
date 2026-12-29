@@ -136,9 +136,11 @@ function meskhiArena(b,lite){
   avBeam(b,'avRed',a,d,.31);avBeam(b,'avRed',d,at(-54,23,x),.22)
  }
  for(let d=-22;d<22;d+=2){
-  const row=(x,z)=>at(x,23.24+.054*(x+65)+(z===d+1?.42:0),z);
-  for(const j of [d,d+1])b.quad('avTan',row(-77,j),row(-52,j),row(-52,j+1),row(-77,j+1),0,0,2,1,j===d?.93:.69);
-  if(d%4===0)avBeam(b,'avRed',row(-77,d),row(-52,d),.12)
+  // Ribbed red-brown vault: steep at the back, falling gently to the pitch.
+  const row=(t,z,o=0)=>at(-78+28*t,20.4+6.1*sin(PI*(.07+.74*t))+o,z);
+  const n=lite?5:9;
+  for(let i=0;i<n;i++)for(const [mat,o,L] of [['avRib',0,1.05],['avCream',-.16,.62]])b.quad(mat,row(i/n,d,o),row(i/n,d+2,o),row((i+1)/n,d+2,o),row((i+1)/n,d,o),0,0,1,1,L);
+  if(d%4===0||d===20)for(let i=0;i<n;i++){const z=d===20&&d%4?22:d;avBeam(b,'avRed',row(i/n,z,-.3),row((i+1)/n,z,-.3),.1);if(!lite){avBeam(b,'avRed',row(i/n,z,-1.5),row((i+1)/n,z,-1.5),.07);avBeam(b,'avRed',row(i/n,z,i%2?-.3:-1.5),row((i+1)/n,z,i%2?-1.5:-.3),.05)}}
  }
  const screen=block(0,95);
  screen.box('avInk',0,18,0,15.5,7.29,.69);

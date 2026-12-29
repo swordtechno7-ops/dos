@@ -57,6 +57,6 @@ Game coins are earned by playing and cannot be bought. The Dualtron and the Lamb
 | `src/free-camera.js` | camera around the player in Vake: drag, pinch, mouse wheel, first person |
 | `src/vake-roofs.js` | roof material of each building, from satellite pictures (`tools/build_vake_roofs.py`) |
 | `src/curb.js` | cars parked along the side streets, ground-floor windows |
-| `tools/fetch_overture.py`, `build_vake_data.py`, `build_vake_detail.py` | download and convert the map data |
+| `tools/fetch_overture.py`, `build_vake_data.py`, `build_vake_detail.py`, `build_vake_roofs.py`, `build_vake_trees.py`, `build_vake_numbers.py`, `build_vake_art.py` | download and convert the map data |
 
 See `CREDITS.md` for data sources.
