@@ -298,6 +298,7 @@ ScooterRig.prototype.build=function(id){
  fitParts(id,{T,m,s,g,steer,H,B,R,W,shape,add,rod,box,hose,disc,plate,tone,keep});
  const light=partOf(id,'lights').style;
  const model={g,steer,rear,front,s,H,headY,headZ,rake,B,owned,stamp:partStamp(id),hold:{x:shape.w-.055,y:H+shape.rise,z:shape.sweep*.9},pool:light==='under'||light==='full'?m.glow.emissive:null};
+ fuseParts(g,[steer,rear,front]);
  this.models.set(id,model);this.pitcher.add(g);return model
 };
 // The KuKirin display: a faceted hood open to the rider, a gloss panel inside,

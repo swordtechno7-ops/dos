@@ -32,7 +32,7 @@ function realShell(style,detail){
  const q=realCar(style),vertices=[],indices=[],uv=[];
  // Vertex layout matches the other vehicles, so dents work the same way.
  const vert=(x,y,z,u,v,mat,c=1)=>{vertices.push(x,y,z,0,0,0,c,c,c,mat,0);uv.push(u,v);return vertices.length/11-1};
- const {z0,z1,W,belt}=q,L=z1-z0,fine=detail===0,zs=[],n=fine?84:46,ends=fine?16:8;
+ const {z0,z1,W,belt}=q,L=z1-z0,fine=detail===0,zs=[],low=detail>2,n=fine?84:low?30:46,ends=fine?16:low?4:8;
  for(let i=0;i<=ends;i++)zs.push(z0+.34*(i/ends)**2);
  for(let i=1;i<n;i++)zs.push(z0+.34+(L-.68)*i/n);
  for(let i=ends;i>=0;i--)zs.push(z1-.34*(i/ends)**2);
@@ -50,7 +50,7 @@ function realShell(style,detail){
  const bow=(x,z)=>{const t=(abs(x)/W)**2.600;return z-q.bow*t*smooth(z1-.62,z1,z)+q.bow*.72*t*smooth(z0+.55,z0,z)};
  const [sx,sy,sw,sh]=q.uv.side,side=(z,y)=>[sx+sw*(z-q.view[0])/(q.view[1]-q.view[0]),sy+sh*(1-y/q.view[2])];
  const face=(name,x,y)=>{const [a,b,w,h]=q.uv[name],f=q[name];const s=name==='front'?-1:1;return [a+w*clamp(.5+s*x/(2*f[2]),.004,.996),b+h*clamp(1-(y-f[0])/(f[1]-f[0]),.004,.996)]};
- const rows=fine?16:9,seams=new Map(),quad=(a,b,c,d)=>indices.push(a,b,c,a,c,d);
+ const rows=fine?16:low?6:9,seams=new Map(),quad=(a,b,c,d)=>indices.push(a,b,c,a,c,d);
  const pin=(k,i)=>{if(!seams.has(k))seams.set(k,[]);seams.get(k).push(i)};
  for(const s of [-1,1]){
   let last=null;
@@ -65,7 +65,7 @@ function realShell(style,detail){
   })
  }
  // One strip over the car: tail, boot, rear glass, roof, windscreen, bonnet, nose.
- const across=fine?14:8,path=[],first=cols[0],end=cols.at(-1);
+ const across=fine?14:low?4:8,path=[],first=cols[0],end=cols.at(-1);
  const rise=i=>1-(1-i/rows)**1.450;
  for(let i=0;i<rows;i++)path.push([first.z,mix(first.B,first.T,rise(i)),null]);
  cols.forEach((c,i)=>path.push([c.z,c.T,i]));

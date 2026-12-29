@@ -26,7 +26,7 @@ function showShop(r,stop){
 }
 function glanceAngle(dir){
  // On a narrow portrait screen the driver-side mirror is near the edge.
- return dir*(dir<0?1.118+.124*smooth(.63,1.16,innerWidth/innerHeight):1.242)
+ return dir*(dir<0?1.118+.124*smooth(.63,1.16,viewW()/viewH()):1.242)
 }
 function aimHead(s){
  const g=glance;
@@ -46,18 +46,18 @@ function setupOrbit(){
  surface.onpointerdown=e=>{
   if(o.touch||state!=='drive'||settings.cam!==0||panel||e.button!==0)return;
   e.preventDefault();
-  o.touch={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:o.yaw,lift:o.lift,moved:false};
+  o.touch={id:e.pointerId,x:atX(e),y:atY(e),yaw:o.yaw,lift:o.lift,moved:false};
   o.target=o.yaw;o.height=o.lift;
   try{surface.setPointerCapture(e.pointerId)}catch(_){}
  };
  surface.onpointermove=e=>{
   const p=o.touch;
   if(!p||p.id!==e.pointerId)return;
-  const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  const dx=atX(e)-p.x,dy=atY(e)-p.y;
   if(!p.moved&&hypot(dx,dy)<4)return;
   p.moved=true;
-  o.target=p.yaw+dx*TAU/max(265,min(innerWidth*.81,innerHeight*1.46));
-  o.height=clamp(p.lift-dy*5.82/innerHeight,-.96,2.56)
+  o.target=p.yaw+dx*TAU/max(265,min(viewW()*.81,viewH()*1.46));
+  o.height=clamp(p.lift-dy*5.82/viewH(),-.96,2.56)
  };
  const end=e=>{
   if(o.touch?.id!==e.pointerId)return;
@@ -78,6 +78,8 @@ function advanceOrbit(r,dt){
   const loops=TAU*Math.round(o.target/TAU);
   o.target-=loops;o.yaw-=loops
  }
+ // On a phone both thumbs are busy, so the view returns behind the driver.
+ if(mobile&&r.city&&!o.touch&&!held&&(o.target||o.height)&&r.shopGlance===undefined&&r.you.v>2.5){if((o.idle=(o.idle||0)+dt)>3.5)orbitSnap(0)}else o.idle=0;
  o.yaw=approach(o.yaw,o.target,o.touch?29:12,dt);o.lift=approach(o.lift,o.height,17,dt);
  if(abs(o.yaw-o.target)<.0008)o.yaw=o.target;
  if(abs(o.lift-o.height)<.001)o.lift=o.height;
@@ -98,18 +100,18 @@ function setupCabin(){
  el.onpointerdown=e=>{
   if(g.anchor||state!=='drive'||settings.cam!==2||panel||e.button!==0)return;
   e.preventDefault();
-  g.anchor={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:g.yaw,pitch:g.pitch,moved:false};
+  g.anchor={id:e.pointerId,x:atX(e),y:atY(e),yaw:g.yaw,pitch:g.pitch,moved:false};
   g.goal=g.yaw;g.level=g.pitch;g.pinned=0;
   try{el.setPointerCapture(e.pointerId)}catch(_){}
  };
  el.onpointermove=e=>{
   const a=g.anchor;
   if(!a||a.id!==e.pointerId)return;
-  const dx=e.clientX-a.x,dy=e.clientY-a.y;
+  const dx=atX(e)-a.x,dy=atY(e)-a.y;
   if(hypot(dx,dy)>4)a.moved=true;
   // A third of the width is about one quarter-turn on a landscape display.
-  g.goal=clamp(a.yaw+dx*1.62/max(133,min(innerWidth*.372,innerHeight*.76)),-1.93,1.93);
-  g.level=clamp(a.pitch-dy*.76/innerHeight,-.21,.188)
+  g.goal=clamp(a.yaw+dx*1.62/max(133,min(viewW()*.372,viewH()*.76)),-1.93,1.93);
+  g.level=clamp(a.pitch-dy*.76/viewH(),-.21,.188)
  };
  const finish=e=>{
   const a=g.anchor;if(!a||a.id!==e.pointerId)return;
@@ -139,7 +141,7 @@ function advanceLook(r,dt){
 // projection as the world. Planes are measured in mm relative to the driver's eye.
 function driverSpace(e){
  const ca=cos(e.side),sa=sin(e.side),shift=e.parallax*1000,reach=e.reach*1000;
- const w=innerWidth,h=innerHeight,f=e.f*w/W,ox=w*.5,oy=e.center*h/H;
+ const w=viewW(),h=viewH(),f=e.f*w/W,ox=w*.5,oy=e.center*h/H;
  function pt(x,y,z){
   x-=shift;z-=reach;
   return [x*ca-z*sa,y,x*sa+z*ca]
@@ -186,7 +188,7 @@ function paintCabin(r){
   paintPaddles($('shiftPaddles'));
   paintDoor($('doorL'),false);paintDoor($('doorR'),true);paintSeat($('passenger'))
  }
- const stamp=[innerWidth,innerHeight,W,H,eye.side,eye.center,Math.round(eye.f*1.5),g.paint,!!mirrorBox].join('/');
+ const stamp=[viewW(),viewH(),W,H,eye.side,eye.center,Math.round(eye.f*1.5),g.paint,!!mirrorBox].join('/');
  if(stamp===g.stamp)return;g.stamp=stamp;
  const s=driverSpace(eye),{w,h,plane}=s;
  plane('doorL',[-523,165,-791],[0,0,1.087],[0,.844,0]);

@@ -48,9 +48,9 @@ function plantTrunks(r,key,trunks){
 function trunksAt(r,x,z){
  const grid=r.trunkGrid,out=[];
  if(!grid?.size)return out;
- for(let i=floor((x-3)/16);i<=floor((x+3)/16);i++)for(let j=floor((z-3)/16);j<=floor((z+3)/16);j++){
+ for(let i=floor((x-5)/16);i<=floor((x+5)/16);i++)for(let j=floor((z-5)/16);j<=floor((z+5)/16);j++){
   const c=grid.get(i*8192+j);
-  if(c)for(const t of c)if(abs(t.x-x)<3&&abs(t.z-z)<3)out.push(t)
+  if(c)for(const t of c)if(x>t.l-3&&x<t.r+3&&z>t.b-3&&z<t.t+3)out.push(t)
  }
  return out
 }
@@ -227,20 +227,21 @@ function farCity(stage,r,shown){
   const d=hypot((i+.5)*CITY_TILE-p.x,(j+.5)*CITY_TILE-p.z),k=i*4096+j;
   if(d>radius)continue;
   const g=far.get(k);
-  if(g)g.visible=!shown.has(k)||!shown.get(k);
-  else if(!shown.get(k))want.push([d,i,j,k])
+  const near=shown.get(k)?.visible;
+  if(g)g.visible=!near;
+  else if(!near)want.push([d,i,j,k])
  }
  want.sort((a,b)=>a[0]-b[0]);
  const start=performance.now(),limit=r.vista||!far.size?400:stage.compact?2.5:4;
  for(const [,i,j,k] of want){
-  const g=farTile(r,i,j).build(stage.materials);
-  for(const o of g.children){o.castShadow=o.receiveShadow=false;o.layers.set(1);o.matrixAutoUpdate=false}
-  stage.scene.add(g);far.set(k,g);
+  const g=stage.pool.tile((i+.5)*CITY_TILE,(j+.5)*CITY_TILE,1);
+  for(const [name,data] of farTile(r,i,j).layers)stage.pool.put(g,name,data);
+  g.visible=true;far.set(k,g);
   if(performance.now()-start>limit)break
  }
  for(const [k,g] of far){
   const i=Math.round(k/4096),j=k-i*4096;
-  if(hypot((i+.5)*CITY_TILE-p.x,(j+.5)*CITY_TILE-p.z)>radius+240){stage.scene.remove(g);g.children.forEach(o=>o.geometry.dispose());far.delete(k)}
+  if(hypot((i+.5)*CITY_TILE-p.x,(j+.5)*CITY_TILE-p.z)>radius+240){stage.pool.remove(g);far.delete(k)}
   else if(hypot((i+.5)*CITY_TILE-p.x,(j+.5)*CITY_TILE-p.z)>radius)g.visible=false
  }
 }

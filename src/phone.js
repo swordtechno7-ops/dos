@@ -12,7 +12,7 @@ function buzz(pattern){
 // phone like a wheel steers, however far back the driver holds it.
 function readTilt(e){
  if(e.beta===null||e.gamma===null||e.beta===undefined)return;
- const b=e.beta*D2R,g=e.gamma*D2R,a=(screen.orientation?.angle??window.orientation??0)*D2R;
+ const b=e.beta*D2R,g=e.gamma*D2R,a=((screen.orientation?.angle??window.orientation??0)+(turn.on?90:0))*D2R;
  const x=-cos(b)*sin(g),y=sin(b),right=x*cos(a)-y*sin(a);
  tiltFrom(right)
 }

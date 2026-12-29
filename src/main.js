@@ -25,8 +25,8 @@ let race=null,state='home',panel='',mobile=navigator.maxTouchPoints>0||matchMedi
 let lastTime=0,dirty=false,loading=false,ready=false,loadError=false,notifyText='',notifyTime=0,notifyTitle='';
 let keyboard=new Set(),held={},touch=new Map(),ratio=1;
 function resize(){
- wheelInput.reset();
- let w=innerWidth,h=innerHeight;
+ wheelInput.reset();turnPage();
+ let w=viewW(),h=viewH();
  const pixels=software?(state==='garage'?1600000:settings.graphics===1?1070000:settings.graphics===2?397000:678000):
   settings.graphics===1?(mobile?2380000:3670000):settings.graphics===2?1040000:mobile?1760000:2570000;
  ratio=min(2.3,software?1.82:max(1.05,devicePixelRatio||1),sqrt(pixels/(w*h)));
@@ -119,7 +119,7 @@ function bindControls(){
   b.onpointerdown=e=>{
    if(panel||state!=='drive'||(e.pointerType==='mouse'&&e.button!==0))return;
    e.preventDefault();
-   touch.set(e.pointerId,{id,origin:e.clientY,travel:max(55,b.clientHeight*.8),level:1});buzz(7);
+   touch.set(e.pointerId,{id,origin:atY(e),travel:max(55,b.clientHeight*.8),level:1});buzz(7);
    try{b.setPointerCapture(e.pointerId)}catch(_){}
    refreshPads()
   };
@@ -130,9 +130,9 @@ function bindControls(){
    // A single thumb may roll from gas to brake.
    // Pointer capture deliberately stays with the original control.
    if(active.id!==over&&pads.includes(over)){
-    active.id=over;active.origin=e.clientY;active.travel=max(55,$(over).clientHeight*.8)
+    active.id=over;active.origin=atY(e);active.travel=max(55,$(over).clientHeight*.8)
    }
-   active.level=flat(active.id)?1:clamp(1-(e.clientY-active.origin-8)/active.travel);
+   active.level=flat(active.id)?1:clamp(1-(atY(e)-active.origin-8)/active.travel);
    refreshPads()
   }
   b.onlostpointercapture=releasePad
@@ -199,13 +199,13 @@ function bindControls(){
   if(k==='KeyM'&&!e.repeat){e.preventDefault();changeMirror();return}
   if(k==='KeyR'&&!e.repeat){e.preventDefault();restartNow();return}
   if(['Space','KeyH','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyS','KeyW'].includes(k)){
-   e.preventDefault();if(mobile&&!touch.size&&navigator.maxTouchPoints===0&&innerWidth>1024){mobile=false;updateSettings()}keyboard.add(k)
+   e.preventDefault();if(mobile&&!touch.size&&navigator.maxTouchPoints===0&&viewW()>1024){mobile=false;updateSettings()}keyboard.add(k)
   }
  });
  addEventListener('keyup',e=>keyboard.delete(e.code));
  addEventListener('blur',()=>{clearInput();pause()});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();pause()}lastTime=0});
- addEventListener('resize',resize);
+ addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,260));
  $('vake').onclick=()=>chooseMode(false,true,false,true);
  $('cityMap').onclick=()=>cityGuide();
  for(const [i,id] of ['backToCar','aerialView','gateView','pitchView'].entries())$(id).onclick=()=>stadiumCamera(i);
@@ -215,14 +215,14 @@ function bindControls(){
  const scene=$('overview');let pan;
  scene.onpointerdown=e=>{
   if(!race||!inParkShot(race)||e.target.closest('button')||pan)return;
-  pan={x:e.clientX,y:e.clientY,yaw:race.parkYaw,tilt:race.parkPitch,id:e.pointerId};
+  pan={x:atX(e),y:atY(e),yaw:race.parkYaw,tilt:race.parkPitch,id:e.pointerId};
   scene.setPointerCapture(e.pointerId)
  };
  scene.onpointermove=e=>{
   if(pan?.id!==e.pointerId||!race||!inParkShot(race))return;
-  const k=1.34/max(275,min(innerWidth,innerHeight));
-  race.parkYaw=pan.yaw+(pan.x-e.clientX)*k;
-  race.parkPitch=clamp(pan.tilt+(e.clientY-pan.y)*k,-.72,.94);dirty=true
+  const k=1.34/max(275,min(viewW(),viewH()));
+  race.parkYaw=pan.yaw+(pan.x-atX(e))*k;
+  race.parkPitch=clamp(pan.tilt+(atY(e)-pan.y)*k,-.72,.94);dirty=true
  };
  scene.onlostpointercapture=()=>{pan=null};
  $('wander').onclick=()=>chooseMode(false,true);

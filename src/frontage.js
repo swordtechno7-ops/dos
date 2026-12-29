@@ -26,10 +26,11 @@ const localXZ=(x,z,a,u,d)=>[x+u*cos(a)+d*sin(a),z-u*sin(a)+d*cos(a)];
 const fuelIslands=d=>[-.242*d,.242*d];
 function citySolids(streets){
  const grid=new Map();
- const add=(x,z,X,Z,type='Building')=>{
+ const heights={Railing:1.1,Fountain:.6,Pump:4,Sign:5,Gate:9,Stand:5,'Site fence':2.2,'Bus stop':2.7};
+ const add=(x,z,X,Z,type='Building',h=heights[type]||99)=>{
   const dx=X-x,dz=Z-z,len=dx*dx+dz*dz;
   if(len<.0001)return;
-  const edge={x,z,dx,dz,len,type,l:min(x,X),r:max(x,X),b:min(z,Z),t:max(z,Z)};
+  const edge={x,z,dx,dz,len,type,h,l:min(x,X),r:max(x,X),b:min(z,Z),t:max(z,Z)};
   for(let i=floor((edge.l-9)/32);i<=floor((edge.r+9)/32);i++)
    for(let j=floor((edge.b-9)/32);j<=floor((edge.t+9)/32);j++){
     const key=i*8192+j;
@@ -58,7 +59,7 @@ function citySolids(streets){
   for(const v of fuelIslands(d))box(x,z,a,1.06,4.2,0,v,'Pump');
   box(x,z,a,1.53,.44,w*.5-1,d*.5-1,'Sign')
  }
- for(const p of barrierPieces(streets))add(p.x,p.z,p.X,p.Z,['Fence','Wall','Wall','Hedge'][p.kind]);
+ for(const p of barrierPieces(streets))add(p.x,p.z,p.X,p.Z,['Fence','Wall','Wall','Hedge'][p.kind],p.h);
  // Visible walls, atlas and collision edges all read the same local metres.
  for(const s of [-1,1]){
   box(-705+s*16.22,180.6,0,18.4,.68,0,0,'Railing')
@@ -117,13 +118,17 @@ function facadeContact(r,x,z){
  }
  return [x,z]
 }
-function wallCamera(r,x,z,dx,dz,range){
+// How far the camera can back away from the driver. The line of sight starts at
+// height y and rises with the slope, so it may pass over a low wall. Mesh
+// fences never hide anyone.
+function wallCamera(r,x,z,dx,dz,range,y=vakeY(x,z)+1.1,rise=.2){
  for(const w of wallsAt(r,x,z)){
+  if(w.type==='Fence')continue;
   const det=dx*w.dz-dz*w.dx;
   if(abs(det)<.0001)continue;
   const s=((w.x-x)*w.dz-(w.z-z)*w.dx)/det;
   const t=((w.x-x)*dz-(w.z-z)*dx)/det;
-  if(s>.3&&s<range+.38&&t>=0&&t<=1)range=max(.74,s-.38)
+  if(s>.12&&s<range+.38&&t>=0&&t<=1&&y+rise*s<vakeY(x+dx*s,z+dz*s)+w.h+.3)range=max(.6,s-.38)
  }
  return range
 }

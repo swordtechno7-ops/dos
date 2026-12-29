@@ -8,12 +8,18 @@ import {appStoreOrder,appStoreSource} from './appstore-edition.mjs';
 const apple=process.argv.includes('--appstore'),target=process.argv.slice(2).find(a=>!a.startsWith('--'));
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const src=name=>{const text=readFileSync(resolve(root,'src',name),'utf8');return apple?appStoreSource(name,text):text};
-export const order=('three core pipeline assets cars dents vehicle-render pass hud-draw audio wheel garage noise '+
- 'pbr-cars batch film highway traffic-bodies landscape mirror summit cabin hands vake-map vake-extra vake-detail vake-streets '+
+export const order=('three turn core pipeline assets cars dents vehicle-render pass hud-draw audio wheel garage noise '+
+ 'pbr-cars batch pool curb film highway traffic-bodies landscape mirror summit cabin hands vake-map vake-extra vake-detail vake-streets '+
  'avenue frontage market buildings park landmarks city atlas survey grounds detail stadium real-car-data real-cars scooters scooter-parts scooter-models scooter-hud economy store-key store police cinema phone missions main').split(' ');
 let page=src('shell.html');
 for(const name of apple?appStoreOrder(order):order){
- const code=src(name+'.js');
+ let code=src(name+'.js');
+ if(name==='three'){
+  // Range meshes (src/pool.js) draw many parts of one buffer in a single call.
+  const from='if(r.isBatchedMesh)_.renderMultiDraw(';
+  if(code.split(from).length!==2)throw Error('three.js changed: multi draw hook not found');
+  code=code.replace(from,'if(r.isBatchedMesh||r.isRangeMesh)_.renderMultiDraw(')
+ }
  if(name!=='three'&&name!=='assets')new Script(code,{filename:name+'.js'}); // stop on a syntax error
  if(/<\/script/i.test(code))throw Error(name+'.js holds a closing script tag');
  page+='<script>'+code+'</script>';

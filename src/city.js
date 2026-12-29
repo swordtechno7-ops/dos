@@ -67,13 +67,31 @@ function citySurfaces(){
  // The Vake skyline uses a lower horizon than the alpine panorama.
  vakeRidge()
 }
+// Leaves right in front of the lens, or on the line from the lens to the
+// driver, dissolve instead of covering them.
+const leafSight={value:null};
+function nearFade(mat,reach){
+ leafSight.value??=new THREE.Vector4();
+ const before=mat.onBeforeCompile,key=mat.customProgramCacheKey?.()||'';
+ mat.customProgramCacheKey=()=>'fade'+reach+key;
+ mat.onBeforeCompile=(s,g)=>{
+  before?.call(mat,s,g);s.uniforms.leafSight=leafSight;
+  s.fragmentShader='uniform vec4 leafSight;\n'+s.fragmentShader.replace('#include <alphatest_fragment>',`#include <alphatest_fragment>
+   {float n=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+   if(smoothstep(${(reach*.35).toFixed(2)},${reach.toFixed(2)},length(vViewPosition))<n)discard;
+   float along=dot(-vViewPosition,leafSight.xyz)/max(.01,dot(leafSight.xyz,leafSight.xyz));
+   if(leafSight.w>0.&&along>0.&&along<.97&&smoothstep(.75,1.7,length(-vViewPosition-leafSight.xyz*along))<n)discard;}`)
+ }
+}
 function cityMaterials(materials,texFor){
  avenueMaterials(materials,texFor);
  const T=THREE;
  for(const name of ['cityWall0','cityWall1','cityWall2','cityWall3','cityWall4','cityWall5','cityWall6','cityWall7','cityWall8','cityWall9','cityCurb','busLane','citySigns','citySignal','placeSigns','platan0','platan1']){
   const leaf=name.startsWith('platan'),glass=name==='cityWall3',map=texFor(name,!leaf);
   const common={map,vertexColors:true,side:T.DoubleSide,shadowSide:T.DoubleSide};
-  if(leaf)materials[name]=new T.MeshLambertMaterial({...common,alphaTest:.36,color:0x9ea180,emissiveMap:map,emissive:0x82847a});
+  if(leaf){
+   materials[name]=new T.MeshLambertMaterial({...common,alphaTest:.36,color:0x9ea180,emissiveMap:map,emissive:0x82847a});nearFade(materials[name],3.6)
+  }
   else if(glass||name==='busLane')materials[name]=new T.MeshStandardMaterial({...common,roughness:glass?.24:.67,metalness:glass?.42:.036,envMapIntensity:.63});
   else materials[name]=new T.MeshLambertMaterial({...common,emissiveMap:map,emissive:name==='citySignal'?0xe5fff5:0x454242})
  }
@@ -130,7 +148,10 @@ function cityWall(b,data,rand,lite,streets){
    const P=(u,v)=>[mix(x,X,u)+a,mix(y,Y,u)+v,mix(z,Z,u)+d];
    b.quad('avInk',P(0,3.55),P(1,3.55),P(1,3.85),P(0,3.85));
    for(let k=0;k<w-.49;k+=3.3)b.quad('avSteel',P(k/w,-.29),P((k+.17)/w,-.29),P((k+.17)/w,3.64),P(k/w,3.64))
-  }else b.quad(foot,[x,y-.51,z],[X,Y-.51,Z],[X,Y+3.8,Z],[x,y+3.8,z],0,0,w/5.41,1,.78)
+  }else{
+   b.quad(foot,[x,y-.51,z],[X,Y-.51,Z],[X,Y+3.8,Z],[x,y+3.8,z],0,0,w/5.41,1,.86);
+   if(!lite&&w>4.3&&(info||levels>3)&&!edgeHasShop(x,z,X,Z))groundFloor(b,x,z,X,Z,w,winding,floor(abs(x*2+Z*9)),w>6.7)
+  }
  }
  if(info)planCap(b,'slate',planLoop(info.osm),roof);
  else surveyRoof(b,ring,roof,top,levels||4,lite)
@@ -319,6 +340,12 @@ function districtIndex(r){
  return tiles
 }
 function cityBlock(r,i,j,lite){
+ const work=cityBlockWork(r,i,j,lite);let step;
+ while(!(step=work.next()).done);
+ return step.value
+}
+// The same square in small steps, so a phone can build it between frames.
+function* cityBlockWork(r,i,j,lite){
  const x0=i*CITY_TILE,z0=j*CITY_TILE,key=i*4096+j;
  const b=new MountainBatch(),data=districtIndex(r).get(key),rngCell=rng(653742+37*key);
  b.streets=r.streets;
@@ -336,31 +363,32 @@ function cityBlock(r,i,j,lite){
    b.quad('tarmac',Q(-1.44,-2.91,.064),Q(1.44,-2.91,.064),Q(1.44,2.91,.064),Q(-1.44,2.91,.064),0,0,.5,1,.95);
    for(const u of [-1.36,1.27])b.quad('stripe',Q(u,-2.61,.092),Q(u+.086,-2.61,.092),Q(u+.086,2.61,.092),Q(u,2.61,.092),0,0,.45,1,.86)
   }
-  groundsTile(b,data,lite);
+  yield;groundsTile(b,data,lite);yield;
   for(const path of data.paths||[])sidePath(b,path,r.streets,lite);
-  for(const ix of data.roads)cityRoad(b,r.streets.edges[ix],ix,r.streets,lite);
+  for(const ix of data.roads){cityRoad(b,r.streets.edges[ix],ix,r.streets,lite);yield}
   for(const a of data.walls){
+   yield;
    if(mappedBuilding(b,a,lite)||avenueBuildings(b,a,lite)||venueReplace(a))continue;
    if(a[2]< -592&&a[1]< -300){
     hillsideHouse(b,a,lite)
    }else cityWall(b,a,rngCell,lite,r.streets)
   }
   for(const mark of data.labels||[])destinationBoard(b,mark);
-  surveyTile(b,data,r.streets,lite);detailTile(b,data,r.streets,lite)
+  yield;surveyTile(b,data,r.streets,lite);yield;detailTile(b,data,r.streets,lite);yield
  }
  if(i>=-7&&i<=-3&&j===1)avenueStreetFurniture(b,i,lite);
  if(i===-7&&j===0)memorialWalk(b,lite);
  if(i===-3&&j===1)axisTowers(b,lite);
- frontageTile(b,i,j,lite);
- mixedFronts(b,i,j,lite);
- retailBlock(b,i,j,lite);
- venueBlock(b,i,j,lite);
+ yield;frontageTile(b,i,j,lite);
+ yield;mixedFronts(b,i,j,lite);
+ yield;retailBlock(b,i,j,lite);
+ yield;venueBlock(b,i,j,lite);yield;
  if(i===-10&&j===1)stadiumGates(b,lite);
  if(i===-11&&j===-1)meskhiArena(b,lite);
  if(i>=-13&&i<=-8&&j>=-2&&j<=2)stadiumDistrict(b,i,j,lite);
  if(i===-5&&j===-10)turtleLake(b,lite);
  if(i>=-7&&i<=-5&&j>=-9&&j<=1)lakeTram(b,i,j,lite);
- canopyTrees(b,key,r.streets,lite);
+ yield;canopyTrees(b,key,r.streets,lite);yield;
  if(data){
   for(const {e,d} of data.crossings||[]){
    const at=(u,v)=>{const [x,z]=streetPoint(e,d+v,u);return [x,vakeY(x,z)+.073,z]};
@@ -413,49 +441,56 @@ function vakeTiles(r,stage,rear=false){
   keep.add(k);
   let batch=cache.get(k);
   if(!batch){
-   if(calm&&d>205){later.push([d,a,z,k]);continue}
+   if(calm&&d>(stage.work?.k===k?95:130)){later.push([d-(forward>0?60:0),a,z,k]);continue}
    batch=cityTileAdd(r,stage,cache,a,z,k,lite)
   }
   if(lite)projectTerrain(batch,d<126,true);
   else{
-   batch.visible=true;
-   for(const o of batch.children){
-    o.castShadow=o.userData.cast&&d<(r.vista?195:shade);
-    o.receiveShadow=d<154;o.layers.set(d<144?0:1)
-   }
+   batch.visible=true;batch.cast=d<(r.vista?195:shade);batch.far=d<144?0:1
   }
  }
  if(later.length){
-  later.sort((a,b)=>a[0]-b[0]);
-  const [d,a,z,k]=later[0],b=cityTileAdd(r,stage,cache,a,z,k,lite);
-  for(const o of b.children){o.castShadow=false;o.receiveShadow=false;o.layers.set(1)}
+  // Finish the square in hand first, then take the nearest.
+  if(!stage.work||!later.some(q=>q[3]===stage.work.k)){
+   later.sort((a,b)=>a[0]-b[0]);
+   const [,a,z,k]=later[0];stage.work={k,a,z,steps:cityTileSteps(r,stage,cache,a,z,k)}
+  }
+  const stop=performance.now()+(stage.compact?2.2:4);
+  do{if(stage.work.steps.next().done){stage.work=null;break}}while(performance.now()<stop)
  }
  if(!rear)for(const [k,b] of cache)if(!keep.has(k)){
   const u=Math.round(k/4096);
   if(abs(u-i)<=n&&abs(k-u*4096-j)<=n){
    if(stage)b.visible=false;continue
   }
-  if(stage){stage.scene.remove(b);b.traverse(o=>o.geometry?.dispose())}
+  if(stage)stage.pool.remove(b);
   cache.delete(k)
  }
- if(stage&&!rear&&settings.graphics!==2)farCity(stage,r,new Map([...cache].map(([k,b])=>[k,b.visible])))
+ if(stage&&!rear){farCity(stage,r,cache);stage.pool.settle()}
 }
 function cityTileAdd(r,stage,cache,a,z,k,lite){
- let batch=cityBlock(r,a,z,lite);
- plantTrunks(r,k,batch.trunks);
  if(stage){
-  const skip=['avJet','avSquare','road','stripe','busLane','grass','paving','avCycle'].map(n=>stage.materials[n]);
-  batch=batch.build(stage.materials);stage.scene.add(batch);
-  for(const o of batch.children)o.userData.cast=!skip.includes(o.material)
+  const steps=stage.work?.k===k?stage.work.steps:cityTileSteps(r,stage,cache,a,z,k);
+  if(stage.work?.k===k)stage.work=null;
+  while(!steps.next().done);
+  return cache.get(k)
  }
- cache.set(k,batch);return batch
+ const batch=cityBlock(r,a,z,lite);
+ plantTrunks(r,k,batch.trunks);cache.set(k,batch);return batch
+}
+function* cityTileSteps(r,stage,cache,a,z,k){
+ const batch=yield* cityBlockWork(r,a,z,false),tile=stage.pool.tile((a+.5)*CITY_TILE,(z+.5)*CITY_TILE,1);
+ try{for(const [name,data] of batch.layers){stage.pool.put(tile,name,data);yield}}
+ finally{if(cache.get(k)!==tile&&tile.ranges.length<batch.layers.size)stage.pool.remove(tile)}
+ plantTrunks(r,k,batch.trunks);curbCars(r,k,batch.trunks);cache.set(k,tile)
 }
 function cityStage(stage,r){
  if(stage.environment!==r){
   stage.clearWorld();stage.environment=r;stage.garage.visible=false;stage.face=-1
  }
+ stage.pool??=new CityPool(stage);stage.pool.begin();
  stage.materials.ocean.uniforms.clock.value=r.clock%3600;
- vakeTiles(r,stage)
+ vakeTiles(r,stage);drawCurbCars(stage,r)
 }
 function waitingShelter(b,p,lite){
  // Steel posts, a cantilevered roof, backlit timetable and a timber bench.

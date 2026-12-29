@@ -272,7 +272,9 @@ function policeStage(stage,r){
  const g=stage.chopper,{rotor,lamp,beam,spot}=g.userData,on=!!f&&!r.vista;
  let near=null,best=48;
  if(on)for(const v of f.units){const d=hypot(v.ground.x-r.you.ground.x,v.ground.z-r.you.ground.z);if(!v.leaving&&d<best){best=d;near=v}}
- const night=stage.night||0;for(const l of [...stage.siren,spot])l.visible=on&&night>.2;
+ const night=stage.night||0;
+ // Always the same number of lamps after dark: a change would rebuild every shader.
+ for(const l of [...stage.siren,spot])l.visible=night>.2&&!!r.city;
  const t=on?f.time:0,flash=(k)=>{const q=(t*2.6+k*.5)%1;return q<.12||q>.2&&q<.32?1:0};
  stage.siren.forEach((l,i)=>{
   l.intensity=near?flash(i)*(10+34*night)*smooth(48,20,best):0;

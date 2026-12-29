@@ -96,8 +96,13 @@ function drawBarrier(b,{kind,h,x,z,X,Z},lite){
    b.quad(mat,P(s,.04),P(t,.04),P(t,h),P(s,h),0,0,r/1.4,h/1.4,.9);
    if(!lite)b.post('avInk',mountFrame(P(s,0)[0],P(s,0)[2],0,P(s,0)[1]),0,h+.06,.07,-.2)
   }else{
+   if(kind!==3&&!lite){
+    const [px,py,pz]=P(s,0),f=mountFrame(px,pz,atan2(X-x,Z-z),py);
+    b.post(mat,f,0,h+.75,half*2+.16,-.6,.42,.92);b.post('concrete',f,0,.09,half*2+.26,h+.13,.52,1.08);
+    for(const k of [-1,1])b.quad('stone',P(s,-.6,k*1.25),P(t,-.6,k*1.25),P(t,.42,k*1.25),P(s,.42,k*1.25),0,0,r/3,.3,.8)
+   }
    for(const k of [-1,1])b.quad(mat,P(s,-.6,k),P(t,-.6,k),P(t,h,k),P(s,h,k),0,0,r/3,h/3,kind===3?.92:.86);
-   b.quad(kind===3?mat:'concrete',P(s,h,-1),P(t,h,-1),P(t,h,1),P(s,h,1),0,0,r/3,.2,kind===3?1:.98)
+   b.quad(kind===3?mat:'concrete',P(s,h,-1),P(t,h,-1),P(t,h,1),P(s,h,1),0,0,r/3,.2,kind===3?1:1.05)
   }
  }
 }

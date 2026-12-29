@@ -18,13 +18,13 @@ class DriverWheel{
   this.base.onpointerdown=e=>{
    if(!canDrive()||this.pointer!==null||(e.pointerType==='mouse'&&e.button!==0))return;
    e.preventDefault();
-   const box=this.base.getBoundingClientRect();
+   const box=rectOf(this.base);
    this.cx=box.left+box.width/2;this.cy=box.top+box.height/2;
    this.radius=max(1,box.width/2);
    this.pointer=e.pointerId;
    this.returning=false;this.value=this.shown;
    this.slideTravel=.833+.203*this.precision;
-   this.x=(e.clientX-this.cx)/this.radius;this.y=(e.clientY-this.cy)/this.radius;
+   this.x=(atX(e)-this.cx)/this.radius;this.y=(atY(e)-this.cy)/this.radius;
    this.hub=this.bars||hypot(this.x,this.y)<.41;
    this.undecided=!this.hub;
    this.base.classList.add('holding');
@@ -33,7 +33,7 @@ class DriverWheel{
   this.base.onpointermove=e=>{
    if(e.pointerId!==this.pointer)return;
    e.preventDefault();
-   const x=(e.clientX-this.cx)/this.radius,y=(e.clientY-this.cy)/this.radius;
+   const x=(atX(e)-this.cx)/this.radius,y=(atY(e)-this.cy)/this.radius;
    const dx=x-this.x,dy=y-this.y;
    if(this.undecided){
     if(hypot(dx,dy)<.002)return;

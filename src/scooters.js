@@ -155,7 +155,7 @@ class ScooterRig{
  constructor(stage){
   const T=THREE;this.stage=stage;
   this.frame=new T.Group();this.leaner=new T.Group();this.pitcher=new T.Group();this.frame.add(this.leaner);this.leaner.add(this.pitcher);
-  this.shadow=new T.Mesh(new T.PlaneGeometry(.9,1.9),new T.MeshBasicMaterial({map:stage.maps.shade,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  this.shadow=new T.Mesh(new T.PlaneGeometry(.62,1.7),new T.MeshBasicMaterial({map:stage.maps.shade,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
   this.shadow.rotation.x=-PI/2;this.shadow.position.y=.018;this.frame.add(this.shadow);
   const std=(color,roughness,metalness=0,o={})=>new T.MeshStandardMaterial({color,roughness,metalness,...o});
   this.mats={black:std(0x15171a,.5,.35),rubber:std(0x101112,.92),alloy:std(0xaab0b6,.32,.85),dark:std(0x24272b,.42,.6),
@@ -234,7 +234,8 @@ class Rider{
   const skull=mesh(this.ball,m.skin,this.head);skull.scale.set(.08,.108,.096);skull.position.set(0,.01,-.012);
   const shell=mesh(new T.SphereGeometry(1,26,16,0,TAU,0,PI*.6),m.helmet,this.head);shell.scale.set(.121,.137,.146);shell.position.set(0,.045,.004);
   const visor=mesh(new T.SphereGeometry(1,22,10,PI*1.18,PI*.64,PI*.42,PI*.24),m.visor,this.head);visor.scale.set(.113,.13,.139);visor.position.set(0,.04,-.004);
-  const band=mesh(new T.TorusGeometry(.128,.007,6,30),m.strap,this.head);band.rotation.x=PI/2;band.scale.set(.96,1.14,1);band.position.set(0,.03,.004)
+  const band=mesh(new T.TorusGeometry(.128,.007,6,30),m.strap,this.head);band.rotation.x=PI/2;band.scale.set(.96,1.14,1);band.position.set(0,.03,.004);
+  for(const q of [this.torso,this.head,...this.legs.map(l=>l.shoe)])fuseParts(q,[],this.ball)
  }
  pose(c,model,matrix,first){
   const T=THREE,V=(x,y,z)=>new T.Vector3(x,y,-z),s=model.s,[,dw,dy]=s.deck,q=c.crouch||0,w=c.wheelie||0;
@@ -334,7 +335,7 @@ function studioStamp(c,kind,x,y,r){
  c.closePath();c.fill();c.restore()
 }
 function setupStudio(){
- const el=$('sheetArt'),at=e=>{const b=el.getBoundingClientRect();return [(e.clientX-b.left)/b.width*1024,(e.clientY-b.top)/b.height*1024]};
+ const el=$('sheetArt'),at=e=>{const b=rectOf(el);return [(atX(e)-b.left)/b.width*1024,(atY(e)-b.top)/b.height*1024]};
  const snap=()=>{const c=canvasOf(1024,1024);c.getContext('2d').drawImage(wraps[studio.id].art,0,0);studio.undo.push(c);if(studio.undo.length>12)studio.undo.shift()};
  const pen=()=>{
   const c=wraps[studio.id].art.getContext('2d');c.globalCompositeOperation=studio.tool==='eraser'?'destination-out':'source-over';

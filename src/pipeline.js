@@ -42,14 +42,29 @@ function camera(r,view,t){
  const yaw=atan2(sin(r.orbitYaw||0),cos(r.orbitYaw||0)),lift=r.orbitLift||0;
  const blend=smooth(0,.7,abs(yaw)+abs(lift)*1.25);
  const original=eye.position,range=hypot(original[0]-center[0],original[2]-center[2]);
- const d=mix(range,(r.scooter?4.1:6.34)+max(0,lift)*.38,blend);
+ let d=mix(range,(r.scooter?4.1:6.34)+max(0,lift)*.38,blend);
  const toCar=p.a+c.angle-eye.angle;
  const angle=eye.angle+yaw+blend*atan2(sin(toCar),cos(toCar));
- const a=cos(angle),b=sin(angle),x=center[0]-b*d,z=center[2]-a*d;
+ const a=cos(angle),b=sin(angle);
  const across=p.r*b-p.f*a;
  const toEdge=r.city?0:abs(c.x+(r.roam?p.x:0)-across*d);
  const railing=smooth((r.roam?(r.drift?23:10.58):HALF)-.85,(r.roam?(r.drift?23:10.58):HALF)+1.1,toEdge);
- const y=mix(original[1],center[1]+max(1.27+railing*1.6,1.46+lift)-d*(p.grade*cos(angle-p.a)+p.bank*across),blend);
+ let y=mix(original[1],center[1]+max(1.27+railing*1.6,1.46+lift)-d*(p.grade*cos(angle-p.a)+p.bank*across),blend);
+ if(r.city){
+  // Never let a wall or a building come between the lens and the driver.
+  // Look over a low wall, otherwise move in close and higher.
+  const full=d,from=center[1]-(r.scooter?.3:.1),sight=up=>wallCamera(r,center[0],center[2],-b,-a,full,from,(y+up-from)/full);
+  let up=0,arm=sight(0);
+  if(arm<full*.96)for(const u of [.7,1.5,2.4,3.4])if(sight(u)>=full*.98){up=u;arm=full;break}
+  const closest=r.scooter?1.5:3.1;
+  if(arm<full*.96)up=max(0,closest+1.4-arm)*(r.scooter?.7:1)+(full-arm)*.2;
+  const dt=clamp(t-(r.orbitTime??t),0,.08);r.orbitTime=t;
+  r.orbitArm=arm<(r.orbitArm??full)?approach(r.orbitArm??full,arm,26,dt):approach(r.orbitArm??full,arm,4.5,dt);
+  r.orbitUp=approach(r.orbitUp??0,up,up>(r.orbitUp??0)?18:4.5,dt);
+  d=max(.6,min(full,min(r.orbitArm,arm+.4)));y+=r.orbitUp
+ }
+ const x=center[0]-b*d,z=center[2]-a*d;
+ if(r.city)y=max(y,vakeY(x,z)+.5);
  // Match the normal lens at the back. Widen it on portrait phones and keep
  // both bumpers inside the frame, including at diagonal viewing angles.
  const narrow=smooth(1.15,.52,W/H);
@@ -64,7 +79,7 @@ function camera(r,view,t){
  const mid=mix(eye.mid,H*frameHeight-f*elevation/d,blend);
  // When the lens passes through the road edge, cut away scenery between
  // it and the near flank. This keeps the wheels visible beside the divider.
- const clearNear=(r.city?blend:railing)*max(0,d-.72);
+ const clearNear=r.city?0:railing*max(0,d-.72);
  Object.assign(eye,{a,b,angle,f,mid,arm:d,position:[x,y,z],lean:eye.lean*(1-blend),orbit:true,focus:center,clearNear});
 }
 // Test the camera-to-driver ray in the other vehicle's coordinate frame.

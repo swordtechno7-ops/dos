@@ -59,16 +59,16 @@ function setupGarage(){
  $('raceCar').onclick=garageAction;setupStore();setupBench();
  el.onpointerdown=e=>{
   if(view.held!==null||(e.pointerType==='mouse'&&e.button!==0))return;
-  view.held=e.pointerId;view.x=e.clientX;view.y=e.clientY;view.turn=0;view.t=performance.now();
+  view.held=e.pointerId;view.x=atX(e);view.y=atY(e);view.turn=0;view.t=performance.now();
   try{el.setPointerCapture(view.held)}catch(_){}
   e.preventDefault()
  };
  el.onpointermove=e=>{
   if(view.held!==e.pointerId)return;
-  const a=(e.clientX-view.x)*5.7/innerWidth,now=performance.now();
+  const a=(atX(e)-view.x)*5.7/viewW(),now=performance.now();
   view.turn=clamp(a*16/max(12,now-view.t),-.09,.09);
-  view.yaw+=a;view.height=clamp(view.height+(view.y-e.clientY)*4/innerHeight,.73,2.47);
-  view.x=e.clientX;view.y=e.clientY;view.t=now;view.dirty=true
+  view.yaw+=a;view.height=clamp(view.height+(view.y-atY(e))*4/viewH(),.73,2.47);
+  view.x=atX(e);view.y=atY(e);view.t=now;view.dirty=true
  };
  el.onlostpointercapture=el.onpointercancel=el.onpointerup=e=>{
   if(e.pointerId!==view.held)return;
@@ -94,7 +94,7 @@ function drawGarage(now){
  }
  v.yaw=(v.yaw+TAU)%TAU;v.dirty=false;dirty=false;
  $('orbit').setAttribute('aria-valuenow',Math.round(v.yaw*180/PI));
- const tall=innerWidth<=innerHeight,small=innerHeight<680;
+ const tall=viewW()<=viewH(),small=viewH()<680;
  const a=cos(v.yaw),b=sin(v.yaw),angle=atan2(b,a);
  const slim=!!riding()&&!inspecting,shop=studio.open||bench.open,look=bench.open&&slim?slotOf(bench.slot).look:null,d=slim?(shop?2.15:2.75)+.2*abs(b):5.16+1.15*abs(b),y=slim?v.height*.92+.1:v.height;
  // Fit all four corners in perspective, including the overhanging rear wing.
@@ -107,7 +107,7 @@ function drawGarage(now){
  let middle=H*(tall?(small?.359:.397):small?.425:.45);
  if(studio.open)middle=H*(tall?-.165:.47);
  else if(inspecting)middle=H*(tall?.459:.48);
- else if(tall)middle=min(middle,($('modelList').getBoundingClientRect().top-32)*ratio-.21*f);
+ else if(tall)middle=min(middle,(rectOf($('modelList')).top-32)*ratio-.21*f);
  if(studio.open)f*=tall?.42:1.45;
  let aimY=.676,aimX=0;if(look){f*=look.zoom*(tall?.8:1.2);middle=H*(tall?.27:.5);aimY=look.y;aimX=(look.x||0)*a-look.z*b}
  eye={a,b,angle,velocity:0,heading:0,f,pitch:0,lean:0,position:[-b*d,y,2.27-a*d],

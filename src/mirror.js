@@ -9,12 +9,12 @@ function measureMirror(){
  frame.hidden=state!=='drive'||!settings.mirror||!!race?.vista;
  body.classList.toggle('withMirror',!frame.hidden);
  if(frame.hidden){mirrorBox=null;return}
- const b=frame.getBoundingClientRect(),w=innerWidth,h=innerHeight;
+ const b=rectOf(frame),w=viewW(),h=viewH();
  if(!b.width||!b.height){mirrorBox=null;return}
  mirrorBox={x:b.left/w,y:1-b.bottom/h,w:b.width/w,h:b.height/h,aspect:b.width/b.height};
  if(settings.cam===2){
   const wing=id=>{
-   const rect=$(id).getBoundingClientRect();
+   const rect=rectOf($(id));
    return [rect.left/w,1-rect.bottom/h,rect.width/w,rect.height/h]
   };
   const l=wing('wingL'),r=wing('wingR');

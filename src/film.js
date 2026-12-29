@@ -8,7 +8,7 @@ class SpeedFilm{
   this.gpu=gpu;
   this.full=new T.WebGLRenderTarget(1,1,{type:kind,depthBuffer:true});
   const samples=gpu.getContext().getInternalformatParameter(gpu.getContext().RENDERBUFFER,hdr?gpu.getContext().RGBA16F:gpu.getContext().RGBA8,gpu.getContext().SAMPLES);
-  if(!compact&&samples?.length)this.full.samples=min(4,samples[0]);
+  if(samples?.length)this.full.samples=min(4,samples[0]);
   this.rear=new T.WebGLRenderTarget(compact?672:912,compact?90:122,{type:kind,depthBuffer:true});
   this.low=new T.WebGLRenderTarget(1,1,{type:kind,depthBuffer:false});this.light=this.low.clone();
   const shader=(uniforms,fragmentShader,toneMapped=false)=>new T.ShaderMaterial({
@@ -96,7 +96,7 @@ class SpeedFilm{
     float l=dot(c,vec3(.2126,.7152,.0722));
     c=mix(vec3(l),c,1.09-.06*film.z);
     c*=mix(vec3(.955,1.,1.05),grade,smoothstep(.02,.62,l));
-    c*=mix(1.02,.74,smoothstep(.32,.79,length((coord-.5)*vec2(1.06,1.))));
+    c*=mix(1.02,.87,smoothstep(.32,.79,length((coord-.5)*vec2(1.06,1.))));
     // A very slight convexity opens up the corners of the mirror.
     if(glassRect.z>0.){
      vec2 m=(coord-glassRect.xy)/glassRect.zw;

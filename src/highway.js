@@ -581,7 +581,7 @@ function valleyCamera(r,view,t){
  let arm=near?(slim?.3:cab?-.16:-2.33):range;
  const pos=d=>[p.x-b*d-(cab?.33*a:0),p.z-a*d+(cab?.33*b:0)];
  if(!near){
-  if(r.city)arm=wallCamera(r,p.x,p.z,-b,-a,arm);
+  if(r.city)arm=wallCamera(r,p.x,p.z,-b,-a,arm,p.y+1,(slim?.86:1.26)/range);
   const dt=r.armTime===null?.08:clamp(t-r.armTime,0,.08);r.armTime=t;
   r.cameraArm=approach(r.cameraArm,arm,arm<r.cameraArm?20:4.61,dt);
   arm=min(arm+(r.city?0:.33),r.cameraArm)
@@ -589,7 +589,7 @@ function valleyCamera(r,view,t){
  const [x,z]=pos(arm);
  const yy=slim?(near?1.6+.12*(c.wheelie||0)-.9*smooth(0,.4,c.fall?c.downTime:0):quarter?1.32:1.86):near?(cab?1.085:.79):quarter?1.59:2.26;
  let y=p.y+yy-r.slope*arm+(near&&!slim?c.pitch*(cab?.55:1.49):0);
- if(!near)y+=max(0,range-arm)*.26+r.liftCam;
+ if(!near)y+=max(0,range-arm)*(r.city?slim?.32:.46:.26)+r.liftCam;
  y=max(y,(r.city?vakeY(x,z):groundY(x,z))+.68);
  y+=(steady?.002:.009)*(1+2*r.off)*velocity*sin(t*33);
  const mid=near?(cab?.398:.45):(r.city?.389:.35)+.041*smooth(.81,1.42,aspect);

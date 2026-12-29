@@ -515,12 +515,21 @@ function streetPlan(r,nav,origin){
 }
 function cityLine(r,nav=r.navigation,preview=false){
  if(!nav)return null;
- const p=r.you.ground,{dest}=nav,origin=cityMatch(r.streets,p,r.you.angle);
+ const p=r.you.ground,{dest}=nav;
+ let origin=cityMatch(r.streets,p,r.you.angle);
+ // Deep inside a yard or park there may be no street in this square. Start
+ // from the nearest one instead of losing the route.
+ if(!origin){
+  const h=r.streets.closest(p.x,p.z,r.you.angle,true);
+  if(h){const back=h.edge.rev&&cos(h.edge.angle-r.you.angle)<0;origin={arc:back?h.edge.rev:h.edge.fwd,along:h.along,across:0}}
+ }
  if(!preview&&nav.target[5]==='Fuel'&&hypot(p.x-nav.target[1],p.z-nav.target[2])<10){
   nav.distance=0;nav.cue=null;r.navigation=null;r.message(nav.target[0]+'   ·   Arrived',2.3);return null
  }
  const access=origin?roadDistance(origin.arc.e,p.x,p.z)-origin.arc.e.w:Infinity;
- const legs=access<42?streetPlan(r,nav,origin):[];
+ let legs=origin?streetPlan(r,nav,origin):[];
+ // Facing the wrong way on a two-way street can leave no legal route.
+ if(!legs.length&&origin){const other=origin.arc.sign>0?origin.arc.e.rev:origin.arc.e.fwd;if(other){const turned={...origin,arc:other};legs=streetPlan(r,nav,turned);if(legs.length)origin=turned}}
  if(!legs.length){nav.distance=Infinity;nav.text='Rejoin the road';nav.cue=null;return null}
  const path=[p];
  let travelled=0;
@@ -542,7 +551,11 @@ function cityLine(r,nav=r.navigation,preview=false){
  }
  nav.distance=travelled;
  nav.cue=null;
- if(access>1.7){nav.text='Rejoin '+origin.arc.e.name;return path}
+ if(access>1.7){
+  // Off the road: point at the street and keep counting down to the goal.
+  const q=path[1],turn=yawDelta(atan2(q.x-p.x,q.z-p.z)-r.you.angle),k=(Math.round(turn/(PI/4))+8)%8;
+  nav.text='↑↗→↘↓↙←↖'[k]+'  '+origin.arc.e.name+'  ·  '+mapDistance(hypot(q.x-p.x,q.z-p.z));return path
+ }
  const wrong=origin.arc.e.one&&cos(origin.arc.heading-r.you.angle)<-.42;
  const look=path.find(t=>hypot(t.x-p.x,t.z-p.z)>17)||path.at(-1);
  const yaw=yawDelta(atan2(look.x-p.x,look.z-p.z)-r.you.angle);

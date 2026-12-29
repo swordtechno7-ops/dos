@@ -205,7 +205,7 @@ class Summit{
   this.probe=new T.CubeCamera(.55,320,this.probeTarget);this.face=-1;this.tick=0;
   this.layer=new SpeedFilm(gpu,this.float,compact);
   this.samples=this.layer.full.samples;
-  this.quality=0;this.budget=0;this.frames=0;this.updates=0;this.last=0;
+  this.quality=compact?1:0;this.budget=0;this.frames=0;this.updates=0;this.last=0;
  }
  prepare(){
   const T=THREE;
@@ -240,12 +240,11 @@ class Summit{
   return b.build(this.materials)
  }
  clearWorld(){
-  for(const chunk of this.chunks.values()){
+  this.work=null;
+  for(const chunk of this.chunks.values())if(!chunk.pooled){
    this.scene.remove(chunk);chunk.traverse(o=>o.geometry?.dispose())
   }
-  this.chunks.clear();
-  for(const g of this.far?.values()||[]){this.scene.remove(g);g.traverse(o=>o.geometry?.dispose())}
-  this.far?.clear()
+  this.chunks.clear();this.far?.clear();this.pool?.clear()
  }
  pass(s,mode){
   if(this.environment!==mode){
@@ -323,20 +322,29 @@ class Summit{
   if(this.last>0&&t>step&&step>.002&&step<.3){
    this.budget+=step;this.frames++;
    if(this.frames>=32){
-    const average=this.budget/this.frames;
+    const average=this.budget/this.frames,compact=this.compact;
     this.frames=0;this.budget=0;
     this.updates=average<.019?this.updates+1:0;
-    // Phones aim for 60 frames a second and have two smaller steps in reserve.
-    if(average>(this.compact?.0225:.037)&&this.quality<(this.compact?4:2))this.quality++;
-    if(this.updates>(this.compact?22:8)&&this.quality>0){this.quality--;this.updates=0}
+    // A smaller picture that is no faster only looks worse: the browser is
+    // holding the frame rate, as phones do to save power. Take the step back.
+    if(this.trial){
+     const {old,up}=this.trial;this.trial=null;
+     if(!up&&average>old*.93){this.quality--;this.hold=t+(this.wait=min(240,(this.wait||12)*2));return this.apply(display)}
+     if(up&&average>.0205){this.quality++;this.climb=min(400,(this.climb||(compact?5:8))*3);return this.apply(display)}
+    }
+    if(average>(compact?.0215:.037)&&this.quality<(compact?4:2)&&t>(this.hold||0)){this.trial={old:average,up:false};this.quality++}
+    else if(this.updates>(this.climb||(compact?5:8))&&this.quality>0){this.trial={old:average,up:true};this.quality--;this.updates=0}
    }
   }else this.budget=this.frames=this.updates=0;
-  const tier=display||settings.graphics===1?0:settings.graphics===2?max(1,this.quality):this.quality;
+  this.apply(display)
+ }
+ apply(display){
+  const tier=display||settings.graphics===1?0:settings.graphics===2?max(2,this.quality):this.quality;
   if(this.w!==W||this.h!==H||this.scale!==tier){
    if(this.w!==W||this.h!==H)this.gpu.setSize(W,H,false);
    this.w=W;this.h=H;this.scale=tier;
-   const ratio=[1,.825,.665,.56,.48][tier];
-   this.layer.full.samples=tier?0:this.samples;
+   const ratio=(this.compact?[1,1,.84,.72,.62]:[1,.825,.665])[tier]??.6,samples=tier?0:this.samples;
+   if(this.layer.full.samples!==samples){this.layer.full.samples=samples;this.layer.full.dispose()}
    this.layer.resize(max(1,Math.round(W*ratio)),max(1,Math.round(H*ratio)))
   }
  }
@@ -407,6 +415,13 @@ class Summit{
   this.sky.position.copy(cam.position);
   gpu.shadowMap.needsUpdate=true;
   const plane=this.edgePlane;
+  gpu.localClippingEnabled=!r.city;
+  this.materials.grass.color.setHex(r.city?0xbcc886:0x939c67);if(!r.city||display)hideCurbCars(this);
+  const sight=leafSight.value??=new THREE.Vector4();
+  if(r.city&&!display&&!r.vista&&!eye.inside){
+   const v=this.sightAt??=new THREE.Vector3(),g=c.ground;cam.updateMatrixWorld();
+   v.set(g.x,g.y+1,-g.z).applyMatrix4(cam.matrixWorldInverse);sight.set(v.x,v.y,v.z,1)
+  }else sight.w=0;
   if(eye.clearNear){
    plane.normal.set(eye.b,0,-eye.a);
    plane.constant=-plane.normal.dot(cam.position)-eye.clearNear

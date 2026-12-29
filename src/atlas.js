@@ -244,7 +244,7 @@ function drawCityMap(r){
  }
  const warning=cityWarning(r);
  const instruction=warning||r.navigation?.text||r.street.name;
- $('cityName').textContent=(innerWidth<975?instruction.replace('Mikheil Meskhi Stadium','Meskhi'):instruction).replace('Qipshidze','Kipshidze');
+ $('cityName').textContent=(viewW()<975?instruction.replace('Mikheil Meskhi Stadium','Meskhi'):instruction).replace('Qipshidze','Kipshidze');
  $('cityName').classList.toggle('caution',!!warning)
 }
 
@@ -519,7 +519,7 @@ function cityGuide(){
   repaint()
  }
  function resize(){
-  const rect=viewport.getBoundingClientRect(),first=width===1;
+  const rect=rectOf(viewport),first=width===1;
   if(!rect.width||!rect.height)return;
   width=rect.width;height=rect.height;dpr=min(2,window.devicePixelRatio||1);
   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
@@ -597,7 +597,7 @@ function cityGuide(){
   if(search.value.trim()&&shown.length&&!shown.includes(selected))choose(shown[0])
  };
  search.onkeydown=e=>{if(e.key==='Enter'&&shown.length){e.preventDefault();choose(shown[0]);search.blur()}};
- function pointer(e){const b=canvas.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
+ function pointer(e){const b=rectOf(canvas);return [atX(e)-b.left,atY(e)-b.top]}
  const touches=new Map();
  let tapped=null;
  function gesture(){
