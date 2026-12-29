@@ -220,6 +220,8 @@ class Summit{
  prepare(){
   const T=THREE;
   const kit=stageSurfaces(this.gpu,this);this.materials=kit.materials;this.maps=kit.maps;
+  // Lettering is drawn only from the side it can be read from.
+  for(const name of ['avSign','avVenues','avLetter','avShops','avStops','avPlaces','avMarket','placeSigns','citySigns'])if(this.materials[name])this.materials[name].side=T.FrontSide;
   this.sky=mountainSky(this);
   this.gpu.localClippingEnabled=true;
   this.edgePlane=new THREE.Plane(new THREE.Vector3(0,1,0),1e5);

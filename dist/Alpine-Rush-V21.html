@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#101214">
-<title>Redline · Alpine Rush</title>
+<title>Redline · Vake Rush</title>
 <meta name="description" content="Explore Vake in Tbilisi, pass traffic on an alpine highway, link slides in Drift mode or race the downhill mountain pass.">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTIiIGZpbGw9IiMxMjE0MTYiLz48cGF0aCBmaWxsPSIjZmY1YjFiIiBkPSJNNSA0OSAyMSAxNWg4TDEzIDQ5em0xMyAwIDE2LTM0aDlMMjcgNDl6bTE0IDAgMTYtMzRoMTJMNDQgNDlaIi8+PC9zdmc+Cg==">
 
@@ -1089,7 +1089,7 @@ body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);
 @media(max-width:710px) and (orientation:portrait){#arrows button{width:calc(var(--vw)*20);height:calc(var(--vw)*20)}[data-city=true] #cityHud #missionChip{position:absolute;top:192px;left:0;width:140px;font-size:.66rem}.actions{gap:12px!important}.actions .ghost{font-size:.8rem;gap:.35em}#missionBadge{right:-4px;top:-3px}}
 </style>
 </head>
-<body data-state="home">
+<body data-state="home" data-city="true">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="slideIcon" viewBox="0 0 24 24"><g stroke-width="1.85" fill="none" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(24 14 8)"><path d="M7 12V7l2-4h10l2 4v5zM7 7h14M10 10h1m6 0h1"/></g><path d="M7 13c-6 1-5 3 0 4s4 4-4 5m12-6c7 1 6 4-1 6"/></g></symbol>
 <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.7" stroke-width="1.7"/><path d="M16.6 7.4 10 10l-2.6 6.6L14 14z" fill="currentColor" stroke-width="1"/></symbol>
@@ -1113,12 +1113,12 @@ body.touch[data-steer=Tilt]:not([data-camera=Cockpit]) #glance{left:var(--left);
   <div class="hero"></div><div class="grade"></div>
   <div id="logo"><i></i><i></i><i></i><span>REDLINE</span><small>V21</small></div>
   <div class="splash">
-   <div class="location" id="region"><i></i><b id="district">Dolomites</b><span>/</span><b id="country">Italy</b></div>
-   <h1><span id="editionName">Alpine</span><br><em>Rush</em></h1>
-   <div class="spec"><span id="kilometers">Autostrada</span><b></b><button id="routeName" disabled>4 lanes</button><b></b><span id="format">Traffic</span><button id="parkLaunch">Park views</button></div>
+   <div class="location" id="region"><i></i><b id="district">Tbilisi</b><span>/</span><b id="country">Georgia</b></div>
+   <h1><span id="editionName">Vake</span><br><em>Rush</em></h1>
+   <div class="spec"><span id="kilometers">Axis → Meskhi</span><b></b><button id="routeName" disabled>Map &amp; shops</button><b></b><span id="format">Traffic</span><button id="parkLaunch">Park views</button></div>
    <div class="modes" role="group" aria-label="Game mode">
-    <button id="vake" aria-pressed="false" title="Explore Vake in Tbilisi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z" stroke-width="2"/><circle cx="12" cy="9" r="3" stroke-width="2"/></svg>Vake</button>
-    <button id="wander" aria-pressed="true"><svg aria-hidden="true"><use href="#compass"/></svg>Highway</button>
+    <button id="vake" aria-pressed="true" title="Explore Vake in Tbilisi"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z" stroke-width="2"/><circle cx="12" cy="9" r="3" stroke-width="2"/></svg>Vake</button>
+    <button id="wander" aria-pressed="false"><svg aria-hidden="true"><use href="#compass"/></svg>Highway</button>
     <button id="slide" aria-pressed="false"><svg aria-hidden="true"><use href="#slideIcon"/></svg>Drift</button>
     <button id="solo" aria-pressed="false"><svg aria-hidden="true"><use href="#clock"/></svg>Time trial</button>
     <button id="pack" aria-pressed="false"><svg aria-hidden="true"><use href="#check"/></svg>Sprint</button>
@@ -5118,7 +5118,7 @@ function checkLastRun(){
  if(!died?.at||Date.now()-died.at>864e5)return false;
  settings.crash=died;if(mobile)settings.lean=true;save();return true
 }
-function crashText(c){return 'V21.6 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
+function crashText(c){return 'V21.7 '+c.ride+' '+c.s+'s q'+c.q+(c.light?' light':'')+' '+c.mb+'MB t'+c.tex+' g'+c.geo+' ★'+c.stars+' '+c.pos+' late '+c.late+(c.err?' '+c.err:'')}
 function crashPanel(){
  dialog('crash','Redline','Last crash');info('The game closed while you were driving. Send a screenshot of this line:');info(crashText(settings.crash));
  action('OK',()=>{settings.crash=null;save();donePanel()},'',true)
@@ -7639,6 +7639,8 @@ class Summit{
  prepare(){
   const T=THREE;
   const kit=stageSurfaces(this.gpu,this);this.materials=kit.materials;this.maps=kit.maps;
+  // Lettering is drawn only from the side it can be read from.
+  for(const name of ['avSign','avVenues','avLetter','avShops','avStops','avPlaces','avMarket','placeSigns','citySigns'])if(this.materials[name])this.materials[name].side=T.FrontSide;
   this.sky=mountainSky(this);
   this.gpu.localClippingEnabled=true;
   this.edgePlane=new THREE.Plane(new THREE.Vector3(0,1,0),1e5);
@@ -36889,7 +36891,7 @@ function venueSign(b,o,i,x,y,d,w,h,side=-1){
  const U=i%4/4,V=.75-floor(i/4)/4,p=side*w/2;
  b.quad('avVenues',o.at(x-p,y,d),o.at(x+p,y,d),o.at(x+p,y+h,d),o.at(x-p,y+h,d),U+.0015,V+.002,U+.2485,V+.248,1.1);
  // The other side reads the right way round too.
- const e=d-side*.07;b.quad('avVenues',o.at(x+p,y,e),o.at(x-p,y,e),o.at(x-p,y+h,e),o.at(x+p,y+h,e),U+.0015,V+.002,U+.2485,V+.248,1.1)
+ const e=d+side*.07;b.quad('avVenues',o.at(x+p,y,e),o.at(x-p,y,e),o.at(x-p,y+h,e),o.at(x+p,y+h,e),U+.0015,V+.002,U+.2485,V+.248,1.1)
 }
 function turf(b,p,lite,small=false){
  const at=(x,h,z)=>point(p,x,h,z),w=small?35.4:38.5,l=small?54:57;
@@ -39089,7 +39091,7 @@ function placeBoard(b,i,o,w,y,d=.3){
  box('avInk',0,y-.1,d-.16,w+.2,h+.2,.22);
  b.quad('avPlaces',at(w/2,y,d),at(-w/2,y,d),at(-w/2,y+h,d),at(w/2,y+h,d),.001,V,.999,V+.1070,1.06);
  // Readable from behind as well.
- const e=d+.06;b.quad('avPlaces',at(-w/2,y,e),at(w/2,y,e),at(w/2,y+h,e),at(-w/2,y+h,e),.001,V,.999,V+.1070,1.06)
+ const e=d-.29;b.quad('avPlaces',at(-w/2,y,e),at(w/2,y,e),at(w/2,y+h,e),at(-w/2,y+h,e),.001,V,.999,V+.1070,1.06)
 }
 function neighbourSpots(){
  return neighbourSpots.list??=neighbours.map(([,,x,z,,w,h],i)=>{

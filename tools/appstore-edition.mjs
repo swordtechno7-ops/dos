@@ -83,7 +83,7 @@ export function appStoreSource(name,text){
   if(from<0||to<0)throw Error('The purchase dialog moved');
   text=text.slice(0,from)+'\n '+text.slice(to) // apple.js builds the App Store dialog
  }
- if(name==='shell.html')text=swap(name,text,[['<title>Redline · Alpine Rush</title>','<title>Vake Rush</title>']]);
+ if(name==='shell.html')text=swap(name,text,[['<title>Redline · Vake Rush</title>','<title>Vake Rush</title>']]);
  return text
 }
 function madeUp(name,text){

@@ -261,7 +261,7 @@ function placeBoard(b,i,o,w,y,d=.3){
  box('avInk',0,y-.1,d-.16,w+.2,h+.2,.22);
  b.quad('avPlaces',at(w/2,y,d),at(-w/2,y,d),at(-w/2,y+h,d),at(w/2,y+h,d),.001,V,.999,V+.1070,1.06);
  // Readable from behind as well.
- const e=d+.06;b.quad('avPlaces',at(-w/2,y,e),at(w/2,y,e),at(w/2,y+h,e),at(-w/2,y+h,e),.001,V,.999,V+.1070,1.06)
+ const e=d-.29;b.quad('avPlaces',at(-w/2,y,e),at(w/2,y,e),at(w/2,y+h,e),at(-w/2,y+h,e),.001,V,.999,V+.1070,1.06)
 }
 function neighbourSpots(){
  return neighbourSpots.list??=neighbours.map(([,,x,z,,w,h],i)=>{

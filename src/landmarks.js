@@ -118,7 +118,7 @@ function venueSign(b,o,i,x,y,d,w,h,side=-1){
  const U=i%4/4,V=.75-floor(i/4)/4,p=side*w/2;
  b.quad('avVenues',o.at(x-p,y,d),o.at(x+p,y,d),o.at(x+p,y+h,d),o.at(x-p,y+h,d),U+.0015,V+.002,U+.2485,V+.248,1.1);
  // The other side reads the right way round too.
- const e=d-side*.07;b.quad('avVenues',o.at(x+p,y,e),o.at(x-p,y,e),o.at(x-p,y+h,e),o.at(x+p,y+h,e),U+.0015,V+.002,U+.2485,V+.248,1.1)
+ const e=d+side*.07;b.quad('avVenues',o.at(x+p,y,e),o.at(x-p,y,e),o.at(x-p,y+h,e),o.at(x+p,y+h,e),U+.0015,V+.002,U+.2485,V+.248,1.1)
 }
 function turf(b,p,lite,small=false){
  const at=(x,h,z)=>point(p,x,h,z),w=small?35.4:38.5,l=small?54:57;
