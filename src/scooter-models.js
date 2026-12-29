@@ -9,22 +9,58 @@ const factoryArt={
   for(let i=0;i<n;i++)for(let j=0;j<4;j++){const t=i/n;if(r()>(fade>0?t:1-t)*1.250-.1)c.fillRect(x+i*s,y+j*s,s+.6,s+.6)}
  },
  word(c,text,x,y,size,color,spacing=0){c.font='italic 700 '+size+'px Racing,Arial,sans-serif';c.textBaseline='middle';c.textAlign='left';c.fillStyle=color;let q=x;for(const k of text){c.fillText(k,q,y);q+=c.measureText(k).width+spacing}return q},
- g2(c){
-  const o='#ff8a1f';
-  for(const y of [350,480]){const x=y<400?70:560;c.fillStyle=o;c.fillRect(x,y+34,150,62);this.word(c,'G2',x+36,y+68,64,'#4b4f52');this.pixels(c,x+150,y+34,250,62,o,5)}
-  this.word(c,'KuKirin G2',170,706,120,o,2);this.pixels(c,760,640,220,130,o,9,-1);
-  this.pixels(c,20,832,300,90,o,3);this.pixels(c,540,832,300,90,o,4);
-  c.fillStyle=o;c.fillRect(60,60,90,14);c.fillRect(860,60,90,14)
+ // Square stencil letters like the ones on the KuKirin stem. sx squeezes them,
+ // because the stem part of the sheet is stretched along its length.
+ blocky(c,text,x,y,size,color,sx=1){
+  const G={K:[.78,[0,0,0,1],[.72,0,.26,.5,.72,1]],u:[.7,[0,.28,0,1,.6,1,.6,.28]],i:[.2,[0,.28,0,1],[0,0,0,.14]],r:[.52,[0,1,0,.28,.46,.28]],n:[.7,[0,1,0,.28,.6,.28,.6,1]],G:[.8,[.7,0,0,0,0,1,.7,1,.7,.5,.34,.5]],2:[.8,[0,0,.7,0,.7,.5,0,.5,0,1,.7,1]],' ':[.36]};
+  c.save();c.translate(x,y);c.scale(size*sx,size);c.strokeStyle=color;c.lineWidth=.2;c.lineCap='butt';c.lineJoin='miter';let q=.1;
+  for(const k of text){const [w,...lines]=G[k];for(const l of lines){c.beginPath();for(let i=0;i<l.length;i+=2)c.lineTo(q+l[i],l[i+1]);c.stroke()}q+=w+.3}
+  c.restore();return x+q*size*sx
+ },
+ g2(c,paint=5){
+  const stock=paint===5,o=stock?'#f5701c':finishes[paint][1],ink='#3b3e42';
+  // Deck: a ribbed rubber mat with screws, the lion at the front, G2 at the rear.
+  c.save();c.beginPath();c.rect(6,8,1012,324);c.clip();c.fillStyle='#2b2d30';c.fillRect(0,0,1024,340);
+  c.strokeStyle='#494c50';c.lineWidth=3.2;for(let i=-20;i<130;i++){c.beginPath();c.moveTo(i*11,8);c.lineTo(i*11+162,170);c.lineTo(i*11,332);c.stroke()}
+  c.fillStyle='#2b2d30';c.beginPath();c.ellipse(190,170,74,70,0,0,TAU);c.fill();c.fillRect(846,112,118,116);
+  c.strokeStyle=o;c.lineCap='round';c.lineWidth=9;
+  for(const p of [[150,120,190,96,236,116,214,150],[150,142,186,120,214,140,196,166],[146,164,176,146,196,164,178,184],[150,190,180,176,204,196,186,216],[214,150,252,150,250,190,222,190],[204,212,236,216,240,238,214,240]]){c.beginPath();c.moveTo(p[0],p[1]);c.bezierCurveTo(...p.slice(2));c.stroke()}
+  c.beginPath();c.arc(228,132,6,0,TAU);c.fillStyle=o;c.fill();
+  this.blocky(c,'G2',862,138,62,o);
+  for(const x of [34,512,990])for(const y of [34,306]){c.fillStyle='#0c0d0e';c.beginPath();c.arc(x,y,11,0,TAU);c.fill();c.strokeStyle='#8a8f94';c.lineWidth=3;c.stroke()}
+  c.restore();
+  // Flanks: the badge sits at the front end and breaks up toward the rear.
+  const checks=(x,y,dir)=>{const u=30;for(let i=0;i<11;i++)for(let j=0;j<2;j++)if((i+j)%2===0||i<2){const k=1-max(0,i-5)*.13;if(i>9&&j)continue;c.fillRect(x+dir*i*u-(dir<0?u:0),y+j*u+(1-k)*u*.5,u*k,u*k)}};
+  if(stock)for(const [y,right] of [[350,false],[480,true]]){
+   c.fillStyle=o;const x=right?846:30;c.beginPath();c.moveTo(x+(right?0:0),y+30);c.lineTo(x+148,y+30);c.lineTo(x+148,y+90);c.lineTo(x,y+90);c.fill();
+   this.blocky(c,'G2',x+22,y+40,40,ink,1.15);checks(right?x:x+148,y+30,right?-1:1)
+  }
+  // Stem: black from the factory. On a painted scooter the paint fades into it.
+  c.fillStyle='#17181a';c.fillRect(0,606,1024,200);
+  if(!stock){
+   const g=c.createLinearGradient(330,0,760,0),p=finishes[paint][1];g.addColorStop(0,p+'00');g.addColorStop(1,p);c.fillStyle=g;c.fillRect(0,606,1024,200);
+   const a=rng(12);c.fillStyle='#ffffffb0';for(let i=0;i<150;i++){const q=a(200,860);c.fillRect(q,a(610,800),1.4,3.4)}
+  }
+  if(!stock)return;
+  this.blocky(c,'KuKirin G2',120,648,118,o,.42);
+  c.fillStyle=o;for(let i=0;i<9;i++)for(let j=0;j<3;j++)if((i*2+j*3)%4<2)c.fillRect(800+i*17,664+j*30,15,26);
+  // Swing arms.
+  c.fillStyle=o;for(const x of [20,540])for(let i=0;i<8;i++)for(let j=0;j<3;j++)if((i+j)%2===0||i<3)c.fillRect(x+i*36,834+j*22,36,22)
  },
  g3(c){c.fillStyle='#121416';c.fillRect(0,612,1024,188);this.word(c,'SEGWAY',330,706,92,'#e9edf0',10);for(const y of [350,480]){c.fillStyle='#15181a';c.fillRect(0,y+68,1024,52)}},
  xiaomi(c){this.word(c,'MI PRO 2',560,706,64,'#c9ced2',6)},
- max(c){this.word(c,'ninebot',520,706,100,'#e9edf0',4);c.fillStyle='#f2c314';c.fillRect(960,612,18,188);for(const y of [350,480])this.word(c,'MAX',420,y+62,64,'#e9edf0',4)},
  dualtron(c){this.word(c,'DUALTRON',230,706,104,'#35b6ff',8);for(const y of [350,480])this.word(c,'THUNDER 2',330,y+60,70,'#dfe8ee',6)}
 };
 ScooterRig.prototype.build=function(id){
  const T=THREE,s=scooterSpecs[id],skin=this.texture(id),m={...this.mats},g=new T.Group(),steer=new T.Group();
  for(const k of ['accent','glow']){m[k]=this.mats[k].clone()}
  m.accent.color.setHex(s.accent);m.glow.emissive.setHex(s.accent);
+ const owned=[m.accent,m.glow],keep=q=>(owned.push(q),q),tones={};
+ const tone=(slot,base)=>{const c=partColor(id,slot);if(!c)return base;return tones[slot]??=(()=>{const q=keep(base.clone());q.color.set(c);if(slot!=='grips'){q.roughness=.34;q.metalness=.45}return q})()};
+ const beam=partColor(id,'lights');if(beam)m.glow.emissive.set(beam);
+ const shape=barShape(id,s,{g2:{rise:.012,sweep:.03},g3:{sweep:.045},dualtron:{rise:.02,sweep:.025}}[id]),lift=shape.lift,rims=partOf(id,'wheels').style,coat=playerPaint(),
+  // A repainted G2 is sprayed all over: guard, clamp, cables, bar and wheels too.
+  paint=id==='g2'&&coat!==5?keep(new T.MeshStandardMaterial({color:finishes[coat][1],roughness:coat===8?.8:.42,metalness:.15})):m.black,rimMat=tone('wheels',paint===m.black?m.dark:paint);
  const B=s.base/2,R=s.r,W=s.w,{headY,headZ,rake}=s,H=(s.bar-headY)/cos(rake);
  const pivot=new T.Group(),level=new T.Group(),fork=new T.Group();
  pivot.position.set(0,headY,-headZ);pivot.rotation.x=rake;g.add(pivot);pivot.add(steer);
@@ -54,8 +90,8 @@ ScooterRig.prototype.build=function(id){
  };
  const flank=r=>r?[8,484,1008,112]:[8,354,1008,112],arm=r=>r?[540,832,300,90]:[320,832,-300,90],plain=()=>[900,960,40,20];
  // Grip tape shares the sheet but stays matt.
- const grip=skin.clone();grip.roughness=.93;grip.clearcoat=0;grip.metalness=0;grip.envMapIntensity=.4;
- const deckTop=(z0,z1,y,w)=>{const q=add(new T.PlaneGeometry(w,z1-z0,1,1),grip);q.rotation.x=-PI/2;q.position.set(0,y,-(z0+z1)/2);const u=q.geometry.attributes.uv,p=q.geometry.attributes.position;for(let i=0;i<4;i++)u.setXY(i,(8+1008*(.5-p.getY(i)/(z1-z0)))/1024,1-(170+p.getX(i)/w*324)/1024);return q};
+ const grip=keep(skin.clone());grip.roughness=.93;grip.clearcoat=0;grip.metalness=0;grip.envMapIntensity=.4;
+ const deckTop=(z0,z1,y,w)=>{const q=add(new T.PlaneGeometry(w,z1-z0,1,1),grip);q.rotation.x=-PI/2;q.position.set(0,y,-(z0+z1)/2);const u=q.geometry.attributes.uv,p=q.geometry.attributes.position;for(let i=0;i<4;i++)u.setXY(i,(8+1008*(.5-p.getY(i)/(z1-z0)))/1024,1-(170-p.getX(i)/w*324)/1024);return q};
  const wheel=(parent,z,look)=>{
   const spin=new T.Group();spin.position.set(0,R,-z);parent.add(spin);
   const put=(geo,mat)=>add(geo,mat,spin),cyl=(mat,r,w,x=0,n=36)=>{const q=put(new T.CylinderGeometry(r,r,w,n),mat);q.rotation.z=PI/2;q.position.x=x;return q};
@@ -68,14 +104,25 @@ ScooterRig.prototype.build=function(id){
    tread.castShadow=true;spin.add(tread)
   }else for(const x of [-.22,.22]){const q=put(new T.TorusGeometry(R+.0002,.0022,5,44),m.black);q.rotation.y=PI/2;q.position.x=x*W}
   const rim=R*side*.88;
-  if(look.motor){cyl(m.dark,rim,W*.8);cyl(m.black,rim*.8,W*.96);cyl(m.dark,rim*.34,W*1.04);for(let i=0;i<6;i++){const a=i*TAU/6;for(const k of [-1,1]){const b=cyl(m.alloy,.0035,.004,k*W*.485,8);b.position.y=cos(a)*rim*.62;b.position.z=sin(a)*rim*.62}}}
+  if(rims==='spoke'){
+   const ring=put(new T.TorusGeometry(rim*.93,rim*.1,10,44),rimMat);ring.rotation.y=PI/2;ring.scale.z=2;cyl(rimMat,rim*(look.motor?.42:.27),W*.94);cyl(m.black,rim*.2,W*1.02);
+   for(let i=0;i<6;i++){const a=i*TAU/6,q=put(new T.BoxGeometry(W*.5,rim*.66,rim*.17),rimMat);q.position.set(0,cos(a)*rim*.6,sin(a)*rim*.6);q.rotation.x=a}
+  }else if(rims==='cover'){
+   cyl(m.black,rim,W*.7);
+   for(const k of [-1,1]){const q=put(new T.CylinderGeometry(k>0?rim*.62:rim*.98,k>0?rim*.98:rim*.62,.012,44),rimMat);q.rotation.z=PI/2;q.position.x=-k*W*.43;cyl(m.alloy,rim*.2,.006,k*(W*.43+.008),24);
+    for(let i=0;i<8;i++){const a=i*TAU/8,q=put(new T.BoxGeometry(.004,rim*.3,rim*.075),m.black);q.position.set(k*(W*.43+.0045),cos(a)*rim*.47,sin(a)*rim*.47);q.rotation.x=a+.6*k}}
+  }else if(look.motor){cyl(rimMat,rim,W*.8);cyl(m.black,rim*.8,W*.96);cyl(rimMat,rim*.34,W*1.04);for(let i=0;i<6;i++){const a=i*TAU/6;for(const k of [-1,1]){const b=cyl(m.alloy,.0035,.004,k*W*.485,8);b.position.y=cos(a)*rim*.62;b.position.z=sin(a)*rim*.62}}}
   else{
-   const ring=put(new T.TorusGeometry(rim*.94,rim*.085,10,40),m.dark);ring.rotation.y=PI/2;ring.scale.z=2;
+   const ring=put(new T.TorusGeometry(rim*.94,rim*.085,10,40),rimMat);ring.rotation.y=PI/2;ring.scale.z=2;
    cyl(m.black,rim*.27,W*.8);
    for(let i=0;i<5;i++){const a=i*TAU/5;for(const k of [-.16,.16]){const q=put(new T.BoxGeometry(W*.46,rim*.72,rim*.085),m.black);q.position.set(0,cos(a+k*.8)*rim*.58,sin(a+k*.8)*rim*.58);q.rotation.x=a+k*.35}}
   }
+  if(rims==='glow'){
+   const lit=tones.lit??=(()=>{const q=keep(m.glow.clone());q.emissive.set(partColor(id,'wheels')||s.accent);return q})();
+   for(const k of [-1,1]){const q=put(new T.TorusGeometry(rim*.99,.0036,7,54),lit);q.rotation.y=PI/2;q.position.x=k*W*.47;q.castShadow=false}
+  }
   // Slotted brake disc.
-  const x=look.disc*(W/2+.006),face=new T.RingGeometry(rim*.34,rim*.72,40,1),d=put(face,m.steel??=new T.MeshStandardMaterial({color:0xb9c0c6,roughness:.28,metalness:.95,side:T.DoubleSide}));d.rotation.y=PI/2;d.position.x=x;
+  const x=look.disc*(W/2+.006),face=new T.RingGeometry(rim*.34,rim*.72,40,1),d=put(face,m.steel??=keep(new T.MeshStandardMaterial({color:0xb9c0c6,roughness:.28,metalness:.95,side:T.DoubleSide})));d.rotation.y=PI/2;d.position.x=x;
   for(let i=0;i<10;i++){const a=i*TAU/10,q=put(new T.BoxGeometry(.004,rim*.2,.006),m.black);q.position.set(x,cos(a)*rim*.54,sin(a)*rim*.54);q.rotation.x=a+.5}
   cyl(m.alloy,.009,W+.075,0,10);return spin
  };
@@ -87,8 +134,17 @@ ScooterRig.prototype.build=function(id){
  };
  const spring=(a,b,r,parent,mat=m.black,n=7)=>{rod(m.alloy,a,b,r*.42,parent);for(let i=0;i<n;i++){const t=(i+.5)/n,q=add(new T.TorusGeometry(r,r*.24,7,18),mat,parent);q.position.set(mix(a[0],b[0],t),mix(a[1],b[1],t),-mix(a[2],b[2],t));q.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(b[0]-a[0],b[1]-a[1],a[2]-b[2]).normalize())}};
  // The stem. The words run along it on both sides.
+ const soft=(x,z,c,h)=>{
+  const q=new T.Shape();q.moveTo(-x+c,-z);q.lineTo(x-c,-z);q.quadraticCurveTo(x,-z,x,-z+c);q.lineTo(x,z-c);q.quadraticCurveTo(x,z,x-c,z);q.lineTo(-x+c,z);q.quadraticCurveTo(-x,z,-x,z-c);q.lineTo(-x,-z+c);q.quadraticCurveTo(-x,-z,-x+c,-z);
+  const geo=new T.ExtrudeGeometry(q,{depth:h,bevelEnabled:false,curveSegments:5});geo.translate(0,0,-h/2);geo.rotateX(-PI/2);return geo};
+ // Cable with a spiral wrap.
+ const wrapped=(pts,r,parent,mat)=>{
+  const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(p[0],p[1],-p[2]))),n=Math.round(curve.getLength()/.0088),o=new T.Object3D(),Z=new T.Vector3(0,0,1);
+  add(new T.TubeGeometry(curve,40,r*.8,7),m.rubber,parent);const rings=new T.InstancedMesh(new T.TorusGeometry(r*.86,r*.3,5,12),mat,n);
+  for(let i=0;i<n;i++){const t=(i+.5)/n;o.position.copy(curve.getPointAt(t));o.quaternion.setFromUnitVectors(Z,curve.getTangentAt(t));o.rotateX(.25);o.updateMatrix();rings.setMatrixAt(i,o.matrix)}
+  rings.castShadow=true;parent.add(rings)};
  const stem=(square,from=0,to=H-.01)=>{
-  const a=s.stem,geo=square?new T.BoxGeometry(a*1.7,to-from,a*2,1,1,1):new T.CylinderGeometry(a*.94,a,to-from,26,1),q=add(geo,skin,steer);q.position.y=(from+to)/2;
+  const a=s.stem,geo=square?soft(a*.85,a,a*.42,to-from):new T.CylinderGeometry(a*.94,a,to-from,26,1),q=add(geo,skin,steer);q.position.y=(from+to)/2;
   const p=geo.attributes.position,n=geo.attributes.normal,u=geo.attributes.uv;
   for(let i=0;i<u.count;i++){
    const f=p.getY(i)/(to-from)+.5,ends=square&&abs(n.getZ(i))>.7,k=Math.sign(n.getX(i))||1,v=ends?p.getX(i)*Math.sign(-n.getZ(i))/(1.700*a):k*p.getZ(i)/(2*a);
@@ -98,52 +154,85 @@ ScooterRig.prototype.build=function(id){
   }
   return q
  };
- const bars=(o={})=>{
-  const sweep=o.sweep||0,rise=o.rise||0,tip=k=>[k*s.barW,H+rise,-sweep],inner=k=>[k*.05,H,0];
-  hose(m.black,[tip(-1),[-s.barW*.55,H+rise,-sweep*.6],inner(-1),inner(1),[s.barW*.55,H+rise,-sweep*.6],tip(1)],.0135,steer,40);
+ const bars=()=>{
+  const {w,rise,sweep}=shape,tube=tone('bars',paint),rubber=tone('grips',m.rubber),kind=partOf(id,'grips').style;
+  const tip=k=>[k*w,H+rise,-sweep],inner=k=>[k*.05,H,0],y=H+rise;
+  hose(tube,[tip(-1),[-w*.55,y,-sweep*.6],inner(-1),inner(1),[w*.55,y,-sweep*.6],tip(1)],.0135,steer,48);
+  const at=t=>-sweep*mix(.8,1,t),ring=(mat,k,t,r,n)=>disc(mat,k*(w-.125+t*.125),y,at(t),r,n,steer);
   for(const k of [-1,1]){
-   rod(m.rubber,[k*(s.barW-.125),H+rise,-sweep*.8],[k*s.barW,H+rise,-sweep],.0195,steer);
-   for(let i=0;i<9;i++)disc(m.black,k*(s.barW-.115+i*.0125),H+rise,-sweep*(.8+i*.02),.0204,.0035,steer);
-   disc(o.caps||m.black,k*(s.barW+.004),H+rise,-sweep,.0215,.009,steer);
-   box(m.black,k*(s.barW-.152),H+rise-.004,.012,.03,.032,.04,steer);
-   hose(m.black,[[k*(s.barW-.15),H+rise-.008,.03],[k*(s.barW-.1),H+rise-.014,.052],[k*(s.barW-.02),H+rise-.022,.046-sweep]],.0052,steer,14)
+   rod(rubber,[k*(w-.125),y,at(0)],[k*w,y,at(1)],kind==='foam'?.0255:kind==='flange'?.0185:.0195,steer,kind==='foam'?.0255:kind==='flange'?.0185:.0195,22);
+   if(kind==='lockon'){for(const t of [.03,.97])ring(m.alloy,k,t,.0225,.011);for(let i=0;i<7;i++)ring(rubber,k,.17+i*.11,.0212,.006)}
+   else if(kind==='flange'){ring(rubber,k,.0,.036,.005);for(let i=0;i<13;i++)ring(rubber,k,.1+i*.066,i%2?.0212:.0202,.004);ring(rubber,k,1.03,.0225,.008)}
+   else if(kind==='foam'){ring(rubber,k,-.03,.021,.012);ring(m.black,k,1.03,.0245,.008)}
+   else if(id==='g2'){
+    const wave=new T.InstancedMesh(new T.BoxGeometry(.0042,.0022,.0052),rubber,9*12*3),o=new T.Object3D();let q=0;
+    for(let i=0;i<9;i++)for(let j=0;j<12;j++)for(let e=-1;e<2;e++){const a=(j+.5)*TAU/12,across=(i+j)%2;o.position.set(k*(w-.114+i*.0122)+(across?e*.0038:0),y+cos(a+(across?0:e*.14))*.0199,-at(.5)+sin(a+(across?0:e*.14))*.0199);o.rotation.set(a+(across?0:e*.14),0,0);o.scale.set(across?.62:2.5,1,across?1.7:.42);o.updateMatrix();wave.setMatrixAt(q++,o.matrix)}
+    steer.add(wave);ring(rubber,k,1.03,.0225,.012);ring(rubber,k,-.02,.0225,.006)
+   }else{for(let i=0;i<9;i++)ring(partColor(id,'grips')?rubber:m.black,k,.08+i*.1,.0204,.0035);ring(m.black,k,1.032,.0215,.009)}
+   box(m.black,k*(w-.152),y-.004,.012-sweep*.7,.03,.032,.04,steer);
+   hose(m.black,[[k*(w-.15),y-.008,.03-sweep*.7],[k*(w-.1),y-.014,.052-sweep*.8],[k*(w-.02),y-.022,.046-sweep]],.0052,steer,14)
   }
-  box(m.accent,s.barW-.142,H+rise+.013,-.018,.022,.008,.02,steer)
+  if(id!=='g2')box(m.accent,w-.142,y+.013,-.018-sweep*.7,.022,.008,.02,steer)
  };
  const lampAt=(y,z,w,h)=>{box(m.black,0,y,z,w+.014,h+.014,.034,steer);const q=box(m.lamp,0,y,z+.0185,w,h,.003,steer);q.castShadow=false};
  const screen=(y,z,w,d,tilt=-.5)=>{box(m.black,0,y,z,w+.02,.022,d+.018,steer,tilt);const q=box(m.screen,0,y+.0115,z-.005,w,.003,d,steer,tilt);q.castShadow=false};
  const kick=z=>{rod(m.alloy,[-s.deck[1]/2+.01,s.deck[2]-s.deck[3]-.004,z],[-s.deck[1]/2-.012,s.deck[2]-s.deck[3]-.012,z-.13],.0065);rod(m.black,[-s.deck[1]/2+.02,s.deck[2]-s.deck[3]+.012,z+.01],[-s.deck[1]/2,s.deck[2]-s.deck[3]-.008,z-.015],.011)};
  const [,dw,dy,dt]=s.deck,X=dw/2;let front,rear;
  if(id==='g2'){
-  // Deck case with a flat grey flank, then the angled neck plate.
-  plate([[.15,dy],[.13,dy-dt],[-.305,dy-dt],[-.33,dy-dt+.02],[-.33,dy]],dw,skin,0,g,flank);deckTop(-.325,.145,dy+.0075,dw*.94);
+  // Rebuilt from close-up video of two real ones.
+  plate([[.15,dy],[.15,dy-dt+.01],[.14,dy-dt],[-.305,dy-dt],[-.33,dy-dt+.02],[-.33,dy]],dw,skin,0,g,flank);deckTop(-.2,.146,dy+.0075,dw*.985);
   box(m.black,0,dy-dt-.004,-.09,dw*.8,.012,.38);
-  plate([[.345,.45],[.29,.45],[.165,.255],[.15,dy-dt+.005],[.205,dy-dt],[.232,.225],[.345,.385]],.058,skin,0,g,plain,.007);
-  rod(m.alloy,[0,.375,headZ+.012],[0,.462,headZ],.031);for(let i=0;i<7;i++)rod(m.dark,[0,.385+i*.01,headZ+.012],[0,.387+i*.01,headZ+.012],.0318);
+  // The square neck beam runs from the deck up to the head block.
+  plate([[.355,.455],[.292,.455],[.284,.43],[.142,.232],[.135,dy-dt+.004],[.19,dy-dt+.004],[.2,.205],[.325,.372],[.36,.385]],.058,skin,0,g,plain,.005);
+  plate([[.368,.445],[.356,.448],[.352,.392],[.365,.392]],.046,m.dark,0,g,null,.003);const mirror=box(m.alloy,0,.42,.3685,.036,.042,.003,g,-.06);mirror.castShadow=false;
+  for(const k of [-1,1]){const e=disc(m.rubber,k*.0295,.408,.302,.013,.007);e.scale.z=1.6;disc(m.alloy,k*.03,.44,.334,.0045,.004)}
+  // Front leg: one thick box back to the pivot, then flat arms to the axle.
+  plate([[.398,.392],[.326,.392],[.244,.24],[.24,.2],[.276,.192],[.312,.214],[.398,.335]],.084,skin,0,fork,plain,.005);
   for(const k of [-1,1]){
-   plate([[.405,.372],[.29,.372],[.215,.262],[.2,.215],[.245,.205],[.3,.285],[.36,.315],[.405,.34]],.012,m.black,k*.046,fork);
-   plate([[.462,.142],[.448,.106],[.415,.112],[.215,.186],[.196,.205],[.205,.232],[.232,.236]],.016,skin,k*.062,fork,arm);
-   disc(m.black,k*.074,.127,B,.013,.012,fork);disc(m.black,k*.073,.213,.216,.015,.012,fork);disc(m.dark,k*.053,.305,.27,.010,.010,fork);
-   plate([[-.285,.2],[-.3,.164],[-.42,.106],[-.456,.112],[-.462,.142],[-.36,.196],[-.32,.212]],.016,skin,k*.064,g,arm);
-   disc(m.black,k*.076,.127,-B,.013,.012);disc(m.black,k*.076,.188,-.305,.013,.012)
+   disc(m.black,k*.0435,.335,.345,.0055,.003,fork);disc(m.black,k*.0435,.27,.302,.0055,.003,fork);
+   plate([[.462,.142],[.448,.106],[.415,.112],[.262,.178],[.24,.2],[.248,.228],[.276,.234]],.012,skin,k*.062,fork,arm);
+   rod(paint,[k*.04,.208,.26],[k*.082,.208,.26],.0125,fork);disc(paint,k*.083,.208,.26,.0085,.008,fork);disc(m.alloy,k*.073,R,B,.0115,.012,fork);
+   plate([[-.285,.2],[-.3,.164],[-.42,.106],[-.456,.112],[-.462,.142],[-.36,.196],[-.32,.212]],.012,skin,k*.064,g,arm);
+   disc(m.alloy,k*.075,R,-B,.0115,.013);disc(paint,k*.073,.188,-.305,.011,.01)
   }
-  box(m.black,0,.355,.35,.1,.05,.09,fork);spring([0,.325,.335],[0,.225,.255],.021,fork);
-  plate([[.505,.342],[.4,.336],[.335,.292],[.33,.286],[.4,.328],[.505,.336]],.088,m.black,0,fork,null,.0015);
-  // Raised, ribbed footrest and grey tail guard.
-  plate([[-.2,.262],[-.4,.322],[-.43,.322],[-.43,.308],[-.4,.304],[-.2,.244]],.165,m.black);
-  for(let i=0;i<6;i++)box(m.dark,0,.2725+i*.0092,-.225-i*.0305,.13,.004,.012,g,.29);
-  box(m.black,0,.236,-.262,.1,.045,.075);for(const k of [-1,1])plate([[-.3,.285],[-.38,.312],[-.4,.3],[-.35,.22],[-.31,.2]],.006,skin,k*.052,g,plain);
-  guard(skin,-B,72,164,.082);plate([[-.545,.215],[-.565,.21],[-.6,.13],[-.592,.128]],.08,skin,0,g,plain,.002);
-  const q=box(m.red,0,.2,-B-.142,.05,.022,.01,g,.45);q.castShadow=false;
-  // Folding joint with its latch, square stem, hooded display and strap.
-  box(m.black,0,.045,0,.056,.1,.066,steer);box(m.dark,0,.06,.036,.022,.12,.012,steer);rod(m.alloy,[-.034,.03,-.008],[.034,.03,-.008],.0065,steer);
-  stem(true,.09);bars({rise:.012,sweep:.03});
-  plate([[.105,H-.012],[.098,H+.03],[.052,H+.088],[.018,H+.092],[-.05,H+.052],[-.056,H+.012],[-.02,H-.03],[.06,H-.036]],.118,m.black,0,steer,null,.016);
-  const led=box(m.lamp,0,H+.012,.105,.082,.013,.012,steer);led.castShadow=false;
-  const face=box(m.screen,0,H+.058,-.022,.074,.003,.052,steer,.52);face.castShadow=false;
-  hose(m.black,[[.03,H-.03,-.02],[.045,H-.11,-.035],[.036,H-.21,-.035],[.024,H-.12,-.03],[.024,H-.04,-.02]],.0055,steer);box(m.accent,.041,H-.15,-.037,.004,.09,.012,steer);
-  for(const k of [-1,1])hose(m.black,[[k*.07,H-.002,.02],[k*.04,H-.09,.055],[k*.012,H-.2,.034],[k*.01,.16,.034]],.004,steer);
-  front=wheel(fork,B,{knob:true,disc:-1});rear=wheel(g,-B,{knob:true,motor:true,disc:1});kick(-.16)
+  box(m.black,0,.218,.282,.07,.03,.03,fork);spring([0,.325,.35],[0,.22,.29],.019,fork);
+  // Angular front guard, like a beak over the tyre.
+  plate([[.515,.302],[.5,.318],[.415,.338],[.348,.316],[.296,.278],[.303,.271],[.353,.306],[.418,.328],[.498,.31]],.088,paint,0,fork,null,.0015);
+  for(const k of [-1,1])plate([[.5,.312],[.42,.332],[.345,.306],[.345,.296],[.42,.312]],.003,paint,k*.044,fork,null,.001);
+  // Raised ribbed footrest with the wide tail light under its rear edge.
+  plate([[-.196,.222],[-.196,.25],[-.206,.257],[-.385,.285],[-.41,.284],[-.41,.272],[-.385,.268],[-.215,.232],[-.215,.222]],.172,m.black,0,g,null,.004);
+  const pad=new T.InstancedMesh(new T.BoxGeometry(.0034,.003,.092),m.dark,34),o=new T.Object3D();for(let i=0;i<34;i++){const a=i%2?1:-1,q=(i>>1)/16;o.position.set(a*.038,.2638+q*.0245,.222+q*.155);o.rotation.set(-.155,a*1.02,0,'XYZ');o.updateMatrix();pad.setMatrixAt(i,o.matrix)}g.add(pad);
+  for(const x of [-.074,.074])for(const [z,y] of [[-.212,.2585],[-.375,.2845]])disc(m.alloy,x,y,z,.0055,.0055).rotation.set(-.155,0,0);
+  const tail=box(m.red,0,.266,-.414,.15,.013,.008);tail.castShadow=false;box(m.alloy,0,.2765,-.413,.15,.006,.007);
+  spring([0,.262,-.3],[0,.172,-.325],.021,g,m.rubber,8);box(m.black,0,.172,-.325,.115,.018,.03);
+  for(const [z,p] of [[B-.052,fork],[-B+.058,g]]){box(m.dark,.0545,.158,z,.022,.034,.05,p,z>0?.5:-.5);box(m.black,.066,.166,z,.008,.016,.03,p,z>0?.5:-.5);disc(m.alloy,.0665,.15,z,.005,.006,p)}
+  // Folding clamp: two blocks, silver bolts and the hooked lever in front.
+  box(paint,0,.012,0,.058,.05,.066,steer);box(paint,0,.082,0,.056,.078,.06,steer);box(m.dark,0,.041,0,.05,.012,.054,steer);
+  for(const k of [-1,1]){disc(m.alloy,k*.0295,.062,.008,.0075,.004,steer);disc(m.alloy,k*.0305,.014,-.012,.0085,.004,steer);disc(m.black,k*.0295,.018,.016,.0045,.003,steer);disc(m.black,k*.022,.155,.0,.005,.004,steer)}
+  plate([[.03,.03],[.044,.028],[.052,.09],[.056,.13],[.071,.168],[.07,.186],[.062,.184],[.048,.15],[.04,.11],[.03,.1]],.03,paint,0,steer,null,.004);
+  stem(true,.1);bars();
+  // Cables leave a slot low on the right and drop past the clamp.
+  box(m.rubber,.0212,.2,0,.004,.062,.017,steer);
+  wrapped([[.02,.222,0],[.038,.19,-.012],[.056,.12,-.036],[.052,.04,-.05],[.036,-.026,-.036],[.026,-.034,-.03]],.0058,steer,paint);
+  wrapped([[.02,.212,.004],[.044,.17,-.03],[.07,.08,-.072],[.066,-.01,-.082],[.042,-.05,-.055],[.026,-.04,-.036]],.0058,steer,paint);
+  wrapped([[.022,.64,.312],[.05,.575,.262],[.082,.45,.19],[.094,.32,.15],[.092,.23,.19],[.084,.19,.28],[.074,.176,.35],[.064,.172,.385]],.0052,fork,paint);
+  wrapped([[.05,.24,-.24],[.078,.222,-.29],[.08,.196,-.34],[.066,.174,-.375]],.0045,g,paint);
+  // Riser clamp on the bar.
+  plate([[.022,H+.0165],[-.024,H+.017],[-.034,H-.004],[-.034,H-.03],[-.026,H-.055],[.024,H-.05]],.052,tone('bars',paint),0,steer,null,.008);
+  this.g2Hood(m,H,steer,keep,add,box,hose);
+  // Right side: voltmeter with the key under it, then the throttle.
+  const X=shape.w-.196,Y=H+shape.rise,Z=-shape.sweep*.6;
+  box(m.black,X,Y+.012,Z,.042,.036,.04,steer,.35);
+  const volts=add(new T.PlaneGeometry(.034,.024),keep(new T.MeshStandardMaterial({color:0x111111,roughness:.2,emissive:0xffffff,emissiveIntensity:.9,emissiveMap:this.g2Volts??=(()=>{const q=canvasOf(128,90),c=q.getContext('2d');c.fillStyle='#1d4a48';c.fillRect(0,0,128,90);c.fillStyle='#ff6a5a';c.font='700 58px Racing,monospace';c.textAlign='center';c.textBaseline='middle';c.fillText('54.6',64,48);const t=new T.CanvasTexture(q);t.colorSpace=T.SRGBColorSpace;return t})()})),steer);
+  volts.position.set(X,Y+.031,-Z+.0075);volts.rotation.x=-PI/2+.35;
+  rod(m.alloy,[X,Y-.012,Z-.01],[X,Y-.03,Z-.018],.009,steer);box(m.black,X,Y-.042,Z-.022,.004,.028,.014,steer,.3);const loop=add(new T.TorusGeometry(.012,.0011,6,24),m.alloy,steer);loop.position.set(X,Y-.066,-Z+.026);loop.rotation.y=.6;
+  for(const k of [-1,1]){
+   for(let i=0;i<7;i++)disc(i%2?m.rubber:m.black,k*(shape.w-.146+i*.003),Y,Z,.0212-(i%2)*.0012,.003,steer);
+   box(m.black,k*(shape.w-.166),Y+.002,Z,.026,.042,.04,steer);
+   const ball=add(new T.SphereGeometry(.0068,12,8),m.black,steer);ball.position.set(k*(shape.w-.018),Y-.022,-(.046-shape.sweep))
+  }
+  plate([[Z-.018,Y-.016],[Z-.036,Y-.034],[Z-.033,Y-.04],[Z-.01,Y-.022]],.03,m.dark,shape.w-.142,steer,null,.003);
+  front=wheel(fork,B,{knob:true,disc:1});rear=wheel(g,-B,{knob:true,motor:true,disc:1});kick(-.16)
  }else if(id==='g3'){
   // One thick frame tube runs from the head down into the deck.
   plate([[.3,dy],[.325,dy-.05],[.27,dy-dt+.012],[.2,dy-dt],[-.27,dy-dt],[-.32,dy-dt+.03],[-.325,dy]],dw,skin,0,g,flank,.012);deckTop(-.18,.24,dy+.014,dw*.86);
@@ -166,8 +255,8 @@ ScooterRig.prototype.build=function(id){
   box(m.black,0,.05,0,.066,.085,.07,steer);box(m.black,0,.115,.045,.03,.15,.018,steer,-.08);
   stem(false,.07);for(const y of [.17,.4])box(m.alloy,0,y,s.stem+.001,.022,.052,.004,steer);
   box(m.black,0,H*.52,-s.stem-.012,.016,.04,.02,steer);
-  plate([[.045,H+.012],[-.035,H+.012],[-.03,H-.1],[.03,H-.1]],.07,m.black,0,steer,null,.012);bars({sweep:.045});screen(H+.028,.012,.09,.05,.3);lampAt(H-.085,.062,.04,.032);
-  for(const k of [-1,1]){hose(m.accent,[[k*.13,H-.004,.03],[k*.1,H-.09,.075],[k*.045,H-.2,.06],[k*.016,H-.27,.036]],.0032,steer);const w=box(m.amber??=new T.MeshStandardMaterial({color:0xff8a10,emissive:0xff7a00,emissiveIntensity:.8}),k*(s.barW+.01),H,-.045,.004,.016,.016,steer);w.castShadow=false}
+  plate([[.045,H+.012],[-.035,H+.012],[-.03,H-.1],[.03,H-.1]],.07,m.black,0,steer,null,.012);bars();screen(H+.028,.012,.09,.05,.3);lampAt(H-.085,.062,.04,.032);
+  for(const k of [-1,1]){hose(m.accent,[[k*.13,H-.004+lift(.13),.03],[k*.1,H-.09,.075],[k*.045,H-.2,.06],[k*.016,H-.27,.036]],.0032,steer);const w=box(m.amber??=keep(new T.MeshStandardMaterial({color:0xff8a10,emissive:0xff7a00,emissiveIntensity:.8})),k*(shape.w+.01),H+shape.rise,-shape.sweep,.004,.016,.016,steer);w.castShadow=false}
   front=wheel(fork,B,{disc:-1});rear=wheel(g,-B,{motor:true,disc:1});kick(.02)
  }else if(id==='xiaomi'){
   plate([[.24,dy],[.262,dy-.028],[.225,dy-dt],[-.275,dy-dt],[-.3,dy-dt+.02],[-.3,dy]],dw,skin,0,g,flank,.012);deckTop(-.285,.215,dy+.0135,dw*.86);
@@ -180,20 +269,8 @@ ScooterRig.prototype.build=function(id){
   const q=box(m.red,0,.17,-B-.1,.042,.024,.012,g,.5);q.castShadow=false;box(m.accent,0,R*2+.02,-B+.004,.012,.014,.02);
   box(m.black,0,.03,0,.05,.075,.052,steer);rod(m.alloy,[.028,.02,0],[.028,.09,.012],.006,steer);
   stem(false,.05);bars();box(m.black,0,H+.004,.004,.052,.034,.062,steer);screen(H+.022,-.002,.034,.046,.1);lampAt(H-.03,.045,.026,.026);
-  hose(m.accent,[[-.1,H,.02],[-.07,H-.12,.06],[-.015,H-.34,.034],[-.012,.1,.03]],.0032,steer);rod(m.alloy,[-.075,H+.012,0],[-.075,H+.03,0],.014,steer);
+  hose(m.accent,[[-.1,H+lift(.1),.02],[-.07,H-.12,.06],[-.015,H-.34,.034],[-.012,.1,.03]],.0032,steer);rod(m.alloy,[-.075,H+.012+lift(.075),0],[-.075,H+.03+lift(.075),0],.014,steer);
   front=wheel(fork,B,{motor:true,disc:-1});rear=wheel(g,-B,{disc:1});kick(.02)
- }else if(id==='max'){
-  plate([[.265,dy],[.285,dy-.035],[.24,dy-dt],[-.285,dy-dt],[-.315,dy-dt+.025],[-.315,dy]],dw,skin,0,g,flank,.014);deckTop(-.3,.235,dy+.016,dw*.86);
-  plate([[.405,.44],[.335,.44],[.2,.235],[.19,dy-.03],[.28,dy-.03],[.315,.19],[.405,.32]],.076,skin,0,g,plain,.018);
-  box(m.accent,0,dy-.028,.284,.05,.012,.01);
-  for(const k of [-1,1]){plate([[.462,.142],[.458,.11],[.425,.108],[.36,.27],[.365,.31],[.41,.31]],.018,m.dark,k*.05,fork,null,.006);disc(m.black,k*.062,R,B,.013,.005,fork);
-   plate([[-.28,.185],[-.28,.125],[-.42,.106],[-.458,.11],[-.458,.144],[-.42,.152]],.016,m.dark,k*.05,g,null,.005);disc(m.black,k*.061,R,-B,.013,.005)}
-  box(m.dark,0,.3,.385,.118,.036,.07,fork);guard(m.dark,B,10,135,.07,fork,.014);guard(m.dark,-B,50,172,.072,g,.014);
-  const q=box(m.red,0,.225,-B-.105,.05,.026,.012,g,.6);q.castShadow=false;
-  box(m.dark,0,.035,0,.066,.09,.066,steer);box(m.accent,0,.085,.034,.03,.012,.012,steer);box(m.black,0,.05,-.04,.034,.08,.016,steer);
-  stem(false,.07);bars();plate([[.04,H+.018],[-.036,H+.018],[-.036,H-.045],[.03,H-.05]],.058,m.black,0,steer,null,.012);screen(H+.024,.0,.04,.04,.1);lampAt(H-.09,.045,.034,.03);
-  hose(m.black,[[-.12,H,.02],[-.08,H-.12,.06],[-.012,H-.3,.036],[-.01,.12,.036]],.0038,steer);
-  front=wheel(fork,B,{disc:-1});rear=wheel(g,-B,{motor:true,disc:1});kick(.04)
  }else{
   // Dualtron: a deep lit deck between two wide tyres on rubber-sprung arms.
   plate([[.285,dy],[.305,dy-.03],[.285,dy-dt],[-.285,dy-dt],[-.305,dy-dt+.02],[-.305,dy]],dw,skin,0,g,flank,.010);deckTop(-.295,.275,dy+.0115,dw*.93);
@@ -212,12 +289,47 @@ ScooterRig.prototype.build=function(id){
   guard(m.black,B,45,118,.112,fork,.018);guard(m.black,-B,70,160,.112,g,.02);
   for(const y of [.01,.075]){const q=add(new T.CylinderGeometry(.047,.047,.034,26),m.dark,steer);q.position.y=y;box(m.alloy,.05,y,-.004,.022,.022,.05,steer)}
   stem(false,.0);for(const k of [-1,1]){const q=box(m.glow,0,H*.5,k*(s.stem+.0005),.008,H*.7,.004,steer);q.castShadow=false}
-  bars({rise:.02,sweep:.025});box(m.dark,0,H+.004,0,.086,.044,.056,steer);
-  plate([[.03,H+.028],[-.052,H+.046],[-.052,H+.034],[.03,H+.014]],.078,m.black,.12,steer,null,.005);const q=box(m.screen,.12,H+.0425,-.012,.06,.002,.05,steer,.22);q.castShadow=false;
+  bars();box(m.dark,0,H+.004,0,.086,.044,.056,steer);
+  const dash=H+lift(.12);plate([[.03,dash+.028],[-.052,dash+.046],[-.052,dash+.034],[.03,dash+.014]],.078,m.black,.12,steer,null,.005);const q=box(m.screen,.12,dash+.0425,-.012,.06,.002,.05,steer,.22);q.castShadow=false;
   lampAt(H-.12,.055,.055,.035);
-  for(const k of [-1,1])hose(m.black,[[k*.14,H+.01,.02],[k*.1,H-.12,.075],[k*.02,H-.3,.048],[k*.016,.12,.048]],.0045,steer);
+  for(const k of [-1,1])hose(m.black,[[k*.14,H+.01+lift(.14),.02],[k*.1,H-.12,.075],[k*.02,H-.3,.048],[k*.016,.12,.048]],.0045,steer);
   front=wheel(fork,B,{motor:true,disc:-1});rear=wheel(g,-B,{motor:true,disc:1});kick(-.05)
  }
- const model={g,steer,rear,front,s,H,headY,headZ,rake,B};
+ fitParts(id,{T,m,s,g,steer,H,B,R,W,shape,add,rod,box,hose,disc,plate,tone,keep});
+ const light=partOf(id,'lights').style;
+ const model={g,steer,rear,front,s,H,headY,headZ,rake,B,owned,stamp:partStamp(id),hold:{x:shape.w-.055,y:H+shape.rise,z:shape.sweep*.9},pool:light==='under'||light==='full'?m.glow.emissive:null};
  this.models.set(id,model);this.pitcher.add(g);return model
+};
+// The KuKirin display: a faceted hood open to the rider, a gloss panel inside,
+// a light strip along its lower front edge and the printed strap.
+ScooterRig.prototype.g2Hood=function(m,H,steer,keep,add,box,hose){
+ const T=THREE;
+ this.g2Skin??=(()=>{
+  const q=canvasOf(256,256),c=q.getContext('2d');c.fillStyle='#1b1c1f';c.fillRect(0,0,256,256);
+  for(let i=0;i<26;i++)for(let j=0;j<13;j++){const far=abs(i-12.5)/12.5,y=j/12;if((i+j)%2&&far*1.15+y*.75>1.02){c.fillStyle='#070708';c.fillRect(i*9.85,122+j*10,9.85,10)}}
+  const t=new T.CanvasTexture(q);t.colorSpace=T.SRGBColorSpace;return t
+ })();
+ const hood=keep(new T.MeshStandardMaterial({map:this.g2Skin,roughness:.36,metalness:.25,side:T.DoubleSide,flatShading:true}));
+ // Rings of [x,y,z]: the open rim toward the rider and the smaller front face.
+ const rim=[[-.052,.108,-.012],[.052,.108,-.012],[.098,.07,-.026],[.112,.018,-.036],[.1,-.022,-.026],[0,-.03,-.012],[-.1,-.022,-.026],[-.112,.018,-.036],[-.098,.07,-.026]];
+ const face=[[-.04,.088,.05],[.04,.088,.05],[.078,.052,.052],[.09,.006,.05],[.074,-.032,.056],[0,-.044,.078],[-.074,-.032,.056],[-.09,.006,.05],[-.078,.052,.052]];
+ const v=[],uv=[],put=(...ps)=>{for(const [x,y,z] of ps){v.push(x,H+y,-z);uv.push(.5+x/.224,(y+.046)/.156)}},n=rim.length,top=[0,.074,.078],low=[0,-.04,.092];
+ for(let i=0;i<n;i++){const j=(i+1)%n;put(rim[i],face[i],face[j]);put(rim[i],face[j],rim[j])}
+ put(face[0],top,face[1]);
+ put(face[1],top,face[2]);put(face[2],top,low);put(face[2],low,face[3]);put(face[3],low,face[4]);put(face[4],low,face[5]);
+ put(face[0],face[8],top);put(face[8],low,top);put(face[8],face[7],low);put(face[7],face[6],low);put(face[6],face[5],low);
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();add(geo,hood,steer);
+ // Gloss panel, tilted to the rider, with the readout behind it.
+ this.g2Glass??=(()=>{const q=canvasOf(512,224),c=q.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,512,224);c.fillStyle='#dff3ff';c.textAlign='center';c.textBaseline='middle';c.font='700 120px Racing,sans-serif';c.fillText('25',256,104);c.font='700 26px Racing,sans-serif';c.fillText('KM/H',256,186);c.fillStyle='#5fe08c';for(let i=0;i<5;i++)c.fillRect(52+i*17,92,12,34);c.fillStyle='#f5701c';c.fillRect(392,92,64,34);const t=new T.CanvasTexture(q);t.colorSpace=T.SRGBColorSpace;return t})();
+ const gloss=keep(new T.MeshPhysicalMaterial({color:0x050608,roughness:.07,clearcoat:1,emissive:0xffffff,emissiveMap:this.g2Glass,emissiveIntensity:.55}));
+ const glass=add(new T.PlaneGeometry(.164,.074),gloss,steer);glass.position.set(0,H+.0395,-.004);glass.rotation.x=-PI/2+.62;
+ box(m.black,0,H+.035,.006,.172,.006,.08,steer,.62);box(m.black,0,H-.012,.012,.12,.03,.05,steer);
+ const strip=pts=>{for(let i=0;i<pts.length-1;i++){const a=new T.Vector3(pts[i][0],H+pts[i][1],-pts[i][2]),b=new T.Vector3(pts[i+1][0],H+pts[i+1][1],-pts[i+1][2]),q=add(new T.BoxGeometry(a.distanceTo(b),.0085,.004),i===1||i===2?m.lamp:m.alloy,steer);q.position.copy(a).lerp(b,.5);q.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),b.sub(a).normalize());q.castShadow=false}};
+ strip([[-.09,.002,.053],[-.074,-.031,.06],[0,-.041,.095],[.074,-.031,.06],[.09,.002,.053]]);
+ for(const k of [-1,1])hose(m.black,[[k*.15,H+.004,.03],[k*.115,H-.022,.05],[k*.06,H-.03,.03]],.0036,steer);
+ this.g2Strap??=(()=>{const q=canvasOf(64,320),c=q.getContext('2d');c.fillStyle='#14151a';c.fillRect(0,0,64,320);c.translate(50,18);c.rotate(PI/2);factoryArt.blocky(c,'KuKirin',0,0,36,'#f5551c',1.5);const t=new T.CanvasTexture(q);t.colorSpace=T.SRGBColorSpace;return t})();
+ const web=keep(new T.MeshStandardMaterial({map:this.g2Strap,roughness:.85,side:T.DoubleSide}));
+ const path=new T.CatmullRomCurve3([[-.036,-.03,.036],[-.046,-.1,.046],[-.05,-.165,.05],[-.044,-.188,.04],[-.04,-.165,.026],[-.036,-.09,.026],[-.032,-.03,.026]].map(([x,y,z])=>new T.Vector3(x,H+y,-z))),P=[],U=[],I=[];
+ for(let i=0;i<=40;i++){const p=path.getPoint(i/40);for(const e of [-1,1]){P.push(p.x+e*.0125,p.y,p.z+e*.003);U.push(e<0?0:1,1-(i/40*2%1))}if(i<40){const a=i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}}
+ const ribbon=new T.BufferGeometry();ribbon.setAttribute('position',new T.Float32BufferAttribute(P,3));ribbon.setAttribute('uv',new T.Float32BufferAttribute(U,2));ribbon.setIndex(I);ribbon.computeVertexNormals();add(ribbon,web,steer)
 };

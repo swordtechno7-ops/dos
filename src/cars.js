@@ -4,7 +4,7 @@
 const marque=['Aquila RS','Veloce GT','Tempesta R'];
 // Name, colour, price in Vake (GEL). The track modes offer every finish free.
 const finishes=[['Arancio','#ff6215',0],['Corsa','#ed1c2c',50],['Glacier','#e7edf1',0],['Riviera','#0675e9',50],['Acid','#e6ed33',50],['Graphite','#41454c',0],['Viola','#8c46e9',60],['Laguna','#0ac8b2',60],
- ['Matte black','#121315',100],['Kakheti red','#6d1024',60],['Mint','#8fe0bd',60],['Rose','#f08fb4',60],['Cream','#efdfc0',50],['Gold','#c8932a',150]];
+ ['Matte black','#121315',100],['Kakheti red','#6d1024',60],['Mint','#8fe0bd',60],['Rose','#f08fb4',60],['Cream','#efdfc0',50],['Gold','#c8932a',150],['Deep violet','#4a2fae',60]];
 const garagePicks=[[1,3],[2,1],[1,2],[0,4]];
 const paintRGB=s=>[1,3,5].map(n=>parseInt(s.slice(n,n+2),16)/255);
 const fleet=new Map();

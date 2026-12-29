@@ -5,7 +5,6 @@
 const scooterSpecs={
  g2:{name:'KuKirin G2',r:.127,w:.07,base:.88,deck:[.48,.185,.212,.092],bar:1.17,barW:.295,stem:.0245,headY:.45,headZ:.352,rake:.2,words:'down',spring:true,accent:0xf47a14,power:3.7,brake:6.6,range:55,lift:1},
  xiaomi:{name:'Xiaomi Pro 2',r:.108,w:.05,base:.84,deck:[.53,.15,.155,.055],bar:1.13,barW:.215,stem:.022,headY:.36,headZ:.362,rake:.2,accent:0xd2202f,power:2.1,brake:5.4,range:45,lift:.86},
- max:{name:'Ninebot Max G30',r:.127,w:.062,base:.88,deck:[.56,.172,.175,.075],bar:1.17,barW:.235,stem:.029,headY:.44,headZ:.37,rake:.19,accent:0xf2c314,power:2.3,brake:5.8,range:65,lift:.88},
  dualtron:{name:'Dualtron Thunder 2',r:.143,w:.102,base:.95,deck:[.6,.265,.235,.105],bar:1.25,barW:.33,stem:.034,headY:.42,headZ:.32,rake:.16,spring:true,twin:true,accent:0x18a8ff,power:6.6,brake:8.4,range:170,lift:1.18},
  g3:{name:'Ninebot Max G3',r:.14,w:.0635,base:.93,deck:[.62,.185,.215,.105],bar:1.299,barW:.295,stem:.027,headY:.57,headZ:.4,rake:.19,spring:true,accent:0xe0202c,power:4.4,brake:7,range:80,lift:1.05}
 };
@@ -13,7 +12,7 @@ function riding(){const v=ride();return v?.scooter?scooterSpecs[v.scooter]:null}
 const WHEELIE_MAX=1.3,WHEELIE_BALANCE=.86;
 function setupScooter(r,kind){
  r.scooter=scooterSpecs[kind];Object.assign(r.you,{slim:true,lean:0,wheelie:0,wheelieRate:0,fall:0,crouch:0});
- r.airTime=0;r.airPay=0;r.airGood=0;r.wheelies=0
+ r.airTime=0;r.airPay=0;r.airGood=0;r.wheelies=0;r.wheelieBar=tailCatch(kind);r.onBar=false
 }
 function rideScooter(r,dt,input){
  const c=r.you,s=r.scooter,p=c.ground,v=c.v;
@@ -81,9 +80,16 @@ function ridingWheelie(r,dt,gas,brake,pull){
   c.wheelieRate=1.55;c.wheelie=.001;r.airTime=r.airPay=r.airGood=0
  }
  const lift=pull>.3?(4.5+gas*.6)*s.lift:-2.3+gas*.35;
- const a=lift+5.3*(c.wheelie-WHEELIE_BALANCE)-9*brake-(c.v<1?4:0);
+ let a=lift+5.3*(c.wheelie-WHEELIE_BALANCE)-9*brake-(c.v<1?4:0);
+ if(r.wheelieBar&&pull<=.3)a=min(a,-1.8); // the bar tips you forward again
  c.wheelieRate=(c.wheelieRate+a*dt)*exp(-2.5*dt);c.wheelie+=c.wheelieRate*dt;
- if(c.wheelie>=WHEELIE_MAX){scooterCrash(r,'Looped out',-Math.sign(r.steer)||1);return}
+ if(r.wheelieBar&&c.wheelie>=r.wheelieBar){
+  // The bar holds the scooter up. It scrapes off speed and pays nothing.
+  if(!r.onBar){r.event('metal',.12);buzz(15)}
+  r.onBar=true;c.wheelie=r.wheelieBar;c.wheelieRate=min(0,c.wheelieRate);c.v=max(0,c.v-.5*dt);return
+ }
+ r.onBar=false;
+ if(!r.wheelieBar&&c.wheelie>=WHEELIE_MAX){scooterCrash(r,'Looped out',-Math.sign(r.steer)||1);return}
  if(c.wheelie>.2){
   const good=c.wheelie/WHEELIE_MAX>.38&&c.wheelie/WHEELIE_MAX<.72;
   r.airTime+=dt;if(good)r.airGood+=dt;
@@ -134,7 +140,7 @@ function dressWrap(w,paint){
  c.fillStyle='#17191c';c.fillRect(26,22,972,296);
  const rand=rng(71);c.fillStyle='#ffffff12';for(let i=0;i<2600;i++)c.fillRect(rand(26,996),rand(22,316),2,2);
  // The maker's own graphics sit under the drawing.
- c.save();factoryArt[w.id]?.(c);c.restore();
+ c.save();factoryArt[w.id]?.(c,paint);c.restore();
  c.drawImage(w.art,0,0);
  return true
 }
@@ -168,9 +174,16 @@ class ScooterRig{
   w.skin.roughness=playerPaint()===8?.8:.34;w.skin.clearcoat=playerPaint()===8?0:.8;
   return w.skin
  }
+ // Parts changed: free the old model before the new one is built.
+ scrap(model){
+  model.g.traverse(q=>{q.geometry?.dispose();if(q.isInstancedMesh)q.dispose()});for(const m of model.owned)m.dispose();
+  this.pitcher.remove(model.g)
+ }
  show(c,display=false,first=false){
   const T=THREE,V=T.Vector3,id=ride().scooter;this.texture(id);
-  const model=this.models.get(id)||this.build(id),s=model.s;
+  let model=this.models.get(id);
+  if(model&&model.stamp!==partStamp(id)){this.scrap(model);model=null}
+  model||=this.build(id);const s=model.s;
   for(const q of this.models.values())q.g.visible=q===model;
   const p=display?showroomPlane:c.ground,a=p.a+c.angle,tilt=display?0:p.grade;
   const up=new V(-p.r*p.bank-p.f*tilt,1,-p.f*p.bank+p.r*tilt).normalize();
@@ -187,6 +200,8 @@ class ScooterRig{
   model.front.rotation.x=-(c.spinFront||0);model.rear.rotation.x=-(c.spinRear||0);
   this.mats.red.emissiveIntensity=1.6+7*(c.brake||0);
   this.shadow.material.opacity=.8*(1-.45*clamp(wheelie));
+  if(model.pool){if(!this.pool)this.frame.add(this.pool=glowPool());this.pool.material.color.copy(model.pool)}
+  if(this.pool)this.pool.visible=!!model.pool;
   this.rider.root.visible=!display;
   if(!display){this.pitcher.updateMatrix();this.rider.pose(c,model,this.pitcher.matrix,first)}
  }
@@ -241,7 +256,7 @@ class Rider{
   };
   for(let i=0;i<2;i++){
    const k=i?1:-1,arm=this.arms[i],leg=this.legs[i];
-   const grip=new T.Vector3(k*(s.barW-.055),model.H+.012,.012).applyAxisAngle(new T.Vector3(0,1,0),turn).applyQuaternion(spin).add(V(0,model.headY,model.headZ));on(grip);
+   const grip=new T.Vector3(k*model.hold.x,model.hold.y,model.hold.z).applyAxisAngle(new T.Vector3(0,1,0),turn).applyQuaternion(spin).add(V(0,model.headY,model.headZ));on(grip);
    const joint=shoulder.clone().add(new T.Vector3(k*.165,-.005,0));
    const [elbow,wrist]=bend(joint,grip,.3,.29,new T.Vector3(k*.6,-.9,.3));
    arm.upper(joint,elbow);arm.lower(elbow,wrist);arm.hand.position.copy(wrist);arm.hand.scale.set(.042,.036,.05);
@@ -260,7 +275,7 @@ class Rider{
 }
 // Plain body for the fallback renderer, in the car mesh format.
 function buildScooterLite(style,G){
- const {bar,lathe,oval}=G,s=Object.values(scooterSpecs)[style-30],paint=[1,1,1,1],dark=[0,.03,.034,.04],rubber=[8,.06,.062,.065],cloth=[0,.09,.16,.28],jeans=[0,.05,.07,.12],skin=[0,.7,.45,.32];
+ const {bar,lathe,oval}=G,s=scooterSpecs[rides.find(v=>v.style===style).scooter],paint=[1,1,1,1],dark=[0,.03,.034,.04],rubber=[8,.06,.062,.065],cloth=[0,.09,.16,.28],jeans=[0,.05,.07,.12],skin=[0,.7,.45,.32];
  const z0=CG,B=s.base/2,[dl,dw,dy,dt]=s.deck,bz=z0+B-.35;
  bar(paint,[0,dy,z0-dl/2],[0,dy,z0+dl/2],dw,dt);
  for(const z of [-B,B])lathe(rubber,0,[0,s.r,z0+z],[[-s.w/2,s.r*.5],[-s.w/2,s.r],[s.w/2,s.r],[s.w/2,s.r*.5]],14);

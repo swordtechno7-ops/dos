@@ -56,7 +56,7 @@ function setupGarage(){
  $('backHome').onclick=()=>inspecting?leaveInspection():home();
  $('inspectResume').onclick=leaveInspection;
  $('damageButton').onclick=inspectDamage;
- $('raceCar').onclick=garageAction;setupStore();
+ $('raceCar').onclick=garageAction;setupStore();setupBench();
  el.onpointerdown=e=>{
   if(view.held!==null||(e.pointerType==='mouse'&&e.button!==0))return;
   view.held=e.pointerId;view.x=e.clientX;view.y=e.clientY;view.turn=0;view.t=performance.now();
@@ -96,7 +96,7 @@ function drawGarage(now){
  $('orbit').setAttribute('aria-valuenow',Math.round(v.yaw*180/PI));
  const tall=innerWidth<=innerHeight,small=innerHeight<680;
  const a=cos(v.yaw),b=sin(v.yaw),angle=atan2(b,a);
- const slim=!!riding()&&!inspecting,d=slim?(studio.open?2.15:2.75)+.2*abs(b):5.16+1.15*abs(b),y=slim?v.height*.92+.1:v.height;
+ const slim=!!riding()&&!inspecting,shop=studio.open||bench.open,look=bench.open&&slim?slotOf(bench.slot).look:null,d=slim?(shop?2.15:2.75)+.2*abs(b):5.16+1.15*abs(b),y=slim?v.height*.92+.1:v.height;
  // Fit all four corners in perspective, including the overhanging rear wing.
  let left=0,right=0,near=d;
  for(let x of slim?[-.36,.36]:[-1.03,1.03])for(let z of slim?[-.7,.7]:[-2.39,2.31]){
@@ -109,8 +109,9 @@ function drawGarage(now){
  else if(inspecting)middle=H*(tall?.459:.48);
  else if(tall)middle=min(middle,($('modelList').getBoundingClientRect().top-32)*ratio-.21*f);
  if(studio.open)f*=tall?.42:1.45;
+ let aimY=.676,aimX=0;if(look){f*=look.zoom*(tall?.8:1.2);middle=H*(tall?.27:.5);aimY=look.y;aimX=(look.x||0)*a-look.z*b}
  eye={a,b,angle,velocity:0,heading:0,f,pitch:0,lean:0,position:[-b*d,y,2.27-a*d],
-  px:(studio.open&&!tall?W*.76:W/2)-(left+right)*f*.5,mid:middle-f*((y-.676)/d),s:0,x:0,arm:0};
+  px:(shop&&!tall?W*.76:W/2)-(look?aimX*f/d:(left+right)*f*.5),mid:middle-f*((y-aimY)/d),s:0,x:0,arm:0};
  hud.clearRect(0,0,W,H);
  const parked=carState(4,0,0);
  if(inspecting){

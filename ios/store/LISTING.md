@@ -15,6 +15,7 @@ Drive around and the police will come after you. Five stars bring roadblocks and
 - Explore Vake: Chavchavadze Avenue, Vake Park, Mikheil Meskhi Stadium and Turtle Lake, built from open map data
 - Pull long wheelies for coins, but don't tip over
 - Draw your own design on your scooter
+- Fit your scooter with new grips, handlebars, wheels, lights and a wheelie bar
 - Missions, player levels and a daily gift
 - Steer with buttons, by tilting your phone, or with a wheel
 - Day, golden hour and night

@@ -81,7 +81,7 @@ function phoneEvent(name,val){
 }
 // The Android app calls this for the Back button. False lets the app close.
 function phoneBack(){
- if(state==='garage'&&!panel){if(studio.open)closeStudio();else home();return true}
+ if(state==='garage'&&!panel){if(bench.open)closeBench();else if(studio.open)closeStudio();else home();return true}
  if(panel){if($('store')&&!$('store').hidden)closeStore();else backToGame();return true}
  if(state==='drive'){if(race?.vista)stadiumCamera(0);else pause();return true}
  return false

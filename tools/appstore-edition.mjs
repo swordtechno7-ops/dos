@@ -4,7 +4,7 @@
 // asks for that. Then change store/LISTING.md and the screenshots to match.
 const realNames=true;
 const vehicles={
- 'KuKirin G2':'Falcon X1','Xiaomi Pro 2':'Metro Lite','Ninebot Max G30':'Metro Max','Ninebot Max G3':'Metro Ultra','Dualtron Thunder 2':'Twin Storm',
+ 'KuKirin G2':'Falcon X1','Xiaomi Pro 2':'Metro Lite','Ninebot Max G3':'Metro Ultra','Dualtron Thunder 2':'Twin Storm',
  'Lada 2107':'Retro 07','Opel Astra':'Comet Hatch','Opel Zafira':'Comet Family','Toyota Prius':'Eco Hybrid','Ford Transit':'Cargo Van',
  'Škoda Octavia':'Boreal Liftback','Toyota Camry':'Regent Saloon','Subaru Forester':'Ridge 4×4','Lamborghini Huracán':'Furia V10','The Zhiguli':'Classic saloon'
 };

@@ -42,6 +42,7 @@ Game coins are earned by playing and cannot be bought. The Dualtron and the Lamb
 | `src/police.js` | wanted stars, patrol cars, roadblocks, helicopter, arrest |
 | `src/economy.js` | coins, prices, garage shop, paint, drawing studio |
 | `src/scooters.js`, `scooter-models.js`, `scooter-hud.js` | scooter handling, models, riding display |
+| `src/scooter-parts.js` | parts workshop: grips, bars, wheelie bar, wheels, lights, extras |
 | `src/real-car-data.js`, `real-cars.js` | outlines and graphics of the everyday cars |
 | `src/vake-*.js`, `grounds.js`, `stadium.js` | the district and the stadium surroundings |
 | `src/cinema.js` | time of day, lighting, colour, intro |

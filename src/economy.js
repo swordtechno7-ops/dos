@@ -8,7 +8,6 @@ const rides=[
  {id:'g2',name:'KuKirin G2',price:0,scooter:'g2',style:30,top:12.6,note:'45 km/h · 48 V'},
  {id:'lada',name:'Lada 2107',price:0,style:17,a:.36,top:40,gears:.5,voice:[2,.8,.95],note:'The Zhiguli · 145 km/h'},
  {id:'xiaomi',name:'Xiaomi Pro 2',price:50,scooter:'xiaomi',style:31,top:7.2,note:'25 km/h · Light'},
- {id:'max',name:'Ninebot Max G30',price:100,scooter:'max',style:32,top:8.6,note:'30 km/h · Long range'},
  {id:'g3',name:'Ninebot Max G3',price:150,scooter:'g3',style:34,top:12.5,note:'45 km/h · 80 km range'},
  {id:'dualtron',name:'Dualtron Thunder 2',cash:3,scooter:'dualtron',style:33,top:27.4,note:'98 km/h · Dual motor'},
  {id:'astra',name:'Opel Astra',price:250,style:11,a:.44,top:48,gears:.57,voice:[2,.9,.8],note:'Hatchback · 173 km/h'},
@@ -62,7 +61,7 @@ function economyTick(r,dt){
 }
 function drawWallet(){
  const text=coinText(settings.wallet);
- for(const id of ['walletAmount','shopWallet','homeWallet'])if($(id).textContent!==text)$(id).textContent=text
+ for(const id of ['walletAmount','shopWallet','homeWallet','benchWallet'])if($(id).textContent!==text)$(id).textContent=text
 }
 
 function stockGarage(){
@@ -111,7 +110,7 @@ function refreshShop(){
  if(city&&refreshShop.last!==v){refreshShop.last=v;const list=$('modelList'),b=list.children[rides.indexOf(v)];list.scrollLeft=b.offsetLeft-list.offsetLeft-list.clientWidth*.35}
  $('finishName').textContent=finishes[paint][0];
  $('rideNote').textContent=v?v.note:'';
- $('drawWrap').hidden=!v?.scooter||!ownsRide(v);
+ $('drawWrap').hidden=$('partsBtn').hidden=!v?.scooter||!ownsRide(v);
  const button=$('raceCar'),text=button.querySelector('strong');
  const locked=v&&!ownsRide(v),short=locked&&!v.cash&&settings.wallet<v.price;
  button.classList.toggle('short',!!short);
