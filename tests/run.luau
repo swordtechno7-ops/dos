@@ -1,0 +1,1086 @@
+-- lune run tests/run [name filter]
+-- Drives the real server scripts through player requests, including the ones an exploiter would try.
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local Harness = require("./harness")
+
+local V3, CF = roblox.Vector3, Harness.CFrame
+local filter = process.args[1]
+local passed, failed = 0, 0
+
+local function test(name, body)
+	if filter and not name:lower():find(filter:lower(), 1, true) then
+		return
+	end
+	Harness.reset()
+	local ok, message = pcall(body)
+	if ok and #Harness.errors > 0 then
+		ok, message = false, "Script error: " .. Harness.errors[1]
+	end
+	if ok then
+		passed += 1
+		print("  ok    " .. name)
+	else
+		failed += 1
+		print("  FAIL  " .. name .. "\n        " .. tostring(message))
+	end
+end
+
+local function expect(condition, message)
+	if not condition then
+		error(message or "expectation failed", 2)
+	end
+end
+local function equal(actual, wanted, label)
+	if actual ~= wanted then
+		error((label or "value") .. ": expected " .. tostring(wanted) .. ", got " .. tostring(actual), 2)
+	end
+end
+
+-- Terrain is only exercised once; other tests skip it to stay fast.
+local function boot(options)
+	options = options or {}
+	local world = Harness.new(options)
+	if not options.terrain then
+		local map = world.shared("Logic", "WorldMap")
+		local radius = map.Radius
+		map.Radius = 1
+		world.start()
+		map.Radius = radius
+	else
+		world.start()
+	end
+	world.advance(0.5)
+	return world
+end
+
+local function joined(options)
+	local world = boot(options)
+	local player = world.join(options and options.userId or 1)
+	world.advance(3)
+	local data = world.service("DataService")
+	local profile = data.get(player)
+	expect(profile, "profile did not load")
+	return world, player, profile
+end
+
+local function openWater(world, player, x, y, z)
+	world.teleport(player, V3.new(x, y, z))
+	world.advance(1)
+end
+
+-- Puts a known creature in front of the player and returns it once the client knows about it.
+local function place(world, player, speciesId, distance)
+	local creatures = world.service("CreatureService")
+	local root = player.Character.HumanoidRootPart
+	local species = world.shared("Config", "Species").ById[speciesId]
+	local creature = creatures.spawn(speciesId, root.Position + V3.new(0, 0, -(distance or 10)))
+	world.advance(1.1)
+	expect(creatures.isKnown(player, creature.id), species.name .. " was not sent to the client")
+	-- Swim over to wherever it is now.
+	world.teleport(player, creatures.position(creature) + V3.new(0, 1, distance or 10))
+	return creature, species
+end
+
+local function scan(world, player, creature)
+	local ok, result = world.call(player, "StartScan", creature.id)
+	expect(ok, "StartScan refused: " .. tostring(result))
+	-- Follow the animal as a real diver would.
+	for _ = 1, 80 do
+		if player:GetAttribute("ScanTarget") == nil then
+			break
+		end
+		world.teleport(player, world.service("CreatureService").position(creature) + V3.new(0, 1, 8))
+		world.advance(0.15)
+	end
+end
+
+print("Configuration")
+
+test("species database is complete and consistent", function()
+	local world = Harness.new()
+	local Species = world.shared("Config", "Species")
+	local Rarity = world.shared("Config", "Rarity")
+	equal(#Species.List, 240, "species count")
+	for region, list in Species.ByRegion do
+		local seen = {}
+		for _, species in list do
+			seen[species.rarity] = true
+			local range = Rarity[species.rarity].value
+			expect(species.researchValue >= range[1] and species.researchValue <= range[2], species.name .. " is outside its rarity's value range")
+			expect(species.discoveryValue > species.researchValue * 2, species.name .. " first discovery is not worth more")
+			expect(species.sampleValue < species.photoValue and species.sampleValue < species.researchValue, species.name .. " rewards capture over observation")
+			expect(#species.desc > 20 and #species.latin > 3, species.name .. " is missing text")
+			for _, hex in species.colors do
+				expect(#hex == 6 and tonumber(hex, 16), species.name .. " has a bad colour " .. hex)
+			end
+		end
+		for rarity = 1, 7 do
+			expect(seen[rarity], region .. " has no species of rarity " .. rarity)
+		end
+	end
+end)
+
+test("every species can actually spawn", function()
+	local world = Harness.new()
+	local Species = world.shared("Config", "Species")
+	local WorldMap = world.shared("Logic", "WorldMap")
+	local creatures = world.service("CreatureService")
+	local reachable = {}
+	for _, region in world.shared("Config", "Regions") do
+		for angle = 0, 5.5, 0.7 do
+			for distance = 0.15, 0.85, 0.35 do
+				local x, z = region.x + math.cos(angle) * region.radius * distance, region.z + math.sin(angle) * region.radius * distance
+				local floor = WorldMap.floorDepth(x, z)
+				for fraction = 0.02, 0.99, 0.02 do
+					local depth = floor * fraction
+					if WorldMap.regionAt(V3.new(x, -depth, z)).id == region.id then
+						for rarity = 1, 7 do
+							for _, night in { true, depth > 500 } do
+								for _, species in creatures.candidates(region.id, rarity, depth, floor, night) do
+									reachable[species.id] = true
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	for _, species in Species.List do
+		expect(reachable[species.id], species.name .. " can never spawn")
+	end
+end)
+
+test("every creature, submarine, prop and landmark builds", function()
+	local world = Harness.new()
+	local Creature = world.shared("Build", "CreatureBuilder")
+	for _, species in world.shared("Config", "Species").List do
+		local built = Creature.build(species.id)
+		expect(#built.rig > 4, species.name .. " has almost no parts")
+		for _, joint in built.rig do
+			Creature.pose(joint, CF.new(), 1.3)
+		end
+	end
+	local Submarine = world.shared("Build", "SubmarineBuilder")
+	for _, sub in world.shared("Config", "Submarines").List do
+		local model = Submarine.build(sub.id, "skin_sub_nova", "theme_vip")
+		local seats = 0
+		for _, child in model:GetChildren() do
+			if child:IsA("Seat") or child:IsA("VehicleSeat") then
+				seats += 1
+			end
+		end
+		equal(seats, sub.stats.seats, sub.name .. " seats")
+	end
+	local Props = world.shared("Build", "PropBuilder")
+	for _, theme in Props.Themes do
+		for _, entry in theme.list do
+			Props.decor(entry[1], CF.new(), world.server.globals.Random.new(4), Harness.Instance.new("Folder"))
+		end
+	end
+	for _, landmark in world.shared("Config", "Landmarks").List do
+		expect(#Props.landmark(landmark, world.workspace):GetChildren() > 3, landmark.name .. " is empty")
+	end
+end)
+
+test("references between configs resolve", function()
+	local world = Harness.new()
+	local Equipment = world.shared("Config", "Equipment")
+	local Cosmetics = world.shared("Config", "Cosmetics")
+	local Upgrades = world.shared("Config", "Upgrades")
+	local Regions = world.shared("Logic", "WorldMap").RegionById
+	for _, expedition in world.shared("Config", "Missions").Expeditions do
+		local reward = expedition.reward
+		expect(Regions[expedition.region], expedition.name)
+		expect(not reward.item or Equipment.ById[reward.item], expedition.name .. " item")
+		expect(not reward.cosmetic or Cosmetics.ById[reward.cosmetic], expedition.name .. " cosmetic")
+		expect(not reward.region or Regions[reward.region], expedition.name .. " region")
+	end
+	for _, achievement in world.shared("Config", "Achievements") do
+		expect(not achievement.cosmetic or Cosmetics.ById[achievement.cosmetic], achievement.name)
+	end
+	for _, item in Equipment.List do
+		for _, track in item.upgrades do
+			expect(Upgrades.Tracks[track] and item.stats[Upgrades.Tracks[track].stat], item.name .. " track " .. track)
+		end
+	end
+	local Monetization = world.shared("Config", "Monetization")
+	local passes = {}
+	for _, pass in Monetization.Passes do
+		passes[pass.key] = true
+	end
+	for _, cosmetic in Cosmetics.List do
+		if cosmetic.source.product then
+			expect(Monetization.CosmeticProducts[cosmetic.id], cosmetic.name .. " has no product entry")
+		end
+		expect(not cosmetic.source.pass or passes[cosmetic.source.pass], cosmetic.name .. " pass")
+	end
+end)
+
+test("regions can be entered with equipment sold before them", function()
+	local world = Harness.new()
+	local Stats = world.shared("Logic", "Stats")
+	local Equipment = world.shared("Config", "Equipment")
+	local Upgrades = world.shared("Config", "Upgrades")
+	for _, region in world.shared("Config", "Regions") do
+		-- Best suit stocked at any shallower station, with its depth upgrades.
+		local best = 0
+		for _, item in Equipment.List do
+			if item.category == "suit" and item.station < math.max(region.order, 2) then
+				best = math.max(best, Stats.applyTrack("depth", item.stats.depth, Upgrades.Tracks.depth.levels))
+			end
+		end
+		expect(best >= region.floor, region.name .. " floor is " .. region.floor .. " m but the best available suit reaches " .. math.floor(best))
+	end
+end)
+
+test("ocean floor matches the design", function()
+	local world = Harness.new()
+	local WorldMap = world.shared("Logic", "WorldMap")
+	for _, region in world.shared("Config", "Regions") do
+		equal(WorldMap.floorDepth(region.x, region.z), region.floor, region.name .. " station pad")
+		equal(WorldMap.columnRegion(region.x, region.z).id, region.id, "column region")
+		local station, dry = WorldMap.stationAt(WorldMap.stationPosition(region.id) + V3.new(0, 4, 0))
+		equal(station, region.id, "station lookup")
+		expect(dry, region.name .. " dome is not dry")
+		expect(region.x ^ 2 + region.z ^ 2 < (WorldMap.Radius - 500) ^ 2, region.name .. " is too close to the edge")
+	end
+	for _, list in { world.shared("Config", "Landmarks").List, world.shared("Config", "Relics").List } do
+		for _, entry in list do
+			local region = WorldMap.RegionById[entry.region]
+			equal(WorldMap.columnRegion(region.x + entry.x, region.z + entry.z).id, entry.region, entry.name .. " region")
+			expect(entry.x ^ 2 + entry.z ^ 2 > 110 ^ 2, entry.name .. " overlaps the station")
+		end
+	end
+end)
+
+print("Boot and saving")
+
+test("server boots with full terrain", function()
+	local world = boot({ terrain = true })
+	expect(world.terrainChunks > 1200, "only " .. world.terrainChunks .. " chunks")
+	equal(world.workspace:GetAttribute("TerrainProgress"), 1, "progress")
+end)
+
+test("new player spawns inside the first station with starter gear", function()
+	local _, player, profile = joined()
+	equal(player:GetAttribute("Station"), "coral")
+	equal(player:GetAttribute("Dry"), true)
+	equal(profile.credits, 250)
+	equal(profile.equipped.scanner, "scanner_basic")
+	expect(player.Character:FindFirstChild("DivingGear"), "no diving gear")
+	expect(#profile.contracts.offers == 5, "no contract offers")
+end)
+
+test("progress survives rejoining", function()
+	local world, player, profile = joined()
+	world.service("CurrencyService").add(player, 777)
+	profile.cells["1_1"] = true
+	world.leave(player)
+	world.advance(2)
+	equal(world.store.player_1.lock, nil, "lock after leaving")
+	local again = world.join(1)
+	world.advance(3)
+	local loaded = world.service("DataService").get(again)
+	equal(loaded.credits, 1027)
+	equal(loaded.cells["1_1"], true)
+end)
+
+test("a second server cannot load a locked profile", function()
+	local first, player = joined({ jobId = "A" })
+	first.service("CurrencyService").add(player, 100)
+	-- Yielding calls run on the virtual scheduler, never on the test's own thread.
+	Harness.task.spawn(first.service("DataService").saveNow, player)
+	first.advance(1)
+	local second = boot({ jobId = "B", store = first.store })
+	local clone = second.join(1)
+	second.advance(3)
+	equal(second.service("DataService").get(clone), nil, "profile on second server")
+	second.advance(60)
+	expect(clone.kicked, "player was not asked to rejoin")
+	equal(first.store.player_1.lock.server, "A", "lock owner")
+	equal(first.store.player_1.data.credits, 350, "saved credits")
+end)
+
+test("a waiting server takes over once the lock is released", function()
+	local first, player = joined({ jobId = "A" })
+	local second = boot({ jobId = "B", store = first.store })
+	local clone = second.join(1)
+	second.advance(1)
+	first.service("CurrencyService").add(player, 50)
+	first.leave(player)
+	first.advance(10)
+	local profile = second.service("DataService").get(clone)
+	expect(profile, "second server never loaded")
+	equal(profile.credits, 300)
+end)
+
+test("stale locks from crashed servers expire", function()
+	local store = { player_1 = { data = { credits = 900 }, lock = { server = "dead", time = 1_750_000_000 - 5000 } } }
+	local _, _, profile = joined({ jobId = "B", store = store })
+	equal(profile.credits, 900)
+	equal(profile.equipped.suit, "suit_basic", "missing keys filled in")
+end)
+
+test("a failed load never overwrites the save", function()
+	local world = boot({ jobId = "A", store = { player_1 = { data = { credits = 5000 } } } })
+	world.storeFailures = 1000
+	local player = world.join(1)
+	world.advance(40)
+	expect(player.kicked, "player kept playing without a save")
+	equal(world.store.player_1.data.credits, 5000)
+end)
+
+test("shutdown saves everyone", function()
+	local world, player = joined()
+	world.service("CurrencyService").add(player, 12)
+	Harness.task.spawn(world.onClose)
+	world.advance(5)
+	equal(world.store.player_1.data.credits, 262)
+	equal(world.store.player_1.lock, nil)
+end)
+
+test("Studio without DataStore access still plays", function()
+	local world = Harness.new({ studio = true })
+	world.storeFailures = 0
+	rawset(world.services.DataStoreService, "GetDataStore", function()
+		error("You must publish this place to the web to access DataStore.")
+	end)
+	world.shared("Logic", "WorldMap").Radius = 1
+	world.start()
+	world.advance(0.5)
+	local player = world.join(5)
+	world.advance(3)
+	expect(world.service("DataService").get(player), "no profile")
+end)
+
+print("Discovery")
+
+test("first scan pays a discovery bonus, repeats still earn data", function()
+	local world, player, profile = joined()
+	openWater(world, player, 150, -50, 150)
+	local before = profile.credits
+	local creature, species = place(world, player, "sunspot_damsel")
+	scan(world, player, creature)
+	local entry = profile.species.sunspot_damsel
+	expect(entry and entry.scans == 1, "scan not recorded")
+	expect(profile.credits >= before + species.discoveryValue, "no discovery payout")
+	expect(profile.cargo["scan:sunspot_damsel"].n == 1, "no research data")
+	expect(profile.xp > 0, "no xp")
+	local after = profile.credits
+	local second = place(world, player, "sunspot_damsel")
+	scan(world, player, second)
+	equal(profile.species.sunspot_damsel.scans, 2)
+	expect(profile.credits - after < species.discoveryValue, "repeat paid the discovery bonus")
+	equal(profile.cargo["scan:sunspot_damsel"].n, 2)
+	equal(profile.stats.species, 1)
+end)
+
+test("the same individual cannot be farmed", function()
+	local world, player = joined()
+	openWater(world, player, 150, -50, 150)
+	local creature = place(world, player, "sunspot_damsel")
+	scan(world, player, creature)
+	local ok = world.call(player, "StartScan", creature.id)
+	equal(ok, false)
+end)
+
+test("scans are refused or fail out of range", function()
+	local world, player, profile = joined()
+	openWater(world, player, 150, -50, 150)
+	local creature = place(world, player, "sunspot_damsel")
+	world.teleport(player, V3.new(150, -50, 320))
+	equal(world.call(player, "StartScan", creature.id), false)
+	world.teleport(player, world.service("CreatureService").position(creature) + V3.new(0, 1, 8))
+	expect(world.call(player, "StartScan", creature.id))
+	world.teleport(player, V3.new(150, -50, 320))
+	world.advance(4)
+	equal(profile.species.sunspot_damsel, nil, "species after moving away")
+	equal(player:GetAttribute("ScanTarget"), nil)
+end)
+
+test("a scan takes real time", function()
+	local world, player, profile = joined()
+	openWater(world, player, 150, -50, 150)
+	local creature = place(world, player, "sunspot_damsel")
+	world.call(player, "StartScan", creature.id)
+	world.advance(0.6)
+	equal(profile.species.sunspot_damsel, nil)
+end)
+
+test("hidden species need the right equipment", function()
+	local world, player, profile = joined()
+	profile.regions.expanse, profile.regions.forest, profile.regions.caverns = true, true, true
+	profile.owned.suit_experimental, profile.equipped.suit = true, "suit_experimental"
+	openWater(world, player, -350, -600, 1750)
+	local creature = place(world, player, "living_geode")
+	equal(world.call(player, "StartScan", creature.id), false, "basic scanner")
+	profile.owned.scanner_experimental, profile.equipped.scanner = true, "scanner_experimental"
+	equal(world.call(player, "StartScan", creature.id), true, "experimental scanner")
+end)
+
+test("photographs are rated by the server", function()
+	local world, player, profile = joined()
+	openWater(world, player, 150, -50, 150)
+	local creature = place(world, player, "zebra_reef_shark", 12)
+	local position = world.service("CreatureService").position(creature)
+	local from = player.Character.HumanoidRootPart.Position
+	world.call(player, "Focus", true)
+	world.advance(2)
+	position = world.service("CreatureService").position(creature)
+	world.teleport(player, position + V3.new(0, 1, 12))
+	from = player.Character.HumanoidRootPart.Position
+	local ok, result = world.call(player, "TakePhoto", CF.lookAt(from, position), 60)
+	expect(ok, tostring(result))
+	expect(result.quality > 0.2 and result.quality <= 1, "quality " .. result.quality)
+	equal(result.first, true)
+	expect(profile.cargo["photo:zebra_reef_shark"] or result.species ~= "zebra_reef_shark", "photo not stored")
+	world.advance(1)
+	-- Pointing away from everything
+	local miss = world.call(player, "TakePhoto", CF.lookAt(from, from + V3.new(0, 1000, 1)), 14)
+	equal(miss, false, "photo of nothing")
+	world.advance(1)
+	-- Claiming to be somewhere else
+	equal(world.call(player, "TakePhoto", CF.lookAt(position + V3.new(0, 200, 0), position), 60), false, "remote camera")
+end)
+
+test("samples need a kit, a scan and space, and only one per animal", function()
+	local world, player, profile = joined()
+	openWater(world, player, 150, -50, 150)
+	local creature = place(world, player, "sunspot_damsel", 6)
+	equal(world.call(player, "CollectSample", creature.id), false, "no kit")
+	profile.owned.tool_kit, profile.equipped.tools[1] = true, "tool_kit"
+	equal(world.call(player, "CollectSample", creature.id), false, "not scanned")
+	scan(world, player, creature)
+	expect(world.call(player, "CollectSample", creature.id))
+	equal(world.call(player, "CollectSample", creature.id), false, "sampled twice")
+	equal(world.shared("Logic", "Stats").load(profile), 1)
+	local other = place(world, player, "sunspot_damsel", 6)
+	profile.cargo["mineral:calcite"] = { kind = "mineral", id = "calcite", n = 29, q = 29, lock = false }
+	equal(world.call(player, "CollectSample", other.id), false, "over capacity")
+end)
+
+test("creatures populate the water around players", function()
+	local world, player = joined()
+	openWater(world, player, 200, -55, 160)
+	world.advance(10)
+	local count = 0
+	for _, creature in world.service("CreatureService").all() do
+		local position = world.service("CreatureService").position(creature)
+		expect(position.Y < 0, "creature above the surface")
+		expect(-position.Y <= world.shared("Logic", "WorldMap").floorDepth(position.X, position.Z) + 0.1, "creature under the seabed")
+		count += 1
+	end
+	expect(count >= 15, "only " .. count .. " creatures")
+end)
+
+test("registering enough species unlocks the next region for free", function()
+	local world, player, profile = joined()
+	local discovery = world.service("DiscoveryService")
+	local list = world.shared("Config", "Species").ByRegion.coral
+	for index = 1, 8 do
+		equal(profile.regions.expanse, nil, "unlocked too early")
+		discovery.completeScan(player, profile, list[index], 0.6)
+	end
+	equal(profile.regions.expanse, true)
+end)
+
+print("Economy")
+
+test("selling pays exactly what the terminal shows", function()
+	local world, player, profile = joined()
+	world.service("InventoryService").addCargo(player, "scan", "jade_turtle", 0.7, 5)
+	local Valuation = world.shared("Logic", "Valuation")
+	profile.species.jade_turtle = { scans = 5, photos = 0, samples = 0, sold = 0, best = 0.7, bestPhoto = 0, first = 1 }
+	local expected = Valuation.stack(profile.cargo["scan:jade_turtle"], 2, 0, Valuation.placeMultiplier(1))
+	local before = profile.credits
+	local ok, result = world.call(player, "SellStack", "scan:jade_turtle", 2)
+	expect(ok, tostring(result))
+	equal(result.credits, expected)
+	equal(profile.credits, before + expected)
+	equal(profile.cargo["scan:jade_turtle"].n, 3)
+	equal(profile.species.jade_turtle.sold, 2)
+end)
+
+test("impossible sales are refused", function()
+	local world, player, profile = joined()
+	world.service("InventoryService").addCargo(player, "scan", "jade_turtle", 0.7, 5)
+	local before = profile.credits
+	for _, count in { 6, 0, -5, 1.5, 0 / 0, math.huge } do
+		equal(world.call(player, "SellStack", "scan:jade_turtle", count), false, "count " .. tostring(count))
+	end
+	equal(world.call(player, "SellStack", "scan:nothing", 1), false)
+	equal(world.call(player, "SellStack", 5, "x"), false)
+	equal(profile.credits, before)
+	equal(profile.cargo["scan:jade_turtle"].n, 5)
+	openWater(world, player, 200, -50, 200)
+	equal(world.call(player, "SellStack", "scan:jade_turtle", 1), false, "selling away from a station")
+end)
+
+test("sell all keeps favourites", function()
+	local world, player, profile = joined()
+	local inventory = world.service("InventoryService")
+	inventory.addCargo(player, "scan", "jade_turtle", 0.7, 5)
+	inventory.addCargo(player, "photo", "jade_turtle", 0.7, 1)
+	expect(world.call(player, "SetFavourite", "photo:jade_turtle", true))
+	local ok, result = world.call(player, "SellAll", nil)
+	expect(ok)
+	equal(result.count, 5)
+	equal(profile.cargo["photo:jade_turtle"].n, 1)
+	equal(profile.cargo["scan:jade_turtle"], nil)
+end)
+
+test("splitting or batching a sale makes no difference", function()
+	local world = Harness.new()
+	local Valuation = world.shared("Logic", "Valuation")
+	local stack = { kind = "scan", id = "colossal_squid", n = 40, q = 32 }
+	local whole = Valuation.stack(stack, 40, 0, 1)
+	local parts = 0
+	for index = 0, 39 do
+		parts += Valuation.stack({ kind = "scan", id = "colossal_squid", n = 1, q = 0.8 }, 1, index, 1)
+	end
+	expect(math.abs(whole - parts) <= 40, whole .. " vs " .. parts)
+end)
+
+test("purchases check price, rank, station and ownership", function()
+	local world, player, profile = joined()
+	equal(world.call(player, "BuyEquipment", "scanner_advanced"), false, "too poor")
+	equal(profile.credits, 250)
+	world.service("CurrencyService").add(player, 5_000_000)
+	expect(world.call(player, "BuyEquipment", "scanner_advanced"))
+	equal(profile.credits, 5_000_250 - 1400)
+	equal(profile.equipped.scanner, "scanner_advanced", "auto-equip")
+	equal(world.call(player, "BuyEquipment", "scanner_advanced"), false, "twice")
+	equal(world.call(player, "BuyEquipment", "scanner_pro"), false, "rank")
+	profile.xp = 3000
+	equal(world.call(player, "BuyEquipment", "scanner_pro"), false, "station tier")
+	equal(world.call(player, "BuyEquipment", "not_an_item"), false)
+	equal(profile.credits, 5_000_250 - 1400)
+end)
+
+test("upgrades raise real statistics and stop at the cap", function()
+	local world, player, profile = joined()
+	world.service("CurrencyService").add(player, 5_000_000)
+	local Stats = world.shared("Logic", "Stats")
+	local base = Stats.item(profile, "suit_basic").depth
+	for _ = 1, 6 do
+		expect(world.call(player, "BuyUpgrade", "suit_basic", "depth"))
+	end
+	equal(world.call(player, "BuyUpgrade", "suit_basic", "depth"), false, "past the cap")
+	expect(math.abs(Stats.item(profile, "suit_basic").depth - base * 1.42) < 0.01)
+	equal(world.call(player, "BuyUpgrade", "suit_basic", "zoom"), false, "wrong track")
+	equal(world.call(player, "BuyUpgrade", "suit_deep", "depth"), false, "unowned")
+end)
+
+test("equip requests cannot use unowned or mismatched items", function()
+	local world, player, profile = joined()
+	equal(world.call(player, "Equip", "suit_experimental"), false)
+	equal(world.call(player, "EquipTool", "tool_drone", 1), false)
+	equal(world.call(player, "EquipTool", "scanner_basic", 1), false)
+	equal(world.call(player, "EquipTool", "", 9), false)
+	equal(world.call(player, "EquipCosmetic", "title", "title_everything"), false)
+	equal(world.call(player, "EquipCosmetic", "subSkin", "emote_wave"), false)
+	equal(profile.equipped.suit, "suit_basic")
+end)
+
+test("loadouts save, apply and respect the pass", function()
+	local world, player, profile = joined()
+	profile.owned.tool_kit = true
+	expect(world.call(player, "EquipTool", "tool_kit", 2))
+	expect(world.call(player, "SaveLoadout", 1, "Sampling"))
+	expect(world.call(player, "EquipTool", "", 2))
+	expect(world.call(player, "ApplyLoadout", 1))
+	equal(profile.equipped.tools[2], "tool_kit")
+	equal(world.call(player, "SaveLoadout", 3, "Locked"), false)
+	profile.passes.loadouts = true
+	equal(world.call(player, "SaveLoadout", 3, "Open"), true)
+end)
+
+test("requests are rate limited", function()
+	local world, player = joined()
+	local remote = world.services.ReplicatedStorage.Abyssal.AbyssalRemotes.Focus
+	local refused = 0
+	for _ = 1, 200 do
+		if not remote.OnServerInvoke(player, true) then
+			refused += 1
+		end
+	end
+	expect(refused > 150, "only " .. refused .. " refused")
+end)
+
+test("handlers never error on hostile arguments", function()
+	local world, player, profile = joined()
+	local Net = world.shared("Net")
+	local hostile = { 0 / 0, math.huge, -1, 1e300, "", string.rep("x", 5000), "coral", {}, true, V3.new(), CF.new(0 / 0, 0, 0) }
+	local before = profile.credits
+	for name in Net.Requests do
+		if name ~= "GetState" then
+			for _, a in hostile do
+				world.call(player, name, a, a, a)
+				world.call(player, name, a, 1)
+				world.advance(0.2)
+			end
+		end
+	end
+	expect(profile.credits <= before, "hostile calls produced Credits")
+	for _, warning in Harness.warnings do
+		error("Handler raised: " .. warning)
+	end
+end)
+
+print("World")
+
+test("oxygen drains outside, refills inside, and running out hurts", function()
+	local world, player, profile = joined()
+	openWater(world, player, 200, -50, 200)
+	world.advance(10)
+	local oxygen = player:GetAttribute("Oxygen")
+	expect(oxygen < 125 and oxygen > 100, "oxygen " .. oxygen)
+	world.advance(140)
+	expect(player:GetAttribute("Oxygen") == 0 or profile.stats.rescues > 0, "oxygen never ran out")
+	world.advance(20)
+	expect(profile.stats.rescues >= 1, "no rescue")
+	equal(player:GetAttribute("Station"), "coral", "respawn station")
+end)
+
+test("going too deep hurts, and uncalibrated regions are capped", function()
+	local world, player = joined()
+	openWater(world, player, 1250, -300, 500)
+	world.advance(1)
+	equal(player:GetAttribute("Region"), "expanse")
+	equal(player:GetAttribute("DepthLimit"), 110)
+	expect(player.Character.Humanoid.Health < 100, "no pressure damage")
+end)
+
+test("teleporting clients are pulled back", function()
+	local world, player = joined()
+	openWater(world, player, 200, -50, 200)
+	world.advance(5)
+	local root = player.Character.HumanoidRootPart
+	for _ = 1, 6 do
+		root.CFrame = root.CFrame + V3.new(300, 0, 0)
+		world.advance(0.5)
+	end
+	expect(root.Position.X < 1300, "player kept " .. root.Position.X)
+end)
+
+test("landmarks and map cells reward exploration once", function()
+	local world, player, profile = joined()
+	local map = world.shared("Logic", "WorldMap")
+	openWater(world, player, 190, -map.floorDepth(190, 120) + 20, 120)
+	world.advance(1)
+	expect(profile.landmarks.old_anchor, "anchor not found")
+	local found = profile.stats.landmarks
+	world.advance(5)
+	equal(profile.stats.landmarks, found)
+	expect(profile.stats.cells >= 1)
+end)
+
+test("minerals respect capacity and the precious rule", function()
+	local world, player, profile = joined()
+	world.advance(1)
+	local service = world.service("WorldService")
+	local Minerals = world.shared("Config", "Minerals")
+	local plain, precious
+	for model, deposit in service.Deposits do
+		if Minerals.ById[deposit.id].precious then
+			precious = precious or model
+		else
+			plain = plain or model
+		end
+	end
+	precious.PrimaryPart.ProximityPrompt.Triggered:fire(player)
+	expect(service.Deposits[precious], "precious mineral taken without scanner")
+	plain.PrimaryPart.ProximityPrompt.Triggered:fire(player)
+	equal(service.Deposits[plain], nil)
+	expect(profile.stats.minerals >= 1)
+end)
+
+test("submarines: buy, launch, board, drain, leave", function()
+	local world, player, profile = joined()
+	equal(world.call(player, "SpawnSubmarine", "sub_starter"), false, "unowned")
+	world.service("CurrencyService").add(player, 10000)
+	expect(world.call(player, "BuySubmarine", "sub_starter"))
+	expect(world.call(player, "SpawnSubmarine", "sub_starter"))
+	local service = world.service("SubmarineService")
+	local craft = service.crafts()[player]
+	expect(craft, "no craft")
+	craft.root.ProximityPrompt.Triggered:fire(player)
+	world.advance(1)
+	local current, driving = service.current(player)
+	equal(current, craft)
+	equal(driving, true)
+	craft.model:PivotTo(CF.new(300, -60, 300))
+	world.teleport(player, V3.new(300, -60, 300))
+	craft.root.AssemblyLinearVelocity = V3.new(0, 0, 40)
+	world.advance(20)
+	expect(craft.model:GetAttribute("Battery") < 0.97, "battery did not drain")
+	equal(player:GetAttribute("Oxygen"), player:GetAttribute("OxygenMax"), "oxygen aboard")
+	expect(world.call(player, "LeaveSubmarine"))
+	equal(service.current(player), nil)
+	expect(world.call(player, "StoreSubmarine"))
+	equal(service.crafts()[player], nil)
+end)
+
+test("tools: sonar, tripod, drone and portable station", function()
+	local world, player, profile = joined()
+	openWater(world, player, 200, -55, 160)
+	world.advance(4)
+	equal(world.call(player, "UseTool", "tool_sonar"), false, "unowned")
+	for index, tool in { "tool_sonar", "tool_drone", "tool_station" } do
+		profile.owned[tool] = true
+		profile.equipped.tools[index] = tool
+	end
+	expect(world.call(player, "UseTool", "tool_sonar"))
+	equal(world.call(player, "UseTool", "tool_sonar"), false, "cooldown")
+	local contacts = world.sent[#world.sent]
+	for _, message in world.sent do
+		if message.name == "Contacts" then
+			contacts = message
+		end
+	end
+	expect(#contacts.args[2] > 5, "sonar found nothing")
+	expect(world.call(player, "UseTool", "tool_station"))
+	world.service("InventoryService").addCargo(player, "scan", "jade_turtle", 0.7, 1)
+	expect(world.call(player, "SellAll", nil), "portable sale")
+	expect(world.call(player, "UseTool", "tool_drone"))
+	world.advance(50)
+	profile.equipped.tools[1], profile.owned.tool_tripod = "tool_tripod", true
+	expect(world.call(player, "UseTool", "tool_tripod"))
+	expect(world.service("ToolService").tripodBonus(player.Character.HumanoidRootPart.Position) > 0)
+end)
+
+test("transit only reaches visited stations", function()
+	local world, player, profile = joined()
+	equal(world.call(player, "Travel", "expanse"), false)
+	profile.regions.expanse, profile.stations.expanse = true, true
+	expect(world.call(player, "Travel", "expanse"))
+	world.advance(1)
+	equal(player:GetAttribute("Station"), "expanse")
+end)
+
+print("Missions")
+
+test("contracts progress from real events and pay once", function()
+	local world, player, profile = joined()
+	profile.contracts.offers[1] = { title = "Test", text = "Scan 2", event = "scan", need = 2, have = 0, region = "coral", credits = 500, xp = 10 }
+	expect(world.call(player, "AcceptContract", 1))
+	local discovery = world.service("DiscoveryService")
+	local Species = world.shared("Config", "Species")
+	discovery.completeScan(player, profile, Species.ById.silver_runner, 0.5)
+	equal(profile.contracts.active[1].have, 0, "wrong region counted")
+	discovery.completeScan(player, profile, Species.ById.dusty_goby, 0.5)
+	local before = profile.credits
+	discovery.completeScan(player, profile, Species.ById.dusty_goby, 0.5)
+	equal(#profile.contracts.active, 0)
+	equal(profile.stats.contracts, 1)
+	expect(profile.credits >= before + 500)
+end)
+
+test("expeditions run through every stage and give equipment", function()
+	local world, player, profile = joined()
+	expect(world.call(player, "StartExpedition", "first_light"))
+	equal(world.call(player, "StartExpedition", "reef_census"), false, "two at once")
+	equal(world.call(player, "StartExpedition", "last_descent"), false, "rank")
+	local bus = world.service("Bus")
+	for _ = 1, 3 do
+		bus.fire("scan", player, { region = "coral", rarity = 1, quality = 0.5, time = "any" })
+	end
+	for _ = 1, 2 do
+		bus.fire("photo", player, { region = "coral", rarity = 1, quality = 0.5, time = "any" })
+	end
+	equal(profile.expedition.stage, 3)
+	bus.fire("sell", player, { value = 10 })
+	equal(profile.expeditionsDone.first_light, 1)
+	equal(profile.owned.tool_kit, true)
+end)
+
+test("expedition stages credit discoveries already made", function()
+	local world, player, profile = joined()
+	local list = world.shared("Config", "Species").ByRegion.coral
+	for index = 1, 12 do
+		profile.species[list[index].id] = { scans = 1, photos = 0, samples = 0, sold = 0, best = 0.5, bestPhoto = 0, first = 1 }
+	end
+	expect(world.call(player, "StartExpedition", "reef_census"))
+	equal(profile.expedition.stage, 2)
+end)
+
+test("ranks and achievements pay out", function()
+	local world, player, profile = joined()
+	local before = profile.credits
+	world.service("ProgressService").addXp(player, 700)
+	equal(world.shared("Logic", "Stats").rank(profile.xp), 2)
+	equal(profile.credits, before + 300)
+	world.service("ProgressService").stat(player, "species", 30, "set")
+	expect(profile.achievements.species_30 and profile.cosmetics.owned.title_naturalist)
+end)
+
+print("Robux")
+
+local function monetized(options)
+	local world = Harness.new(options or {})
+	local Monetization = world.shared("Config", "Monetization")
+	for index, pack in Monetization.Credits do
+		pack.id = 100 + index
+	end
+	for index, pass in Monetization.Passes do
+		pass.id = 200 + index
+	end
+	Monetization.CosmeticProducts.skin_sub_orca = 301
+	world.shared("Logic", "WorldMap").Radius = 1
+	world.start()
+	world.advance(0.5)
+	local player = world.join(1)
+	world.advance(3)
+	return world, player, world.service("DataService").get(player)
+end
+local function receipt(world, id, product)
+	local decision
+	Harness.task.spawn(function()
+		decision = world.services.MarketplaceService.ProcessReceipt({ PlayerId = 1, ProductId = product, PurchaseId = id })
+	end)
+	world.advance(20)
+	return decision
+end
+local Decision = roblox.Enum.ProductPurchaseDecision
+
+test("a receipt grants once, even when Roblox retries it", function()
+	local world, _, profile = monetized()
+	equal(receipt(world, "r1", 102), Decision.PurchaseGranted)
+	equal(profile.credits, 2750)
+	equal(world.store.player_1.data.credits, 2750, "saved before being acknowledged")
+	equal(receipt(world, "r1", 102), Decision.PurchaseGranted)
+	equal(profile.credits, 2750, "after retry")
+	equal(profile.stats.earned, 0, "bought Credits counted as earned")
+end)
+
+test("a receipt is not acknowledged until the save succeeds", function()
+	local world, _, profile = monetized()
+	world.storeFailures = 4
+	equal(receipt(world, "r2", 101), Decision.NotProcessedYet)
+	equal(receipt(world, "r2", 101), Decision.PurchaseGranted)
+	equal(profile.credits, 750, "granted exactly once")
+end)
+
+test("receipts survive rejoining", function()
+	local world, player = monetized()
+	receipt(world, "r3", 101)
+	world.leave(player)
+	world.advance(2)
+	equal(receipt(world, "r3", 101), Decision.NotProcessedYet, "player absent")
+	local again = world.join(1)
+	world.advance(3)
+	equal(receipt(world, "r3", 101), Decision.PurchaseGranted)
+	equal(world.service("DataService").get(again).credits, 750)
+end)
+
+test("cosmetic products unlock, and duplicates are compensated", function()
+	local world, player, profile = monetized()
+	equal(receipt(world, "c1", 301), Decision.PurchaseGranted)
+	equal(profile.cosmetics.owned.skin_sub_orca, true)
+	equal(world.call(player, "PromptProduct", "skin_sub_orca"), false, "prompt when owned")
+	receipt(world, "c2", 301)
+	equal(profile.credits, 250 + 7500)
+end)
+
+test("passes come from Roblox, not the client or the save", function()
+	local world, player, profile = monetized({ store = { player_1 = { data = { passes = { vip = true }, cosmetics = { owned = {}, equipped = { title = "title_vip" } } } } } })
+	equal(profile.passes.vip, nil, "revoked pass")
+	equal(profile.cosmetics.equipped.title, nil, "revoked cosmetic")
+	equal(world.shared("Logic", "Stats").capacity(profile), 30)
+	world.services.MarketplaceService.PromptGamePassPurchaseFinished:fire(player, 202, true)
+	equal(profile.passes.storage, true)
+	equal(world.shared("Logic", "Stats").capacity(profile), 105)
+end)
+
+print("Client")
+-- Client ---------------------------------------------------------------------------------------
+
+local MENUS = { "Shop", "Sell", "Database", "Inventory", "Submarines", "Upgrades", "Missions", "Map", "Profile", "Wardrobe", "Robux" }
+
+local function texts(root)
+	local list = {}
+	for _, object in root:GetDescendants() do
+		if (object:IsA("TextLabel") or object:IsA("TextButton")) and object.Text ~= "" then
+			table.insert(list, object.Text)
+		end
+	end
+	return table.concat(list, "\n")
+end
+local function button(root, text)
+	for _, object in root:GetDescendants() do
+		if object:IsA("TextButton") and object.Text:find(text, 1, true) then
+			return object
+		end
+	end
+	error("No button: " .. text, 2)
+end
+-- Clicks every tab and card of the open window once.
+local function explore(world, gui)
+	local window = gui.AbyssalMenus:FindFirstChild("Window")
+	local count = 0
+	for _, object in window:GetDescendants() do
+		if object:IsA("TextButton") and object.Parent and object:IsDescendantOf(window) and (object.Text == "" or object.Parent:IsA("ScrollingFrame")) then
+			object.Activated:fire()
+			count += 1
+		end
+	end
+	world.advance(0.1)
+	return count
+end
+
+test("client starts, shows the HUD and draws the world", function()
+	local world, player, profile = joined()
+	local gui = world.client(player)
+	world.advance(3)
+	equal(gui:FindFirstChild("AbyssalLoading"), nil, "loading screen")
+	local hud = texts(gui.AbyssalHud)
+	for _, wanted in { "Beginner Explorer", "Basic Scanner", "CORAL GARDENS", tostring(profile.credits) } do
+		expect(hud:find(wanted, 1, true), "HUD is missing " .. wanted)
+	end
+	openWater(world, player, 150, -50, 60)
+	world.camera.CFrame = CF.new(150, -48, 70)
+	world.advance(8)
+	expect(#world.workspace.AbyssalDecor:GetChildren() > 20, "no scenery")
+	expect(#world.workspace.AbyssalCreatures:GetChildren() > 5, "no creatures")
+	equal(player.Character.Humanoid.PlatformStand, true, "swimming")
+	world.keys.Space = true
+	world.advance(1)
+	expect(player.Character.HumanoidRootPart.LinearVelocity.VectorVelocity.Y > 10, "Space should rise")
+end)
+
+test("every menu opens, and every tab and card works", function()
+	local world, player, profile = joined()
+	profile.credits = 1e6
+	local gui = world.client(player)
+	profile.equipped.tools = { "tool_kit", "", "" }
+	for _, item in world.shared("Config", "Equipment").List do
+		profile.owned[item.id] = true
+	end
+	for _, sub in world.shared("Config", "Submarines").List do
+		profile.subs[sub.id] = true
+	end
+	profile.upgrades.scanner_basic = { range = 2 }
+	profile.cargo["scan:clown_anemonefish"] = nil
+	local species = world.shared("Config", "Species").List
+	for index = 1, 12 do
+		local id = species[index].id
+		profile.cargo["scan:" .. id] = { kind = "scan", id = id, n = 2, q = 1.2 }
+		profile.cargo["sample:" .. id] = { kind = "sample", id = id, n = 1, q = 0.6 }
+		profile.species[id] = { scans = 2, photos = 1, samples = 1, sold = 0, best = 0.6, bestPhoto = 0.5, first = 1 }
+	end
+	local mineral = world.shared("Config", "Minerals").List[1].id
+	profile.cargo["mineral:" .. mineral] = { kind = "mineral", id = mineral, n = 3, q = 3 }
+	profile.relics[world.shared("Config", "Relics").List[1].id] = 1
+	for _, passes in { false, true } do
+		if passes then
+			profile.passes.loadouts = true
+		end
+		for _, name in MENUS do
+			world.interface("MenuHost").open(name)
+			world.advance(0.1)
+			equal(world.interface("MenuHost").current, name)
+			expect(explore(world, gui) > 0 or name == "Sell" or name == "Missions" or name == "Profile" or name == "Map", name .. " has nothing to click")
+			expect(#Harness.errors == 0, name .. ": " .. tostring(Harness.errors[1]))
+		end
+	end
+	world.press("M")
+	equal(world.interface("MenuHost").current, "Map")
+	world.press("M")
+	equal(world.interface("MenuHost").current, nil)
+end)
+
+test("playing through the client: scan, photograph, sell, buy, upgrade", function()
+	local world, player, profile = joined()
+	local gui = world.client(player)
+	openWater(world, player, 150, -50, 60)
+	local creatures = world.service("CreatureService")
+	local species = world.shared("Config", "Species").ByRegion.coral[1]
+	local creature = creatures.spawn(species.id, V3.new(150, -50, 46))
+	local motion = world.shared("Logic", "CreatureMotion")
+	local function follow()
+		local target = motion.position(creature, creatures.now())
+		player.Character:PivotTo(CF.new(target + V3.new(0, 0, 8)))
+		world.camera.CFrame = CF.lookAt(target + V3.new(0, 0, 8), target)
+	end
+	local tracking = world.heartbeat:Connect(follow)
+	world.advance(3)
+	local scanner = world.controller("Scanner")
+	expect(scanner.target, "nothing targeted")
+	world.controller("Creatures").entries[creature.id].scanned = false
+	for id, entry in world.controller("Creatures").entries do
+		entry.scanned = id ~= creature.id
+	end
+	world.advance(0.3)
+	equal(scanner.target.record.id, creature.id)
+	world.press("F")
+	world.advance(3)
+	equal(profile.species[species.id].scans, 1)
+	expect(texts(gui.AbyssalPopups):find(species.name, 1, true), "no discovery card, only: " .. texts(gui.AbyssalPopups))
+	world.press("Q")
+	world.advance(2)
+	expect(world.controller("Camera").quality, "nothing in the viewfinder")
+	local predicted = world.controller("Camera").quality
+	Harness.task.spawn(world.controller("Camera").shoot)
+	world.advance(0.5)
+	expect(profile.species[species.id].photos == 1, "photograph not taken")
+	expect(math.abs(profile.species[species.id].bestPhoto - predicted) < 0.1, "viewfinder reading was wrong")
+	world.press("Q")
+	tracking.Disconnect()
+
+	world.teleport(player, world.shared("Logic", "WorldMap").stationPosition("coral") + V3.new(0, 3, 0))
+	world.advance(2)
+	local before = profile.credits
+	world.press("K")
+	button(gui.AbyssalMenus, "Sell everything").Activated:fire()
+	world.advance(1)
+	expect(profile.credits > before, "nothing was sold")
+	equal(next(profile.cargo), nil, "cargo")
+	profile.credits = 5000
+	world.service("DataService").mark(player, "credits")
+	world.advance(0.5)
+	world.interface("MenuHost").open("Shop", "scanner")
+	for _, card in gui.AbyssalMenus:GetDescendants() do
+		if card:IsA("TextLabel") and card.Text == "Advanced Scanner" and card.Parent:IsA("TextButton") then
+			card.Parent.Activated:fire()
+			break
+		end
+	end
+	button(gui.AbyssalMenus, "Buy for").Activated:fire()
+	world.advance(1)
+	equal(profile.owned.scanner_advanced, true)
+	button(gui.AbyssalMenus, "Equip").Activated:fire()
+	world.advance(1)
+	equal(profile.equipped.scanner, "scanner_advanced")
+	expect(texts(gui.AbyssalHud):find("Advanced Scanner", 1, true), "HUD did not follow")
+end)
+
+test("driving a submarine from the client", function()
+	local world, player, profile = joined()
+	local gui = world.client(player)
+	profile.subs.sub_starter = true
+	openWater(world, player, 150, -50, 60)
+	expect(world.call(player, "SpawnSubmarine", "sub_starter"))
+	local craft = world.workspace.Submarines:GetChildren()[1]
+	craft.Hull.ProximityPrompt.Triggered:fire(player)
+	world.advance(1)
+	local movement = world.controller("Movement")
+	equal(movement.mode, "drive")
+	world.view.globals._G.move = V3.new(0, 0, -1)
+	world.advance(2)
+	expect(craft.Hull.Drive.VectorVelocity.Magnitude > 10, "throttle does nothing")
+	expect(texts(gui.AbyssalHud.Craft):find("Battery", 1, true), "no instruments")
+	world.press("X")
+	world.advance(1)
+	equal(movement.mode, "swim")
+end)
+
+test("touch controls build", function()
+	local world, player = joined({ touch = true })
+	local gui = world.client(player)
+	expect(gui.AbyssalHud:FindFirstChild("Touch"), "no touch buttons")
+end)
+
+print(string.format("\n%d passed, %d failed", passed, failed))
+process.exit(if failed > 0 then 1 else 0)

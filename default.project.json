@@ -1,0 +1,43 @@
+{
+  "name": "ABYSSAL",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Abyssal": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "AbyssalServer": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$properties": { "CameraMaxZoomDistance": 45, "CharacterUseJumpPower": false },
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "AbyssalClient": { "$path": "src/client" }
+      }
+    },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "$properties": { "ScreenOrientation": "LandscapeSensor" }
+    },
+    "Players": {
+      "$className": "Players",
+      "$properties": { "CharacterAutoLoads": false }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": { "Technology": "ShadowMap", "ClockTime": 12, "GlobalShadows": true }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 256,
+        "StreamingTargetRadius": 768,
+        "FallenPartsDestroyHeight": -20000
+      }
+    }
+  }
+}

@@ -1,0 +1,150 @@
+--!strict
+-- Client entry point: loads the save, builds the interface and runs every controller once per frame.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Abyssal")
+local Net = require(Shared.Net)
+local WorldMap = require(Shared.Logic.WorldMap)
+
+local Controllers, UI = script.Parent.Controllers, script.Parent.UI
+local ClientState = require(Controllers.ClientState)
+local Creatures = require(Controllers.Creatures)
+local Decor = require(Controllers.Decor)
+local Environment = require(Controllers.Environment)
+local Input = require(Controllers.Input)
+local Lamps = require(Controllers.Lamps)
+local Markers = require(Controllers.Markers)
+local Movement = require(Controllers.Movement)
+local PhotoCamera = require(Controllers.Camera)
+local Scanner = require(Controllers.Scanner)
+local Sound = require(Controllers.Sound)
+local Tools = require(Controllers.Tools)
+local Hud = require(UI.Hud)
+local Kit = require(UI.Kit)
+local MenuHost = require(UI.MenuHost)
+local Popups = require(UI.Popups)
+local Scale = require(UI.Scale)
+local Theme = require(UI.Theme)
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local function screen(name: string, order: number): ScreenGui
+	return Kit.new("ScreenGui", { Name = name, ResetOnSpawn = false, DisplayOrder = order, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = playerGui })
+end
+
+-- Loading screen, shown until the save has arrived and the sea around the player exists.
+Scale.start()
+local loading = screen("AbyssalLoading", 50)
+loading.IgnoreGuiInset = true
+local curtain = Kit.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromHex("031019"), Parent = loading }, {
+	Kit.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromHex("FFFFFF"), Color3.fromHex("6E8794")) }),
+})
+Kit.text("ABYSSAL", 64, Theme.Deep.text, { Font = Theme.Bold, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromScale(0, 0.38), Size = UDim2.new(1, 0, 0, 76), Parent = curtain })
+local status = Kit.text("Contacting the research network", 16, Theme.Deep.muted, { TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 0, 0.38, 84), Size = UDim2.new(1, 0, 0, 24), Parent = curtain })
+
+for _, menu in UI.Menus:GetChildren() do
+	if menu.Name ~= "Shared" then
+		MenuHost.register(menu.Name, (require :: any)(menu))
+	end
+end
+
+ClientState.start()
+Sound.start()
+Input.start()
+Environment.start()
+Decor.start()
+Creatures.start()
+Markers.start(screen("AbyssalMarkers", 1))
+Lamps.start()
+Movement.start()
+Popups.start(screen("AbyssalPopups", 20))
+Scanner.start()
+PhotoCamera.start()
+Tools.start()
+Hud.start(screen("AbyssalHud", 5))
+MenuHost.start(screen("AbyssalMenus", 10))
+
+for _, kind in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health, Enum.CoreGuiType.PlayerList } do
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(kind, false)
+	end)
+end
+
+local actions: { [string]: () -> () } = {
+	Scan = Scanner.toggle,
+	Camera = PhotoCamera.toggle,
+	Light = Tools.cycleLight,
+	Sample = Tools.sample,
+	Tool1 = function()
+		Tools.use(1)
+	end,
+	Tool2 = function()
+		Tools.use(2)
+	end,
+	Tool3 = function()
+		Tools.use(3)
+	end,
+}
+Input.Action:connect(function(action: string)
+	if actions[action] then
+		if not MenuHost.current then
+			actions[action]()
+		end
+	else
+		MenuHost.toggle(action)
+	end
+end)
+MenuHost.Toggled:connect(function(name: string?)
+	if name then
+		PhotoCamera.close()
+	end
+end)
+Net.event("OpenMenu").OnClientEvent:Connect(function(name: string)
+	MenuHost.open(name)
+end)
+
+-- The camera script runs at Camera priority; world visuals follow it.
+RunService:BindToRenderStep("AbyssalWorld", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+	Environment.update(dt)
+	Creatures.update(dt)
+	Lamps.update()
+	PhotoCamera.update(dt)
+	Markers.update()
+end)
+RunService.Heartbeat:Connect(function(dt: number)
+	Movement.update(dt)
+	Decor.update(dt)
+	Scanner.update(dt)
+	Tools.update(dt)
+	Hud.update(dt)
+end)
+
+-- Lift the curtain once the seabed near the spawn has been generated.
+task.spawn(function()
+	local deadline = os.clock() + 45
+	while os.clock() < deadline do
+		local progress = (workspace:GetAttribute("TerrainProgress") or 0) :: number
+		local root = ClientState.root()
+		if root and WorldMap.stationAt(root.Position) and progress > 0.15 then
+			break
+		end
+		status.Text = if progress > 0 then string.format("Charting the seabed  %d%%", progress * 100) else "Preparing your dive"
+		task.wait(0.2)
+	end
+	status.Text = "Diving"
+	Kit.tween(curtain, 0.8, { BackgroundTransparency = 1 })
+	for _, child in curtain:GetChildren() do
+		if child:IsA("TextLabel") then
+			Kit.tween(child, 0.5, { TextTransparency = 1 })
+		end
+	end
+	task.wait(0.9)
+	loading:Destroy()
+	if ClientState.profile.stats.scans == 0 then
+		Popups.toast(if Input.Touch then "Leave the dome, look at a fish and tap the scanner." else "Welcome, researcher. Leave the dome, look at a fish and press F to scan it.")
+		task.wait(5)
+		Popups.toast(if Input.Touch then "Bring your data back to any station terminal to sell it." else "Q opens your camera. Bring data and photographs back to a terminal to sell them.")
+	end
+end)

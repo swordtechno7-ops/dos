@@ -1,0 +1,54 @@
+--!strict
+-- Every balancing number that is not attached to a specific item lives here.
+return {
+	StartingCredits = 250,
+	MaxCredits = 2_000_000_000,
+
+	-- Multipliers applied to a species' base value.
+	DiscoveryMultiplier = 3, -- instant payout for the first scan
+	PhotoMultiplier = 0.9,
+	SampleMultiplier = 0.55, -- physical samples are deliberately worth less than scans or photos
+	FirstPhotoMultiplier = 1, -- instant payout for the first photograph
+	FirstDiscoveryXpMultiplier = 4,
+	PhotoXpMultiplier = 0.6,
+	SampleXpMultiplier = 0.3,
+
+	-- Repeat sales of the same species slowly lose value, down to a floor.
+	RepeatDecayPerSale = 0.015,
+	RepeatFloor = 0.55,
+
+	-- Deeper stations pay more: 1 + (tier - 1) * bonus.
+	StationTierBonus = 0.08,
+	PortableStationFee = 0.15,
+
+	-- Storage (samples and minerals take space; scans and photos are digital and do not).
+	BaseStorage = 30,
+	StoragePerLevel = 15,
+	StorageMaxLevel = 12,
+	StorageBaseCost = 400,
+	StorageCostGrowth = 1.65,
+	ExtraStoragePass = 75,
+
+	-- Fraction of each physical stack lost when a diver has to be rescued.
+	RescueCargoLoss = 0.2,
+
+	-- Working near another diver.
+	TeamRadius = 120,
+	TeamXpBonus = 0.1,
+
+	MapCellXp = 20,
+	MapCellCredits = 15,
+
+	ContractRefreshSeconds = 1800,
+	ContractRerollCost = 150,
+	ContractOffers = 5,
+	ContractMaxActive = 3,
+	ExpeditionRepeatFactor = 0.1, -- items, calibrations and cosmetics are only given once
+
+	ToolSlots = 3,
+	BaseLoadouts = 2,
+	PassLoadouts = 5,
+
+	-- Day length in real seconds (24 in-game hours).
+	DayLength = 1200,
+}
