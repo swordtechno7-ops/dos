@@ -42,7 +42,7 @@ function MissionLogic.regionValue(order: number): number
 	return 26 + order * 11 + order * order * 5
 end
 
-function MissionLogic.contract(template: any, region: any, rank: number, random: Random): any
+function MissionLogic.contract(template: any, region: any, random: Random): any
 	local need = random:NextInteger(template.need[1], template.need[2])
 	local value = MissionLogic.regionValue(region.order)
 	local rarityBoost = if template.minRarity then 1 + (template.minRarity - 1) * 0.1 else 1
@@ -58,7 +58,7 @@ function MissionLogic.contract(template: any, region: any, rank: number, random:
 		minRarity = template.minRarity,
 		minQuality = template.minQuality,
 		credits = credits,
-		xp = math.floor(credits * 0.35 + 20),
+		xp = math.floor(credits * 0.2 + 20),
 	}
 end
 
@@ -92,7 +92,7 @@ function MissionLogic.offers(profile: any, rank: number, count: number, random: 
 		end
 		local template = table.remove(templates, random:NextInteger(1, #templates))
 		local pick = Util.weighted(regions, random)
-		table.insert(offers, MissionLogic.contract(template, pick.region, rank, random))
+		table.insert(offers, MissionLogic.contract(template, pick.region, random))
 	end
 	return offers
 end

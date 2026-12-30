@@ -919,4 +919,5 @@ function Harness.now()
 	return clock
 end
 
+Harness.Random = Random
 return Harness

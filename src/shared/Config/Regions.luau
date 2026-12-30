@@ -43,7 +43,7 @@ local Regions: { Region } = {
 		x = 1250, z = 250, radius = 680, floor = 330, amp = 46, top = 0,
 		water = "14629E", accent = "4DC3FF", fog = 380, light = 0.7,
 		materials = { M.Sand, M.Slate }, ground = { "8E9AA0", "5F6B75" }, rare = 1.15,
-		calibration = { species = 8, cost = 2500 },
+		calibration = { species = 13, cost = 4000 },
 		station = "Pelagic Station",
 	},
 	{
@@ -53,7 +53,7 @@ local Regions: { Region } = {
 		x = 900, z = 1500, radius = 640, floor = 430, amp = 40, top = 220,
 		water = "14503F", accent = "7FE0A0", fog = 260, light = 0.42,
 		materials = { M.Mud, M.LeafyGrass }, ground = { "4A4434", "3F5A3E" }, rare = 1.3,
-		calibration = { species = 9, cost = 7000 },
+		calibration = { species = 14, cost = 12000 },
 		station = "Canopy Station",
 	},
 	{
@@ -63,7 +63,7 @@ local Regions: { Region } = {
 		x = -500, z = 1750, radius = 640, floor = 660, amp = 38, top = 470,
 		water = "2A2F73", accent = "9D8CFF", fog = 240, light = 0.25,
 		materials = { M.Basalt, M.Glacier }, ground = { "3A3A52", "7D86C9" }, rare = 1.5,
-		calibration = { species = 10, cost = 18000 },
+		calibration = { species = 15, cost = 35000 },
 		station = "Geode Station",
 	},
 	{
@@ -73,7 +73,7 @@ local Regions: { Region } = {
 		x = -1625, z = 875, radius = 660, floor = 880, amp = 30, top = 690,
 		water = "0F4A55", accent = "F2CF7C", fog = 270, light = 0.18,
 		materials = { M.Sandstone, M.Cobblestone }, ground = { "6E6A55", "5B6663" }, rare = 1.75,
-		calibration = { species = 11, cost = 45000 },
+		calibration = { species = 18, cost = 90000 },
 		station = "Meridian Station",
 	},
 	{
@@ -83,7 +83,7 @@ local Regions: { Region } = {
 		x = -1750, z = -625, radius = 640, floor = 1190, amp = 60, top = 960,
 		water = "3A1717", accent = "FF7A3D", fog = 220, light = 0.1,
 		materials = { M.Basalt, M.CrackedLava }, ground = { "2B2626", "4A2C22" }, rare = 2.05,
-		calibration = { species = 11, cost = 95000 },
+		calibration = { species = 17, cost = 220000 },
 		station = "Forge Station",
 	},
 	{
@@ -93,7 +93,7 @@ local Regions: { Region } = {
 		x = -625, z = -1750, radius = 660, floor = 1700, amp = 90, top = 1320,
 		water = "070D24", accent = "5B7BFF", fog = 200, light = 0.04,
 		materials = { M.Slate, M.Basalt }, ground = { "20242F", "171A24" }, rare = 2.4,
-		calibration = { species = 12, cost = 190000 },
+		calibration = { species = 18, cost = 480000 },
 		station = "Threshold Station",
 	},
 	{
@@ -103,7 +103,7 @@ local Regions: { Region } = {
 		x = 1000, z = -1625, radius = 660, floor = 2300, amp = 70, top = 1900,
 		water = "0B0614", accent = "E27BFF", fog = 190, light = 0.02,
 		materials = { M.Basalt, M.Salt }, ground = { "191322", "3A3148" }, rare = 2.8,
-		calibration = { species = 13, cost = 380000 },
+		calibration = { species = 18, cost = 1000000 },
 		station = "Last Light Station",
 	},
 }

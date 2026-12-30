@@ -1,0 +1,127 @@
+# Systems
+
+How the pieces connect:
+
+- **Requests.** Clients only ask. Each action is a RemoteFunction listed in `Net.luau` and handled through `Requests.bind`, which checks argument types, finite numbers, rate limits and that the save is loaded.
+- **Bus.** Services announce what happened (`scan`, `photo`, `sell`, ...). Missions, achievements, surveys and statistics listen, so a new system can hook in without editing old ones.
+- **Shared logic.** Prices, statistics, creature positions and photo scores are pure functions in `src/shared/Logic`. The server decides with them and the client previews with them, so the interface shows what the server will pay.
+- **State.** `DataService.mark(player, "credits")` sends that part of the save to its owner, and open menus redraw.
+
+Paths below are relative to `src/`. Services are in `server/Services`, configuration in `shared/Config`, menus in `client/UI/Menus`. "Tests" gives a filter for `lune run tests/run <filter>`.
+
+## 1. Currency
+
+`CurrencyService` is the only module that changes a balance. It rejects negative, fractional and unaffordable amounts.
+- **Depends on:** DataService
+- **Configure:** `Economy.luau` (`StartingCredits`, `MaxCredits`)
+- **Tests:** `purchases`, `impossible sales`
+
+## 2. Species discovery
+
+`CreatureService` spawns animals around players by region, depth, time of day and rarity. Only a spawn record is sent; `Logic/CreatureMotion` computes the same position on every machine. `DiscoveryService` runs scans over real time and checks range, visibility and equipment. It also rates photographs from the server's own positions and handles samples.
+- **Rewards:** the first scan pays 3x research value at once. Samples are worth less than scans or photographs, one animal gives one sample, and sampling does not harm it.
+- **Prismatic variants:** about 1 animal in 80 has a shimmering colour form that pays extra.
+- **Models:** `Build/CreatureBuilder` has 33 body plans, coloured and proportioned per species.
+- **Depends on:** Inventory, Progress, Presence, Tools, Submarines
+- **Configure:** `Species/<region>.luau` (add a line for a new species), `Rarity.luau` (values, odds, XP, scan time), `Economy.luau` (multipliers, `VariantChance`)
+- **Tests:** `scan`, `photographs`, `samples`, `variant`, `species`
+
+## 3. Selling
+
+`ShopService` (`SellStack`, `SellAll`) with prices from `Logic/Valuation`. Value depends on research quality. Repeat sales of one species fall gradually to 55%, and deeper stations pay more. Favourites are left out of Sell All.
+- **Depends on:** Currency, Inventory, Presence (you must be at a station, a portable station or a suitable submarine)
+- **Configure:** `Economy.luau` (`RepeatDecayPerSale`, `RepeatFloor`, `StationTierBonus`)
+- **Tests:** `selling`, `sell all`, `splitting`
+
+## 4. Equipment shop
+
+Four tiers each of scanners, cameras, suits and lights, plus seven tools. The server checks price, rank, station tier and ownership.
+- **Depends on:** Currency, Inventory, Presence
+- **Configure:** `Equipment.luau`
+- **Tests:** `purchases`
+
+## 5. Inventory
+
+`InventoryService` holds cargo, equipment slots, three tool slots, loadouts and cosmetics. Scans and photographs are digital and take no space; samples and minerals do.
+- **Depends on:** Currency, Data
+- **Configure:** `Economy.luau` (storage, loadouts), `Cosmetics.luau`
+- **Tests:** `equip`, `loadouts`, `minerals`
+
+## 6. Upgrades
+
+Each item has upgrade tracks (range, speed, accuracy, zoom, depth, battery and others). The menu shows current value, next value and price.
+- **Depends on:** Currency, `Logic/Stats`
+- **Configure:** `Upgrades.luau`
+- **Tests:** `upgrades`
+
+## 7. Submarines
+
+`SubmarineService` launches, boards, drains and stores craft. `Build/SubmarineBuilder` makes the hulls, skins and interiors. The driver's client simulates the craft and the server checks its speed.
+- **Depends on:** Currency, Inventory, Progress
+- **Configure:** `Submarines.luau`, `Cosmetics.luau`
+- **Tests:** `submarine`
+
+## 8. World, stations and regions
+
+`WorldService` generates terrain, eight stations, 40 landmarks, relics and mineral deposits from `Logic/WorldMap`. `PresenceService` tracks depth, oxygen, pressure, map sectors and landmarks, and pulls back clients that move impossibly fast. A region opens by registering enough species in the previous one **or** by paying, so Credits are never the only way.
+- **Depends on:** Data, Progress, Inventory
+- **Configure:** `Regions.luau` (position, depth, look, `calibration`), `Landmarks.luau`, `Relics.luau`, `Minerals.luau`
+- **Tests:** `ocean`, `oxygen`, `deep`, `landmarks`, `teleporting`, `transit`
+
+## 9. Tools
+
+`ToolService` runs sonar, drone, tripod and the portable station.
+- **Depends on:** Presence, Creatures, World
+- **Configure:** the tool entries in `Equipment.luau`
+- **Tests:** `tools`
+
+## 10. Progression, missions and research
+
+- `ProgressService`: XP, 8 ranks, statistics and achievements.
+- `MissionService`: contracts that refresh every 30 minutes and 10 staged expeditions, several of which award equipment. New divers start on the first one automatically.
+- `ResearchService`: region surveys at 10, 20 and 30 species, species mastery, a daily grant that grows with rank and streak, and saved settings.
+- **Depends on:** Bus, Currency, Data
+- **Configure:** `Ranks.luau`, `Achievements.luau`, `Missions.luau`, `Economy.luau`
+- **Tests:** `ranks`, `contracts`, `expedition`, `mastery`, `daily`
+
+## 11. Robux shop
+
+`MonetizationService`, in a menu with its own colours. `ProcessReceipt` is the only code that grants a product. The purchase ID and the goods go into the same save, and `PurchaseGranted` is returned only after that save succeeds, so a crash or retry can neither lose nor repeat a purchase. Pass ownership is always asked of Roblox. No region, species or tool requires Robux.
+- **Depends on:** Data, Currency, Inventory
+- **Configure:** `Monetization.luau` (IDs), `Cosmetics.luau`
+- **Tests:** `receipt`, `passes`, `cosmetic`
+
+## 12. Saving
+
+`DataService` uses `UpdateAsync` with a session lock, so two servers can never write the same save. A save that fails to load is never overwritten: the player is asked to rejoin. Autosave runs every 2 minutes, on leaving and on shutdown, with retries.
+- **Depends on:** `ProfileTemplate.luau`. New keys are added to old saves automatically. For renames, raise `Version` and add a migration.
+- **Configure:** constants at the top of `DataService.luau`. Changing `STORE_NAME` starts everyone from zero.
+- **Tests:** `save`, `lock`, `rejoining`, `shutdown`
+
+## 13. Client
+
+`Main.client.luau` starts everything. `Controllers/` handles movement, scanning, camera, creatures, scenery and effects; `UI/` has the HUD, popups and menus. Graphics detail (low, medium, high) scales scenery, creature models, shoals, light shafts and post effects.
+- **Configure:** `UI/Theme.luau` (colours), `Controllers/Input.luau` (keys), `Controllers/Sound.luau` (sounds; `Sound.Ambient` accepts a music ID)
+- **Tests:** `client`, `menu`, `touch`, `graphics`
+
+# Balance
+
+`lune run tests/economy` plays simulated careers with the real prices and odds. Current medians, for a focused player who never idles and ignores expedition rewards and upgrade costs:
+
+| Milestone | Hours |
+|---|---|
+| Blue Expanse | 0.2 |
+| Crystal Caverns | 4 |
+| Ember Vents | 7 |
+| Abyssal Trench | 30 |
+| The Hadal Veil | 60 |
+| Legendary Discoverer rank | 265 |
+
+These come from assumptions listed at the top of `tests/economy.luau`, so expect real players to be slower. Replace the assumptions with playtest data, then tune `Ranks.luau`, the `calibration` values and prices.
+
+# Known limits
+
+- Not yet run in live Studio. Physics feel, swimming animation, lighting and frame rate need a human playtest.
+- Models are made from primitive parts. To use your own meshes, replace a body plan in `Build/CreatureBuilder.luau`.
+- Sounds are the ones that ship with Roblox, and there is no music.
+- Submarine movement is simulated by its driver, as is normal on Roblox. The server limits speed but does not re-simulate physics.

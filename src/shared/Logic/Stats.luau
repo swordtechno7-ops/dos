@@ -59,7 +59,7 @@ function Stats.hasTool(profile: any, toolId: string): boolean
 	return table.find(profile.equipped.tools, toolId) ~= nil
 end
 
-function Stats.upgradeCost(itemId: string, trackId: string, level: number): number
+function Stats.upgradeCost(itemId: string, level: number): number
 	local item = Stats.lookup(itemId)
 	local base = math.max(Upgrades.MinBase, item.price * Upgrades.PriceShare)
 	return math.floor(base * Upgrades.Growth ^ level / 10 + 0.5) * 10

@@ -92,7 +92,7 @@ return {
 					local base = item.stats[track.stat]
 					local now = Stats.applyTrack(trackId, base, level)
 					local maxed = level >= track.levels
-					local cost = Stats.upgradeCost(id, trackId, level)
+					local cost = Stats.upgradeCost(id, level)
 					table.insert(rows, {
 						title = track.name,
 						caption = Shared.formatTrack(track, now) .. (if maxed then "" else "  >  " .. Shared.formatTrack(track, Stats.applyTrack(trackId, base, level + 1))),

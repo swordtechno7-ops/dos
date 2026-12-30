@@ -556,7 +556,7 @@ test("registering enough species unlocks the next region for free", function()
 	local world, player, profile = joined()
 	local discovery = world.service("DiscoveryService")
 	local list = world.shared("Config", "Species").ByRegion.coral
-	for index = 1, 8 do
+	for index = 1, world.shared("Logic", "WorldMap").RegionById.expanse.calibration.species do
 		equal(profile.regions.expanse, nil, "unlocked too early")
 		discovery.completeScan(player, profile, list[index], 0.6)
 	end
@@ -887,7 +887,7 @@ end)
 test("ranks and achievements pay out", function()
 	local world, player, profile = joined()
 	local before = profile.credits
-	world.service("ProgressService").addXp(player, 700)
+	world.service("ProgressService").addXp(player, world.shared("Config", "Ranks")[2].xp)
 	equal(world.shared("Logic", "Stats").rank(profile.xp), 2)
 	equal(profile.credits, before + 300)
 	world.service("ProgressService").stat(player, "species", 30, "set")

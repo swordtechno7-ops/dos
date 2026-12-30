@@ -1,10 +1,21 @@
 #!/bin/sh
-# Runs the whole suite in four processes. Starts are staggered: see snapshot() in tests/harness.luau.
+# Runs the whole suite in four processes (about 12 seconds).
+# Lune occasionally spins forever while reading files next to other Lune processes, so starts are staggered
+# and a shard that exceeds its time limit is started again. Failed tests are never retried.
 cd "$(dirname "$0")/.." || exit 1
 out=$(mktemp -d)
+shard() {
+	for attempt in 1 2 3; do
+		timeout 20 "${LUNE:-lune}" run tests/run "$1/4" >"$out/$1" 2>&1
+		code=$?
+		[ $code -ne 124 ] && return $code
+	done
+	echo "  FAIL  shard $1 timed out three times" >>"$out/$1"
+	return 1
+}
 pids=""
-for shard in 1 2 3 4; do
-	"${LUNE:-lune}" run tests/run "$shard/4" >"$out/$shard" 2>&1 &
+for index in 1 2 3 4; do
+	shard $index &
 	pids="$pids $!"
 	sleep 0.6
 done

@@ -136,7 +136,7 @@ function ShopService.start()
 		if level >= track.levels then
 			return false, "Already at maximum level."
 		end
-		if not CurrencyService.spend(player, Stats.upgradeCost(itemId, trackId, level)) then
+		if not CurrencyService.spend(player, Stats.upgradeCost(itemId, level)) then
 			return false, NOT_ENOUGH
 		end
 		profile.upgrades[itemId] = profile.upgrades[itemId] or {}
