@@ -106,7 +106,7 @@ return {
 				registered += if entry and entry.scans > 0 then 1 else 0
 			end
 			local unlocked = profile.regions[region.id] == true
-			line(string.format("Species registered: %d of 30", registered), 14, theme.text, Theme.Medium)
+			line(string.format("Species registered: %d of 30  (survey stage %d of 3)", registered, profile.surveys[region.id] or 0), 14, theme.text, Theme.Medium)
 			line(if unlocked then "Equipment calibrated" else "Not calibrated: unlock it under Region Access in the shop", 14, if unlocked then Theme.Good else Theme.Bad, Theme.Medium)
 			line("Landmarks", 14, theme.accent, Theme.Bold)
 			for _, landmark in Landmarks.List do

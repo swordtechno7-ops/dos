@@ -114,13 +114,17 @@ function handlers.discovery(info)
 	local rarity = Rarity[species.rarity]
 	Popups.card({
 		first = true,
-		kicker = "NEW SPECIES  /  " .. rarity.name:upper(),
+		kicker = (if info.variant then "NEW SPECIES  /  PRISMATIC " else "NEW SPECIES  /  ") .. rarity.name:upper(),
 		title = species.name,
 		text = species.desc,
 		color = Color3.fromHex(rarity.color),
 		reward = amounts(info),
 		preview = function()
-			return CreatureBuilder.build(species.id).model
+			local built = CreatureBuilder.build(species.id)
+			if info.variant then
+				CreatureBuilder.prismatic(built)
+			end
+			return built.model
 		end,
 		sound = if species.rarity >= 4 then "rare" else "discovery",
 		seconds = if species.rarity >= 4 then 6 else 3.6,
@@ -128,6 +132,17 @@ function handlers.discovery(info)
 end
 function handlers.scan(info)
 	local species = Species.ById[info.id]
+	if info.variant then
+		Popups.card({
+			first = true, kicker = "PRISMATIC VARIANT", title = species.name, text = "One animal in eighty carries this colouring.", color = Color3.fromHex("FFB3F5"), reward = amounts(info), sound = "rare", seconds = 5,
+			preview = function()
+				local built = CreatureBuilder.build(species.id)
+				CreatureBuilder.prismatic(built)
+				return built.model
+			end,
+		})
+		return
+	end
 	Popups.toast(string.format("%s scanned at %d%% quality\n%s", species.name, info.quality * 100, amounts(info)), Color3.fromHex(Rarity[species.rarity].color))
 end
 function handlers.photo(info)
@@ -169,6 +184,17 @@ function handlers.achievement(info)
 			Popups.card({ kicker = "ACHIEVEMENT", title = achievement.name, text = achievement.desc, color = Theme.Credits, reward = amounts(info) })
 		end
 	end
+end
+function handlers.survey(info)
+	local region = WorldMap.RegionById[info.id]
+	Popups.card({ kicker = "REGION SURVEY", title = info.count .. " species registered", text = if info.count == 30 then "The " .. region.name .. " is fully documented." else "Survey of the " .. region.name .. " is under way.", color = Color3.fromHex(region.accent), reward = amounts(info), seconds = 5, sound = "rare" })
+end
+function handlers.mastery(info)
+	local species = Species.ById[info.id]
+	Popups.card({ kicker = "SPECIES MASTERED", title = species.name, text = "Your field notes on this species are complete.", color = Color3.fromHex(Rarity[species.rarity].color), reward = amounts(info) })
+end
+function handlers.daily(info)
+	Popups.card({ kicker = "DAILY RESEARCH GRANT", title = "Day " .. info.count, text = "Come back tomorrow to keep your streak. The grant grows until day 7 and with your rank.", color = Theme.Credits, reward = amounts(info), seconds = 5 })
 end
 function handlers.contract(info)
 	Popups.card({ kicker = "CONTRACT COMPLETE", title = info.title, text = "Payment has been transferred.", color = Theme.Good, reward = amounts(info) })

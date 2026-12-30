@@ -12,7 +12,7 @@ local FIGURES = {
 	{ "Species registered", "species" }, { "Creatures scanned", "scans" }, { "Photographs taken", "photos" }, { "Rare finds", "rares" },
 	{ "Legendary scans", "legendaries" }, { "Mythical scans", "mythicals" }, { "Deepest dive", "maxDepth", " m" }, { "Map sectors", "cells" },
 	{ "Landmarks", "landmarks" }, { "Relics", "relics" }, { "Minerals", "minerals" }, { "Contracts", "contracts" },
-	{ "Expeditions", "expeditions" }, { "Credits earned", "earned" }, { "Credits spent", "spent" }, { "Time explored", "playtime" },
+	{ "Expeditions", "expeditions" }, { "Prismatic variants", "variants" }, { "Species mastered", "mastered" }, { "Credits earned", "earned" }, { "Credits spent", "spent" }, { "Time explored", "playtime" },
 }
 
 return {
@@ -34,14 +34,14 @@ return {
 			set(if following then (profile.xp - info.xp) / (following.xp - info.xp) else 1)
 
 			local grid = Kit.frame({ Position = UDim2.fromOffset(0, 86), Size = UDim2.new(0.56, 0, 1, -86), Parent = body }, {
-				Kit.new("UIGridLayout", { CellSize = UDim2.new(0.25, -8, 0, 92), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+				Kit.new("UIGridLayout", { CellSize = UDim2.new(0.25, -8, 0, 81), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
 			for index, figure in FIGURES do
 				local value = profile.stats[figure[2]]
 				local text = if figure[2] == "playtime" then Util.duration(value) elseif value >= 1e6 then string.format("%.2fM", value / 1e6) else Util.comma(value) .. (figure[3] or "")
 				local cell = Kit.frame({ BackgroundColor3 = theme.surface, LayoutOrder = index, Parent = grid }, { Kit.corner(10) })
-				Kit.text(text, 20, theme.text, { Font = Theme.Bold, Position = UDim2.fromOffset(12, 18), Size = UDim2.new(1, -20, 0, 26), Parent = cell })
-				Kit.text(figure[1], 12, theme.muted, { Position = UDim2.fromOffset(12, 48), Size = UDim2.new(1, -16, 0, 18), Parent = cell })
+				Kit.text(text, 20, theme.text, { Font = Theme.Bold, Position = UDim2.fromOffset(12, 14), Size = UDim2.new(1, -20, 0, 26), Parent = cell })
+				Kit.text(figure[1], 12, theme.muted, { Position = UDim2.fromOffset(12, 43), Size = UDim2.new(1, -16, 0, 18), Parent = cell })
 			end
 
 			local list = Kit.scroll({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 86), Size = UDim2.new(0.44, -10, 1, -86), Parent = body }, { Kit.list(6) })

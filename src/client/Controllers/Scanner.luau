@@ -81,6 +81,22 @@ local function detect()
 			end
 		end
 	end
+	-- Prismatic variants shimmer from a distance; everyone can spot them.
+	if root then
+		for id, entry in Creatures.entries do
+			if entry.record.variant and entry.built and not entry.scanned and (entry.position - root.Position).Magnitude < 130 then
+				keep["detect" .. id] = true
+				Markers.set("detect" .. id, {
+					position = function()
+						return entry.position
+					end,
+					text = "Prismatic",
+					color = Color3.fromHex("FFB3F5"),
+					size = 14,
+				})
+			end
+		end
+	end
 	Markers.prune("detect", keep)
 
 	local anomaly = workspace:GetAttribute("Anomaly") :: Vector3?

@@ -50,7 +50,7 @@ function Catalog.new(parent: Instance, theme: Theme.Theme, source: Source, start
 	local middle = Kit.frame({ Position = UDim2.fromOffset(left, 0), Size = UDim2.new(1, -left - 322, 1, 0), Parent = parent })
 	local header = Kit.text("", 14, theme.muted, { Size = UDim2.new(1, 0, 0, 22), Parent = middle })
 	local grid = Kit.scroll({ Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 1, -28), Parent = middle }, {
-		Kit.new("UIGridLayout", { CellSize = source.cardSize or UDim2.fromOffset(136, 150), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
+		Kit.new("UIGridLayout", { CellSize = source.cardSize or UDim2.fromOffset(148, 152), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }),
 		Kit.new("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8) }),
 	})
 	local panel = Kit.frame({ AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 308, 1, 0), BackgroundColor3 = theme.surface, Parent = parent }, { Kit.corner(10) })
@@ -162,7 +162,7 @@ function Catalog.new(parent: Instance, theme: Theme.Theme, source: Source, start
 			if item.preview then
 				Kit.preview(item.preview(), { Size = UDim2.new(1, -12, 1, -58), Position = UDim2.fromOffset(6, 6), Parent = card }, { silhouette = item.silhouette, angle = item.angle })
 			end
-			Kit.text(item.title, 13, theme.text, { Font = Theme.Bold, Position = UDim2.new(0, 9, 1, -46), Size = UDim2.new(1, -18, 0, 18), Parent = card })
+			Kit.text(item.title, if #item.title > 18 then 12 else 13, theme.text, { Font = Theme.Bold, Position = UDim2.new(0, 9, 1, -46), Size = UDim2.new(1, -18, 0, 18), Parent = card })
 			Kit.text(item.caption or "", 12, item.captionColor or theme.muted, { Position = UDim2.new(0, 9, 1, -27), Size = UDim2.new(1, -18, 0, 17), Parent = card })
 			if item.badge then
 				Kit.chip(item.badge, item.badgeColor or theme.accent, { Position = UDim2.fromOffset(7, 7), BackgroundTransparency = 0.8, Parent = card })

@@ -84,7 +84,7 @@ function DiscoveryService.calibrate(player: Player, regionId: string)
 end
 
 -- Registers a completed scan and pays for it.
-function DiscoveryService.completeScan(player: Player, profile: any, species: Species.Species, quality: number): any
+function DiscoveryService.completeScan(player: Player, profile: any, species: Species.Species, quality: number, variant: boolean?): any
 	local rarity = Rarity[species.rarity]
 	local entry = record(profile, species.id)
 	local first = entry.scans == 0
@@ -103,13 +103,24 @@ function DiscoveryService.completeScan(player: Player, profile: any, species: Sp
 		credits = species.discoveryValue
 		xp *= Economy.FirstDiscoveryXpMultiplier
 	end
+	if variant then
+		credits += species.discoveryValue * Economy.VariantDiscoveryFactor
+		xp *= Economy.VariantXpMultiplier
+		entry.variant = true
+	end
 	xp = PresenceService.teamXp(player, xp)
 	Bus.fire("scan", player, info)
+	if variant then
+		Bus.fire("variant", player, info)
+	end
 	if first then
 		Bus.fire("discover", player, info)
 		updateCalibrations(player, profile)
 	end
-	ProgressService.reward(player, { type = if first then "discovery" else "scan", id = species.id, credits = credits, xp = xp, quality = quality })
+	ProgressService.reward(player, { type = if first then "discovery" else "scan", id = species.id, credits = credits, xp = xp, quality = quality, variant = variant })
+	if variant and species.rarity >= 5 then
+		Net.event("Announce"):FireAllClients(string.format("%s has found a prismatic %s", player.DisplayName, species.name), "FFB3F5")
+	end
 	if first and species.rarity >= 6 then
 		Net.event("Announce"):FireAllClients(string.format("%s has documented a %s species: %s", player.DisplayName, rarity.name, species.name), rarity.color)
 	end
@@ -148,7 +159,7 @@ local function runScan(player: Player, profile: any, creature: CreatureService.C
 			local closeness = 1 - math.clamp(closest / range, 0, 1)
 			local quality = math.clamp(accuracy + random:NextNumber(-0.08, 0.1) + closeness * 0.1, 0.1, 1)
 			creature.scanned[player.UserId] = true
-			local result = DiscoveryService.completeScan(player, profile, species, quality)
+			local result = DiscoveryService.completeScan(player, profile, species, quality, creature.variant)
 			result.creature = creature.id
 			result.species = species.id
 			finish("complete", result)
@@ -231,6 +242,9 @@ local function photograph(player: Player, profile: any, camera: CFrame, fov: num
 	end
 	if species.rarity >= 3 then
 		credits += math.floor(species.photoValue * stats.rareBonus * bestQuality + 0.5)
+	end
+	if best.variant then
+		credits += math.floor(species.photoValue * Economy.VariantDiscoveryFactor * bestQuality + 0.5)
 	end
 	local xp = PresenceService.teamXp(player, math.floor(rarity.xp * Economy.PhotoXpMultiplier * (0.5 + bestQuality) * (if first then 2 else 1) + 0.5))
 	Bus.fire("photo", player, { id = species.id, region = species.region, rarity = species.rarity, quality = bestQuality, time = species.time })

@@ -1,4 +1,6 @@
--- lune run tests/run [name filter]
+-- lune run tests/run                 everything
+-- lune run tests/run receipt         tests whose name contains "receipt"
+-- lune run tests/run 2/4             the second quarter; run all four at once to save time
 -- Drives the real server scripts through player requests, including the ones an exploiter would try.
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -6,10 +8,18 @@ local Harness = require("./harness")
 
 local V3, CF = roblox.Vector3, Harness.CFrame
 local filter = process.args[1]
-local passed, failed = 0, 0
+local shard, shards = (filter or ""):match("^(%d+)/(%d+)$")
+if shard then
+	filter = nil
+end
+local passed, failed, seen = 0, 0, 0
 
 local function test(name, body)
 	if filter and not name:lower():find(filter:lower(), 1, true) then
+		return
+	end
+	seen += 1
+	if shard and seen % tonumber(shards) ~= tonumber(shard) % tonumber(shards) then
 		return
 	end
 	Harness.reset()
@@ -375,6 +385,73 @@ test("first scan pays a discovery bonus, repeats still earn data", function()
 	expect(profile.credits - after < species.discoveryValue, "repeat paid the discovery bonus")
 	equal(profile.cargo["scan:sunspot_damsel"].n, 2)
 	equal(profile.stats.species, 1)
+end)
+
+test("prismatic variants reach the client and pay extra", function()
+	local world, player, profile = joined()
+	openWater(world, player, 150, -50, 150)
+	local creatures = world.service("CreatureService")
+	local species = world.shared("Config", "Species").ById.sunspot_damsel
+	scan(world, player, (place(world, player, "sunspot_damsel")))
+	local before = profile.credits
+	local creature = creatures.spawn("sunspot_damsel", player.Character.HumanoidRootPart.Position + V3.new(0, 0, -10), true)
+	world.advance(1.1)
+	world.teleport(player, creatures.position(creature) + V3.new(0, 1, 10))
+	scan(world, player, creature)
+	equal(profile.species.sunspot_damsel.variant, true)
+	equal(profile.stats.variants, 1)
+	expect(profile.credits >= before + species.discoveryValue * 2, "no variant bonus")
+end)
+
+test("mastery and region surveys pay once", function()
+	local world, player, profile = joined()
+	local bus = world.service("Bus")
+	local species = world.shared("Config", "Species")
+	local first = species.ByRegion.coral[1]
+	local function entry(scans)
+		return { scans = scans, photos = 0, samples = 0, sold = 0, best = 0.5, bestPhoto = 0, first = 1 }
+	end
+	local info = { id = first.id, region = "coral", rarity = first.rarity, quality = 0.5, time = "any" }
+	profile.species[first.id] = entry(11)
+	bus.fire("scan", player, info, 1)
+	equal(profile.stats.mastered, 0)
+	profile.species[first.id].scans = 12
+	bus.fire("scan", player, info, 1)
+	bus.fire("scan", player, info, 1)
+	equal(profile.stats.mastered, 1)
+	for index = 2, 10 do
+		profile.species[species.ByRegion.coral[index].id] = entry(1)
+	end
+	local before = profile.credits
+	bus.fire("discover", player, info)
+	equal(profile.surveys.coral, 1)
+	expect(profile.credits >= before + 150, "survey did not pay")
+	local after = profile.credits
+	bus.fire("discover", player, info)
+	equal(profile.credits, after, "survey paid twice")
+end)
+
+test("the daily grant pays once a day, never on the first visit", function()
+	local world, player, profile = joined()
+	equal(profile.credits, 250)
+	equal(profile.daily.streak, 1)
+	local function rejoin()
+		world.leave(player)
+		world.advance(2)
+		player = world.join(1)
+		world.advance(3)
+		profile = world.service("DataService").get(player)
+	end
+	rejoin()
+	equal(profile.credits, 250, "same day")
+	profile.daily.day -= 1
+	rejoin()
+	equal(profile.daily.streak, 2)
+	equal(profile.credits, 250 + 144)
+	profile.daily.day -= 3
+	rejoin()
+	equal(profile.daily.streak, 1, "a missed day resets the streak")
+	equal(profile.credits, 250 + 144 + 120)
 end)
 
 test("the same individual cannot be farmed", function()
@@ -780,7 +857,7 @@ end)
 
 test("expeditions run through every stage and give equipment", function()
 	local world, player, profile = joined()
-	expect(world.call(player, "StartExpedition", "first_light"))
+	equal(profile.expedition.id, "first_light", "new divers start on the tutorial")
 	equal(world.call(player, "StartExpedition", "reef_census"), false, "two at once")
 	equal(world.call(player, "StartExpedition", "last_descent"), false, "rank")
 	local bus = world.service("Bus")
@@ -802,6 +879,7 @@ test("expedition stages credit discoveries already made", function()
 	for index = 1, 12 do
 		profile.species[list[index].id] = { scans = 1, photos = 0, samples = 0, sold = 0, best = 0.5, bestPhoto = 0, first = 1 }
 	end
+	expect(world.call(player, "AbandonExpedition"))
 	expect(world.call(player, "StartExpedition", "reef_census"))
 	equal(profile.expedition.stage, 2)
 end)
@@ -936,7 +1014,7 @@ test("client starts, shows the HUD and draws the world", function()
 	world.advance(3)
 	equal(gui:FindFirstChild("AbyssalLoading"), nil, "loading screen")
 	local hud = texts(gui.AbyssalHud)
-	for _, wanted in { "Beginner Explorer", "Basic Scanner", "CORAL GARDENS", tostring(profile.credits) } do
+	for _, wanted in { "Beginner Explorer", "Scanner", "Basic", "Scan 3 creatures", "CORAL GARDENS", tostring(profile.credits) } do
 		expect(hud:find(wanted, 1, true), "HUD is missing " .. wanted)
 	end
 	openWater(world, player, 150, -50, 60)
@@ -1053,7 +1131,7 @@ test("playing through the client: scan, photograph, sell, buy, upgrade", functio
 	button(gui.AbyssalMenus, "Equip").Activated:fire()
 	world.advance(1)
 	equal(profile.equipped.scanner, "scanner_advanced")
-	expect(texts(gui.AbyssalHud):find("Advanced Scanner", 1, true), "HUD did not follow")
+	expect(texts(gui.AbyssalHud):find("Advanced", 1, true), "HUD did not follow")
 end)
 
 test("driving a submarine from the client", function()
@@ -1074,6 +1152,33 @@ test("driving a submarine from the client", function()
 	world.press("X")
 	world.advance(1)
 	equal(movement.mode, "swim")
+end)
+
+test("graphics detail and volume apply and are saved", function()
+	local world, player, profile = joined()
+	local gui = world.client(player)
+	openWater(world, player, 150, -50, 60)
+	world.camera.CFrame = CF.new(150, -48, 70)
+	world.advance(8)
+	local function parts()
+		local count = 0
+		for _, item in world.workspace.AbyssalDecor:GetDescendants() do
+			count += if item:IsA("BasePart") then 1 else 0
+		end
+		return count
+	end
+	local high = parts()
+	world.interface("MenuHost").open("Settings")
+	button(gui.AbyssalMenus, "Low").Activated:fire()
+	world.advance(8)
+	expect(parts() < high * 0.4, "low detail should be much lighter")
+	button(gui.AbyssalMenus, "Off").Activated:fire()
+	world.advance(1)
+	equal(profile.settings.detail, 1)
+	equal(profile.settings.volume, 0)
+	equal(world.controller("Sound").volume, 0)
+	equal(world.call(player, "SaveSettings", 9, 1), false, "bad detail")
+	equal(world.call(player, "SaveSettings", 2, 0 / 0), false, "bad volume")
 end)
 
 test("touch controls build", function()

@@ -7,9 +7,11 @@ local CreatureMotion = require(Shared.Logic.CreatureMotion)
 local Net = require(Shared.Net)
 local Species = require(Shared.Config.Species)
 local ClientState = require(script.Parent.ClientState)
+local Settings = require(script.Parent.Settings)
 
-local DRAW, KEEP = 230, 260
-local LIMIT = 45
+-- Model distance and count for low, medium and high detail. The lowest still covers every scanner's range.
+local DRAW, KEEP = { 150, 190, 230 }, 30
+local LIMIT = { 20, 32, 45 }
 
 export type Entry = {
 	record: CreatureMotion.Record,
@@ -21,6 +23,7 @@ export type Entry = {
 }
 
 local Creatures = {}
+Creatures.farView = false -- set while the camera is open, so long lenses work at every detail level
 Creatures.entries = {} :: { [number]: Entry }
 
 local folder: Folder
@@ -52,8 +55,9 @@ end
 -- Chooses which creatures have models, nearest first, building at most two per pass.
 local function review()
 	local order: { Entry } = {}
+	local draw, most = if Creatures.farView then DRAW[3] else DRAW[Settings.detail], LIMIT[Settings.detail]
 	for _, entry in Creatures.entries do
-		local limit = (if entry.built then KEEP else DRAW) + entry.species.size
+		local limit = (if entry.built then draw + KEEP else draw) + entry.species.size
 		if entry.distance < limit and Creatures.visible(entry) then
 			table.insert(order, entry)
 		else
@@ -63,16 +67,19 @@ local function review()
 	table.sort(order, function(a: Entry, b: Entry): boolean
 		return a.distance - a.species.size < b.distance - b.species.size
 	end)
-	for index = LIMIT + 1, #order do
+	for index = most + 1, #order do
 		remove(order[index])
 	end
 	local budget = 2
-	for index = 1, math.min(LIMIT, #order) do
+	for index = 1, math.min(most, #order) do
 		local entry = order[index]
 		if not entry.built and budget > 0 then
 			budget -= 1
 			local built = CreatureBuilder.build(entry.record.species)
 			entry.built = built
+			if entry.record.variant then
+				CreatureBuilder.prismatic(built)
+			end
 			built.model:PivotTo(CreatureMotion.cframe(entry.record, Creatures.now()))
 			built.model.Parent = folder
 			drawn += 1
@@ -130,7 +137,8 @@ function Creatures.start()
 				species = packed[2],
 				home = packed[3],
 				seed = packed[4],
-				flee = if packed[5] then { at = packed[5], dir = packed[6] } else nil,
+				variant = packed[5],
+				flee = if packed[6] then { at = packed[6], dir = packed[7] } else nil,
 			}
 			local existing = Creatures.entries[id]
 			if existing then

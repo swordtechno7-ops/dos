@@ -301,7 +301,7 @@ function plans.squid(b)
 		local angle = i / 8 * math.pi * 2
 		local x, y = math.cos(angle) * 0.06, math.sin(angle) * 0.06
 		local length = if i == 1 or i == 3 then 0.46 else 0.28
-		b.add("block", V(0.025, 0.025, length), N(x, y, -0.22 - length / 2), if i % 2 == 0 then 1 else 3, { kind = "nod", pivot = V(x, y, -0.22), amp = 0.13, phase = i * 0.8 })
+		b.add("ball", V(0.036, 0.036, length * 1.1), N(x, y, -0.22 - length / 2), if i % 2 == 0 then 1 else 3, { kind = "nod", pivot = V(x, y, -0.22), amp = 0.13, phase = i * 0.8 })
 	end
 	b.eyes(0.085, 0.02, -0.15, 0.07)
 end
@@ -399,10 +399,15 @@ function plans.crab(b)
 	b.add("ball", V(0.5, 0.14, 0.34), N(0, 0.14, 0.01), 2, nil, { glow = b.glow })
 	for _, side in { -1, 1 } do
 		for i = 0, 3 do
-			local z = -0.12 + i * 0.1
-			local motion = { kind = "flap", pivot = V(side * 0.24, 0.03, z), amp = 0.16, phase = i * 1.6 }
-			b.add("block", V(0.26, 0.045, 0.045), N(side * 0.38, 0.08, z) * A(0, side * (i - 1.5) * 0.2, side * 0.45), 1, motion)
-			b.add("block", V(0.24, 0.035, 0.035), N(side * 0.53, -0.04, z) * A(0, side * (i - 1.5) * 0.2, side * -1.05), 3, motion)
+			-- Thigh rises from the shell to the knee, shin drops from the knee to the seabed.
+			local z = -0.13 + i * 0.09
+			local motion = { kind = "flap", pivot = V(side * 0.22, 0.05, z), amp = 0.14, phase = i * 1.6 }
+			local spread = (i - 1.5) * 0.07
+			local hip, knee, foot = V(side * 0.2, 0.05, z), V(side * 0.44, 0.17, z + spread), V(side * 0.56, -0.14, z + spread * 2)
+			for index, ends in { { hip, knee }, { knee, foot } } do
+				local along = ends[2] - ends[1]
+				b.add("ball", V(0.055, 0.055, along.Magnitude * 1.12), CFrame.lookAt((ends[1] + ends[2]) / 2, ends[2]), if index == 1 then 1 else 3, motion)
+			end
 		end
 		b.add("ball", V(0.12, 0.1, 0.2), N(side * 0.26, 0.05, -0.27) * A(0, side * 0.4, 0), 1)
 		b.add("ball", V(0.17, 0.13, 0.22), N(side * 0.22, 0.05, -0.43) * A(0, side * 0.3, 0), 2, { kind = "sway", pivot = V(side * 0.26, 0.05, -0.3), amp = 0.12, phase = side })
@@ -554,6 +559,39 @@ function CreatureBuilder.build(speciesId: string): Built
 		light = glow
 	end
 	return { model = model, rig = rig, light = light }
+end
+
+-- Recolours a creature as a prismatic variant: a pearl gradient from nose to tail, with sparkles.
+function CreatureBuilder.prismatic(built: Built)
+	local low: number, high: number = math.huge, -math.huge
+	for _, joint in built.rig do
+		low = math.min(low, joint.rest.Position.Z)
+		high = math.max(high, joint.rest.Position.Z)
+	end
+	local span = math.max(high - low, 0.01)
+	for _, joint in built.rig do
+		local part = joint.part
+		local value = math.max(part.Color.R, part.Color.G, part.Color.B)
+		-- Leave pupils and the whites of the eyes alone.
+		if part.Transparency < 1 and part.Color ~= BLACK and part.Color ~= WHITE then
+			local along = (joint.rest.Position.Z - low) / span
+			part.Color = Color3.fromHSV((0.52 + along * 0.55) % 1, 0.42, math.clamp(0.7 + value * 0.3, 0, 1))
+			part.Reflectance = 0.12
+		end
+	end
+	local root = built.rig[1].part
+	local sparkle = Instance.new("ParticleEmitter")
+	sparkle.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparkle.Color = ColorSequence.new(Color3.fromRGB(255, 214, 250), Color3.fromRGB(170, 240, 255))
+	sparkle.Size = NumberSequence.new(0.35, 0)
+	sparkle.LightEmission, sparkle.Rate = 1, 14
+	sparkle.Lifetime, sparkle.Speed = NumberRange.new(1, 2), NumberRange.new(1, 3)
+	sparkle.SpreadAngle = Vector2.new(180, 180)
+	sparkle.Parent = root
+	local light = built.light or Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = Color3.fromRGB(255, 200, 245), 18, 1.6
+	light.Parent = root
+	built.light = light
 end
 
 -- World CFrame of a joint at time `t` for a creature at `root`.

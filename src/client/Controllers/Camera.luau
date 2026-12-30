@@ -43,6 +43,7 @@ local function setActive(on: boolean)
 		return
 	end
 	PhotoCamera.active = on
+	Creatures.farView = on
 	local player = Players.LocalPlayer
 	local humanoid = ClientState.humanoid()
 	PhotoCamera.zoom = 1

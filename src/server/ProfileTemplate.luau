@@ -12,7 +12,7 @@ ProfileTemplate.Default = {
 	version = 1,
 	credits = Economy.StartingCredits,
 	xp = 0,
-	species = {}, -- [speciesId] = { scans, photos, samples, sold, best, bestPhoto, first }
+	species = {}, -- [speciesId] = { scans, photos, samples, sold, best, bestPhoto, first, variant, mastered }
 	cargo = {}, -- ["kind:id"] = { kind, id, n, q (summed quality), lock }
 	owned = { scanner_basic = true, camera_basic = true, suit_basic = true, light_basic = true },
 	equipped = {
@@ -35,6 +35,9 @@ ProfileTemplate.Default = {
 	contracts = { offers = {}, active = {}, refreshAt = 0 },
 	expedition = { id = "", stage = 1, have = 0 },
 	expeditionsDone = {},
+	surveys = {}, -- [regionId] = milestones already paid
+	daily = { day = 0, streak = 0 },
+	settings = { detail = 3, volume = 1 },
 	achievements = {},
 	cosmetics = { owned = {}, equipped = {} },
 	loadouts = {},
@@ -44,6 +47,7 @@ ProfileTemplate.Default = {
 		scans = 0, photos = 0, perfectPhotos = 0, samples = 0, species = 0, rares = 0, exotics = 0,
 		legendaries = 0, mythicals = 0, maxDepth = 0, landmarks = 0, relics = 0, minerals = 0,
 		contracts = 0, expeditions = 0, earned = 0, spent = 0, cells = 0, playtime = 0, rescues = 0,
+		variants = 0, mastered = 0,
 	},
 }
 

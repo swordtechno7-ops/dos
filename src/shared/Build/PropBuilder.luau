@@ -38,7 +38,10 @@ function decor.brainCoral(cf, random, parent)
 	local size = random:NextNumber(3, 8)
 	local tint = color(pick(random, CORALS))
 	part({ shape = "ball", size = V(size, size * 0.7, size), cf = cf, color = tint, material = M.Pebble, collide = true, parent = parent })
-	part({ shape = "ball", size = V(size * 0.6, size * 0.4, size * 0.6), cf = cf * N(size * 0.5, 0, size * 0.2), color = tint:Lerp(Color3.new(1, 1, 1), 0.2), material = M.Pebble, parent = parent })
+	for i = 1, random:NextInteger(1, 3) do
+		local lobe = size * random:NextNumber(0.35, 0.65)
+		part({ shape = "ball", size = V(lobe, lobe * 0.7, lobe), cf = cf * A(0, i * 2.2, 0) * N(size * 0.5, 0, 0), color = tint:Lerp(Color3.new(1, 1, 1), 0.08 + i * 0.07), material = M.Pebble, parent = parent })
+	end
 end
 
 function decor.fanCoral(cf, random, parent)
@@ -56,6 +59,10 @@ function decor.tableCoral(cf, random, parent)
 	local size = random:NextNumber(5, 10)
 	part({ shape = "cylinder", size = V(size * 0.35, 1, 1), cf = cf * N(0, size * 0.17, 0) * A(0, 0, PI / 2), color = tint, parent = parent })
 	part({ shape = "cylinder", size = V(0.7, size, size), cf = cf * N(0, size * 0.36, 0) * A(0.08, 0, PI / 2), color = tint, material = M.Pebble, collide = true, parent = parent })
+	-- A pale growing edge and a second, smaller shelf.
+	part({ shape = "cylinder", size = V(0.4, size * 1.05, size * 1.05), cf = cf * N(0, size * 0.36, 0) * A(0.08, 0, PI / 2), color = tint:Lerp(Color3.new(1, 1, 1), 0.45), parent = parent })
+	part({ shape = "cylinder", size = V(0.6, size * 0.6, size * 0.6), cf = cf * N(size * 0.22, size * 0.58, 0) * A(-0.1, 0, PI / 2), color = tint, material = M.Pebble, parent = parent })
+	part({ shape = "cylinder", size = V(size * 0.24, 0.8, 0.8), cf = cf * N(size * 0.15, size * 0.46, 0) * A(0, 0, PI / 2), color = tint, parent = parent })
 end
 
 function decor.tubeSponge(cf, random, parent)
@@ -85,7 +92,7 @@ function decor.seagrass(cf, random, parent)
 end
 
 local function rock(cf: CFrame, random: Random, parent: Instance, tint: Color3, material: Enum.Material, low: number, high: number)
-	for _ = 1, random:NextInteger(1, 3) do
+	for _ = 1, random:NextInteger(2, 4) do
 		local size = V(random:NextNumber(low, high), random:NextNumber(low, high) * 0.75, random:NextNumber(low, high))
 		part({ size = size, cf = cf * N(random:NextNumber(-low, low), size.Y * 0.2, random:NextNumber(-low, low)) * A(random:NextNumber(-0.5, 0.5), random:NextNumber(0, 6), random:NextNumber(-0.5, 0.5)), color = tint, material = material, collide = true, parent = parent })
 	end
@@ -275,15 +282,15 @@ end
 
 -- Which props appear where, with relative weights, and how many per 64-stud cell.
 PropBuilder.Themes = {
-	coral = { density = 11, list = { { "branchCoral", 5 }, { "brainCoral", 4 }, { "fanCoral", 4 }, { "tableCoral", 3 }, { "tubeSponge", 3 }, { "anemone", 3 }, { "seagrass", 6 }, { "reefRock", 3 } } },
-	expanse = { density = 4, list = { { "slateRock", 4 }, { "kelp", 4 }, { "tubeSponge", 1 }, { "bones", 0.4 }, { "seagrass", 2 } } },
-	forest = { density = 8, list = { { "deadTree", 5 }, { "kelp", 3 }, { "fern", 5 }, { "log", 2 } } },
-	caverns = { density = 8, list = { { "crystalCluster", 6 }, { "stalagmite", 4 }, { "basaltRock", 2 } } },
-	city = { density = 7, list = { { "column", 4 }, { "ruinWall", 4 }, { "lampPost", 1.6 }, { "slateRock", 1 }, { "fanCoral", 1 } } },
-	vents = { density = 7, list = { { "vent", 3 }, { "lavaCrack", 3 }, { "tubeworms", 4 }, { "basaltRock", 3 } } },
-	trench = { density = 6, list = { { "glowStalk", 5 }, { "basaltRock", 4 }, { "bones", 1 } } },
-	hadal = { density = 6, list = { { "saltSpire", 4 }, { "blackPillar", 1.4 }, { "glowStalk", 2 }, { "veilRock", 2 } } },
-} :: { [string]: { density: number, list: { any } } }
+	coral = { density = 19, clump = 0.8, list = { { "branchCoral", 5 }, { "brainCoral", 4 }, { "fanCoral", 4 }, { "tableCoral", 3 }, { "tubeSponge", 3 }, { "anemone", 3 }, { "seagrass", 6 }, { "reefRock", 3 } } },
+	expanse = { density = 6, clump = 0.6, list = { { "slateRock", 4 }, { "kelp", 4 }, { "tubeSponge", 1 }, { "bones", 0.4 }, { "seagrass", 2 } } },
+	forest = { density = 10, clump = 0.3, list = { { "deadTree", 5 }, { "kelp", 3 }, { "fern", 5 }, { "log", 2 } } },
+	caverns = { density = 11, clump = 0.55, list = { { "crystalCluster", 6 }, { "stalagmite", 4 }, { "basaltRock", 2 } } },
+	city = { density = 9, clump = 0.2, list = { { "column", 4 }, { "ruinWall", 4 }, { "lampPost", 1.6 }, { "slateRock", 1 }, { "fanCoral", 1 } } },
+	vents = { density = 10, clump = 0.6, list = { { "vent", 3 }, { "lavaCrack", 3 }, { "tubeworms", 4 }, { "basaltRock", 3 } } },
+	trench = { density = 10, clump = 0.6, list = { { "glowStalk", 5 }, { "basaltRock", 4 }, { "bones", 1 } } },
+	hadal = { density = 9, clump = 0.5, list = { { "saltSpire", 4 }, { "blackPillar", 1.4 }, { "glowStalk", 2 }, { "veilRock", 2 } } },
+} :: { [string]: { density: number, clump: number, list: { any } } }
 
 function PropBuilder.decor(kind: string, cf: CFrame, random: Random, parent: Instance)
 	decor[kind](cf, random, parent)

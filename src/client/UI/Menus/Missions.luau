@@ -18,8 +18,8 @@ return {
 	subtitle = "Contracts pay Credits. Expeditions also give equipment you would otherwise have to buy",
 	watch = { "contracts", "expedition", "expeditionsDone", "xp" },
 	build = function(body: Frame, theme: Theme.Theme)
-		local left = Kit.scroll({ Size = UDim2.new(0.5, -8, 1, 0), Parent = body }, { Kit.list(8) })
-		local right = Kit.scroll({ Position = UDim2.new(0.5, 8, 0, 0), Size = UDim2.new(0.5, -8, 1, 0), Parent = body }, { Kit.list(8) })
+		local left = Kit.scroll({ Size = UDim2.new(0.5, -8, 1, 0), Parent = body }, { Kit.list(8), Kit.new("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 1) }) })
+		local right = Kit.scroll({ Position = UDim2.new(0.5, 8, 0, 0), Size = UDim2.new(0.5, -8, 1, 0), Parent = body }, { Kit.list(8), Kit.new("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingTop = UDim.new(0, 1) }) })
 		local self = {}
 
 		local function heading(parent: Instance, text: string, order: number)

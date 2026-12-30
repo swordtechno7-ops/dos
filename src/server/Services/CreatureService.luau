@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage").Abyssal
 local CreatureMotion = require(Shared.Logic.CreatureMotion)
+local Economy = require(Shared.Config.Economy)
 local Net = require(Shared.Net)
 local Rarity = require(Shared.Config.Rarity)
 local Regions = require(Shared.Config.Regions)
@@ -85,7 +86,7 @@ function CreatureService.candidates(regionId: string, rarity: number, depth: num
 	return result
 end
 
-function CreatureService.spawn(speciesId: string, home: Vector3): Creature
+function CreatureService.spawn(speciesId: string, home: Vector3, variant: boolean?): Creature
 	nextId += 1
 	local creature: Creature = {
 		id = nextId,
@@ -93,6 +94,7 @@ function CreatureService.spawn(speciesId: string, home: Vector3): Creature
 		home = home,
 		seed = random:NextNumber(0, 100),
 		flee = nil,
+		variant = variant == true,
 		born = os.clock(),
 		life = random:NextNumber(300, 540),
 		scanned = {},
@@ -133,7 +135,7 @@ local function trySpawnNear(center: Vector3)
 			if species.size > 20 and floor < species.size then
 				return
 			end
-			CreatureService.spawn(species.id, point)
+			CreatureService.spawn(species.id, point, random:NextNumber() < Economy.VariantChance * boost ^ 0.5)
 			return
 		end
 	end
@@ -141,7 +143,7 @@ end
 
 local function pack(creature: Creature): { any }
 	local flee = creature.flee
-	return { creature.id, creature.species, creature.home, creature.seed, flee and flee.at, flee and flee.dir }
+	return { creature.id, creature.species, creature.home, creature.seed, creature.variant, flee and flee.at, flee and flee.dir }
 end
 
 local function sync()

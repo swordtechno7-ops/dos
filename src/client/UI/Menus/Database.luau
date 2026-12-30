@@ -1,6 +1,7 @@
 --!strict
 local Abyssal = game:GetService("ReplicatedStorage"):WaitForChild("Abyssal")
 local CreatureBuilder = require(Abyssal.Build.CreatureBuilder)
+local Economy = require(Abyssal.Config.Economy)
 local Rarity = require(Abyssal.Config.Rarity)
 local Regions = require(Abyssal.Config.Regions)
 local Species = require(Abyssal.Config.Species)
@@ -36,6 +37,7 @@ return {
 						id = species.id,
 						title = if known then species.name else "Undiscovered",
 						caption = rarity.name,
+						badge = if known and entryFor(species.id).mastered then "Mastered" elseif known and entryFor(species.id).variant then "Prismatic" else nil,
 						captionColor = Color3.fromHex(rarity.color),
 						silhouette = not known,
 						preview = function()
@@ -87,6 +89,8 @@ return {
 						{ "Discovery value", Util.comma(species.discoveryValue) .. " Cr" },
 						{ "Times scanned", entry.scans },
 						{ "Best scan", string.format("%d%%", entry.best * 100) },
+						{ "Mastery", if entry.mastered then "Complete" else string.format("%d / %d scans", entry.scans, Economy.MasteryScans[species.rarity]), if entry.mastered then Theme.Good else nil },
+						{ "Prismatic variant", if entry.variant then "Documented" else "Not seen yet", if entry.variant then Color3.fromHex("FFB3F5") else nil },
 						{ "Best photograph", if entry.bestPhoto > 0 then string.format("%d%%", entry.bestPhoto * 100) else "None yet" },
 					},
 					perks = { species.spawnText },

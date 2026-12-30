@@ -57,13 +57,13 @@ end
 
 return {
 	title = "Robux Shop",
-	subtitle = "Optional extras bought with Robux. Everything that affects exploration can be earned by playing",
+	subtitle = "Optional extras bought with Robux. No region, creature or tool requires a purchase",
 	premium = true,
 	watch = { "passes", "cosmetics" },
 	build = function(body: Frame, theme: Theme.Theme, parameter: any)
 		return Catalog.new(body, theme, {
 			tabs = { { id = "passes", label = "Gamepasses" }, { id = "credits", label = "Credits" }, { id = "cosmetics", label = "Premium Cosmetics" } },
-			cardSize = UDim2.fromOffset(140, 150),
+			cardSize = UDim2.fromOffset(228, 164),
 			header = function(tab)
 				return if tab == "passes" then "Permanent. Buy once." elseif tab == "credits" then "Delivered as soon as Roblox confirms the purchase." else "Permanent, and purely visual."
 			end,
@@ -73,11 +73,11 @@ return {
 				if tab == "passes" then
 					for _, pass in Monetization.Passes do
 						local owned = profile.passes[pass.key] == true
-						table.insert(list, { id = pass.key, title = pass.name, caption = if owned then "Owned" else price(pass.id, Enum.InfoType.GamePass), captionColor = if owned then Theme.Good else theme.accent, badge = "PASS", badgeColor = Color3.fromHex(pass.color) })
+						table.insert(list, { id = pass.key, title = pass.name, caption = if owned then "Owned" else price(pass.id, Enum.InfoType.GamePass), captionColor = if owned then Theme.Good else theme.accent, badge = "PASS", badgeColor = Color3.fromHex(pass.color), preview = CosmeticPreview.pass(pass.key) })
 					end
 				elseif tab == "credits" then
-					for _, pack in Monetization.Credits do
-						table.insert(list, { id = pack.key, title = Util.comma(pack.credits) .. " Credits", caption = price(pack.id, Enum.InfoType.Product), captionColor = theme.accent, badge = pack.name })
+					for index, pack in Monetization.Credits do
+						table.insert(list, { id = pack.key, title = Util.comma(pack.credits) .. " Credits", caption = price(pack.id, Enum.InfoType.Product), captionColor = theme.accent, badge = pack.name, preview = CosmeticPreview.credits(index) })
 					end
 				else
 					for _, cosmetic in Cosmetics.List do
@@ -95,15 +95,16 @@ return {
 					local pass = find(Monetization.Passes, id)
 					local owned = profile.passes[id] == true
 					return {
-						title = pass.name, subtitle = "Gamepass, permanent", color = Color3.fromHex(pass.color), text = pass.desc, perks = pass.perks,
+						title = pass.name, subtitle = "Gamepass, permanent", color = Color3.fromHex(pass.color), text = pass.desc, preview = CosmeticPreview.pass(id), perks = pass.perks,
 						actions = { { text = if owned then "Owned" else price(pass.id, Enum.InfoType.GamePass), style = "gold", disabled = owned or pass.id == 0, onClick = function()
 							prompt("PromptPass", id)
 						end } },
 					}
 				elseif tab == "credits" then
 					local pack = find(Monetization.Credits, id)
+					local index = table.find(Monetization.Credits, pack) or 1
 					return {
-						title = Util.comma(pack.credits) .. " Credits", subtitle = pack.name,
+						title = Util.comma(pack.credits) .. " Credits", subtitle = pack.name, preview = CosmeticPreview.credits(index),
 						text = "Adds " .. Util.comma(pack.credits) .. " Credits to your balance. Credits can also be earned by scanning, photographing, selling research and completing contracts.",
 						stats = { { "Current balance", Util.comma(profile.credits) }, { "After purchase", Util.comma(profile.credits + pack.credits) } },
 						actions = { { text = price(pack.id, Enum.InfoType.Product), style = "gold", disabled = pack.id == 0, onClick = function()

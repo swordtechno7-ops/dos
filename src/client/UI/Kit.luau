@@ -183,7 +183,7 @@ function Kit.preview(model: Model, props: { [string]: any }, options: any?): Vie
 			low = low:Min(cf.Position - reach) :: Vector3
 			high = high:Max(cf.Position + reach) :: Vector3
 			if settings.silhouette then
-				part.Color = Color3.fromHex("0A1D2B")
+				part.Color = Color3.fromHex("27506B")
 				part.Material = Enum.Material.SmoothPlastic
 				part.Transparency = 0
 			end
@@ -200,7 +200,7 @@ function Kit.preview(model: Model, props: { [string]: any }, options: any?): Vie
 	local direction = (settings.angle or Vector3.new(-1, 0.38, -0.55)).Unit
 	local radius = size.Magnitude * 0.5
 	camera.FieldOfView = 30
-	camera.CFrame = CFrame.lookAt(center + direction * radius / math.sin(math.rad(15)) * (settings.zoom or 0.86), center)
+	camera.CFrame = CFrame.lookAt(center + direction * radius / math.sin(math.rad(15)) * (settings.zoom or 0.94), center)
 	camera.Parent = viewport
 	viewport.CurrentCamera = camera
 	model.Parent = viewport

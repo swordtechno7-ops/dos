@@ -32,6 +32,11 @@ local elapsed = 0
 local shownCredits = 0
 
 local GLASS = 0.22
+-- Tool names that fit the equipment bar
+local SHORT = {
+	tool_kit = "Sample Kit", tool_geo = "Geo Scanner", tool_nav = "Navigation", tool_sonar = "Sonar",
+	tool_tripod = "Tripod", tool_drone = "Drone", tool_station = "Portable Lab",
+} :: { [string]: string }
 
 local function group(gui: Instance, name: string, anchor: Vector2, position: UDim2, size: UDim2, panel: boolean?): Frame
 	local frame = Kit.frame({ Name = name, AnchorPoint = anchor, Position = position, Size = size, BackgroundColor3 = if panel then theme.back else nil, BackgroundTransparency = if panel then GLASS else 1, Parent = gui })
@@ -68,7 +73,7 @@ local function buildIdentity(gui: ScreenGui)
 	local _, set = Kit.meter(theme.raised, theme.accent, { Position = UDim2.fromOffset(16, 82), Size = UDim2.fromOffset(232, 8), Parent = card })
 	setters.xp = set
 
-	local menu = group(gui, "Menu", Vector2.zero, UDim2.fromOffset(14, 124), UDim2.fromOffset(264, 176))
+	local menu = group(gui, "Menu", Vector2.zero, UDim2.fromOffset(14, 124), UDim2.fromOffset(264, 184))
 	-- Sits under the identity card at every scale.
 	frames.Identity:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		menu.Position = UDim2.fromOffset(14, 20 + frames.Identity.AbsoluteSize.Y)
@@ -87,9 +92,17 @@ local function buildIdentity(gui: ScreenGui)
 	Kit.button(theme, "Wardrobe", "quiet", function()
 		MenuHost.toggle("Wardrobe")
 	end, { TextSize = 13, Font = Theme.Medium, BackgroundColor3 = theme.back, BackgroundTransparency = GLASS, LayoutOrder = 9, Parent = menu })
-	Kit.button(theme, "Robux Shop", "gold", function()
+	Kit.button(theme, "Settings", "quiet", function()
+		MenuHost.toggle("Settings")
+	end, { TextSize = 13, Font = Theme.Medium, BackgroundColor3 = theme.back, BackgroundTransparency = GLASS, LayoutOrder = 10, Parent = menu })
+	-- Kept apart from the station menus, in its own colours.
+	local premium = group(gui, "Premium", Vector2.zero, UDim2.fromOffset(14, 320), UDim2.fromOffset(264, 38))
+	menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		premium.Position = UDim2.fromOffset(14, 32 + frames.Identity.AbsoluteSize.Y + menu.AbsoluteSize.Y)
+	end)
+	Kit.button(Theme.Premium, "Robux Shop", "gold", function()
 		MenuHost.toggle("Robux")
-	end, { TextSize = 13, LayoutOrder = 10, Parent = menu })
+	end, { TextSize = 14, Size = UDim2.fromScale(1, 1), Parent = premium })
 end
 
 local function buildLocation(gui: ScreenGui)
@@ -131,7 +144,8 @@ local function slot(parent: Instance, id: string, action: string, onClick: () ->
 	local stroke = Kit.stroke(theme.line, 1, 0.4)
 	local button: TextButton = Kit.new("TextButton", { Text = "", AutoButtonColor = true, Size = UDim2.fromOffset(104, 58), BackgroundColor3 = theme.back, BackgroundTransparency = GLASS, BorderSizePixel = 0, ClipsDescendants = true, LayoutOrder = #parent:GetChildren(), Parent = parent }, { Kit.corner(10), stroke })
 	local cooldown = Kit.frame({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = theme.raised, BackgroundTransparency = 0.3, Parent = button })
-	Kit.text(if Input.Touch then "" else Input.label(action), 12, theme.accent, { Font = Theme.Bold, Position = UDim2.fromOffset(9, 4), Size = UDim2.fromOffset(20, 16), Parent = button })
+	local kind = if id:sub(1, 4) == "tool" then "Tool" else id:sub(1, 1):upper() .. id:sub(2)
+	Kit.text(if Input.Touch then kind else Input.label(action) .. "  " .. kind, 12, theme.accent, { Font = Theme.Bold, Position = UDim2.fromOffset(9, 4), Size = UDim2.new(1, -14, 0, 16), Parent = button })
 	local name = Kit.text("", 13, theme.text, { Font = Theme.Medium, Position = UDim2.fromOffset(9, 19), Size = UDim2.new(1, -14, 0, 18), Parent = button })
 	local state = Kit.text("", 11, theme.muted, { Position = UDim2.fromOffset(9, 37), Size = UDim2.new(1, -14, 0, 15), Parent = button })
 	button.Activated:Connect(function()
@@ -204,6 +218,7 @@ local function buildViewfinder(gui: ScreenGui)
 	end)
 	PhotoCamera.Toggled:connect(function(on: boolean)
 		view.Visible = on
+		frames.Menu.Visible, frames.Tracker.Visible, frames.Premium.Visible = not on, not on, not on
 	end)
 end
 
@@ -242,11 +257,11 @@ local function drawTracker()
 	end
 	local profile = ClientState.profile
 	local function card(kicker: string, title: string, have: number, need: number, color: Color3, order: number)
-		local frame = Kit.frame({ Size = UDim2.fromOffset(290, 58), BackgroundColor3 = theme.back, BackgroundTransparency = GLASS, LayoutOrder = order, Parent = tracker }, { Kit.corner(10) })
+		local frame = Kit.frame({ Size = UDim2.fromOffset(290, 72), BackgroundColor3 = theme.back, BackgroundTransparency = GLASS, LayoutOrder = order, Parent = tracker }, { Kit.corner(10) })
 		Kit.text(kicker, 11, color, { Font = Theme.Bold, Position = UDim2.fromOffset(12, 5), Size = UDim2.fromOffset(180, 16), Parent = frame })
 		Kit.text(string.format("%s / %s", Util.comma(math.min(have, need)), Util.comma(need)), 12, theme.text, { Font = Theme.Bold, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 5), Size = UDim2.fromOffset(100, 16), TextXAlignment = Enum.TextXAlignment.Right, Parent = frame })
-		Kit.text(title, 13, theme.text, { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -24, 0, 18), Parent = frame })
-		local _, set = Kit.meter(theme.raised, color, { Position = UDim2.fromOffset(12, 45), Size = UDim2.new(1, -24, 0, 5), Parent = frame })
+		Kit.text(title, 13, theme.text, { TextWrapped = true, Position = UDim2.fromOffset(12, 23), Size = UDim2.new(1, -24, 0, 32), Parent = frame })
+		local _, set = Kit.meter(theme.raised, color, { Position = UDim2.fromOffset(12, 60), Size = UDim2.new(1, -24, 0, 5), Parent = frame })
 		set(have / need)
 	end
 	for _, expedition in Missions.Expeditions do
@@ -274,12 +289,13 @@ end
 
 local function drawBar()
 	local profile = ClientState.profile
-	slots.scanner.name.Text = Equipment.ById[profile.equipped.scanner].name
-	slots.camera.name.Text = Equipment.ById[profile.equipped.camera].name
-	slots.light.name.Text = Equipment.ById[profile.equipped.light].name
+	for _, category in { "scanner", "camera", "light" } do
+		-- "Advanced Scanner" reads as "Advanced" because the slot already says what it is.
+		slots[category].name.Text = Equipment.ById[profile.equipped[category]].name:match("^%S+") or ""
+	end
 	for index = 1, 3 do
 		local tool = profile.equipped.tools[index]
-		slots["tool" .. index].name.Text = if tool and tool ~= "" then Equipment.ById[tool].name else "Empty"
+		slots["tool" .. index].name.Text = if tool and tool ~= "" then SHORT[tool] or Equipment.ById[tool].name else "Empty"
 		slots["tool" .. index].name.TextColor3 = if tool and tool ~= "" then theme.text else theme.muted
 	end
 end
@@ -304,14 +320,14 @@ local function drawSlots()
 		local ready = Tools.ready[tool or ""]
 		local left = if ready then ready.at - os.clock() else 0
 		if not tool or tool == "" then
-			entry.state.Text = "Equip in inventory"
+			entry.state.Text = "See inventory"
 		elseif left > 0 then
 			entry.state.Text = math.ceil(left) .. " s"
 		elseif tool == "tool_geo" or tool == "tool_nav" then
 			entry.state.Text = "Always on"
 		elseif tool == "tool_kit" then
 			local target = Tools.sampleTarget()
-			entry.state.Text = if target then target.species.name else "No animal in reach"
+			entry.state.Text = if target then target.species.name else "Nothing close"
 		else
 			entry.state.Text = "Ready"
 		end

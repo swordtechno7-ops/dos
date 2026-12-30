@@ -45,6 +45,23 @@ return {
 	ContractMaxActive = 3,
 	ExpeditionRepeatFactor = 0.1, -- items, calibrations and cosmetics are only given once
 
+	-- Prismatic variants: rare colour forms of any species.
+	VariantChance = 1 / 80,
+	VariantDiscoveryFactor = 2, -- extra payout, in multiples of the species' discovery value
+	VariantXpMultiplier = 3,
+
+	-- Region surveys: paid at each milestone, scaled by region order squared.
+	SurveyMilestones = { 10, 20, 30 },
+	SurveyCredits = 150,
+	SurveyXp = 120,
+
+	-- Scans needed to master a species, by rarity.
+	MasteryScans = { 12, 10, 8, 6, 4, 3, 2 },
+
+	-- Daily research grant: DailyGrant * rank^1.6, plus 20% per consecutive day up to day 7.
+	DailyGrant = 120,
+	DailyStreakBonus = 0.2,
+
 	ToolSlots = 3,
 	BaseLoadouts = 2,
 	PassLoadouts = 5,

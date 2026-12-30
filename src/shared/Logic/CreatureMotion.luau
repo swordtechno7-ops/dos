@@ -12,6 +12,7 @@ export type Record = {
 	home: Vector3,
 	seed: number,
 	flee: { at: number, dir: Vector3 }?,
+	variant: boolean?, -- prismatic colour form
 }
 
 local CreatureMotion = {}

@@ -21,11 +21,13 @@ local LIBRARY = {
 
 Sound.Ambient = "" -- e.g. "rbxassetid://123456789"
 
+Sound.volume = 1
+
 local playing: { [string]: Sound } = {}
 
 function Sound.play(name: string)
 	local entry = LIBRARY[name]
-	if not entry then
+	if not entry or Sound.volume <= 0 then
 		return
 	end
 	local sound = playing[name]
@@ -36,6 +38,7 @@ function Sound.play(name: string)
 		sound.Parent = SoundService
 		playing[name] = sound
 	end
+	sound.Volume = entry[2] * Sound.volume
 	sound.TimePosition = 0
 	sound:Play()
 end

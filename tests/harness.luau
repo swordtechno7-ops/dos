@@ -476,6 +476,25 @@ end
 
 -- Services --------------------------------------------------------------------------------------
 
+-- The source tree, read once: { kind = "dir", entries = {{name, node}} } or { kind = "file", text = ... }.
+-- Lune can spin forever if several processes read files at the same moment, so all reading happens in the
+-- first instant of a run (see tests/run-parallel.sh, which staggers its processes for the same reason).
+local function snapshot(path)
+	if fs.metadata(path).kind ~= "dir" then
+		return { kind = "file", text = fs.readFile(path) }
+	end
+	local node = { kind = "dir", entries = {} }
+	for _, entry in fs.readDir(path) do
+		table.insert(node.entries, { name = entry, node = snapshot(path .. "/" .. entry) })
+	end
+	return node
+end
+local project = serde.decode("json", fs.readFile("default.project.json"))
+local tree = {}
+for _, path in { project.tree.ReplicatedStorage.Abyssal["$path"], project.tree.ServerScriptService.AbyssalServer["$path"], project.tree.StarterPlayer.StarterPlayerScripts.AbyssalClient["$path"] } do
+	tree[path] = snapshot(path)
+end
+
 function Harness.new(options)
 	options = options or {}
 	local world = { store = options.store or {}, storeFailures = 0, passes = {}, sent = {}, sharedStore = options.store, clientHandlers = {} }
@@ -621,21 +640,22 @@ function Harness.new(options)
 
 	-- Script loading
 	local sources = {}
-	local function mount(path, parent, name)
-		local info = fs.metadata(path)
-		if info.kind == "dir" then
+	local function mount(path, parent, name, node)
+		node = node or tree[path]
+		if node.kind == "dir" then
 			local object
-			if fs.isFile(path .. "/init.luau") then
-				object = Instance.new("ModuleScript")
-				sources[object] = { path = path .. "/init.luau", text = fs.readFile(path .. "/init.luau") }
-			else
-				object = Instance.new("Folder")
+			for _, entry in node.entries do
+				if entry.name == "init.luau" then
+					object = Instance.new("ModuleScript")
+					sources[object] = { path = path .. "/init.luau", text = entry.node.text }
+				end
 			end
+			object = object or Instance.new("Folder")
 			data(object).name = name
 			object.Parent = parent
-			for _, entry in fs.readDir(path) do
-				if entry ~= "init.luau" then
-					mount(path .. "/" .. entry, object, entry)
+			for _, entry in node.entries do
+				if entry.name ~= "init.luau" then
+					mount(path .. "/" .. entry.name, object, entry.name, entry.node)
 				end
 			end
 		elseif name:match("%.luau$") then
@@ -647,12 +667,10 @@ function Harness.new(options)
 			end
 			local object = Instance.new(class)
 			data(object).name = clean
-			-- Read now: file access yields in Lune, which would break the virtual scheduler later.
-			sources[object] = { path = path, text = fs.readFile(path) }
+			sources[object] = { path = path, text = node.text }
 			object.Parent = parent
 		end
 	end
-	local project = serde.decode("json", fs.readFile("default.project.json"))
 	mount(project.tree.ReplicatedStorage.Abyssal["$path"], ReplicatedStorage, "Abyssal")
 	mount(project.tree.ServerScriptService.AbyssalServer["$path"], ServerScriptService, "AbyssalServer")
 

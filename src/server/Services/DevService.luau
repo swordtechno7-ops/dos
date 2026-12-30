@@ -1,7 +1,7 @@
 --!strict
 -- Chat commands for testing. They exist only in Studio and are never registered on a live server.
 --   /abyss credits 5000      /abyss xp 3000         /abyss tp trench       /abyss unlock
---   /abyss spawn <species>   /abyss rarity 6        /abyss give <itemId>   /abyss time 22
+--   /abyss spawn <species>   /abyss variant <species>   /abyss rarity 6        /abyss give <itemId>   /abyss time 22
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -20,10 +20,10 @@ local ProgressService = require(script.Parent.ProgressService)
 
 local DevService = {}
 
-local function spawnAhead(player: Player, speciesId: string)
+local function spawnAhead(player: Player, speciesId: string, variant: boolean?)
 	local root = PresenceService.root(player)
 	if root and Species.ById[speciesId] then
-		CreatureService.spawn(speciesId, root.Position + root.CFrame.LookVector * (18 + Species.ById[speciesId].size))
+		CreatureService.spawn(speciesId, root.Position + root.CFrame.LookVector * (18 + Species.ById[speciesId].size), variant)
 		ProgressService.notify(player, "Spawned " .. Species.ById[speciesId].name)
 	end
 end
@@ -52,6 +52,9 @@ local commands: { [string]: (Player, any, string) -> () } = {
 	end,
 	spawn = function(player, _profile, value)
 		spawnAhead(player, value)
+	end,
+	variant = function(player, _profile, value)
+		spawnAhead(player, value, true)
 	end,
 	rarity = function(player, _profile, value)
 		local region = (player:GetAttribute("Region") or "coral") :: string

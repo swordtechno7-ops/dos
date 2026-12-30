@@ -117,6 +117,10 @@ function MissionService.start()
 		if os.time() >= profile.contracts.refreshAt or #profile.contracts.offers == 0 then
 			refresh(player, profile)
 		end
+		-- New divers start on the tutorial expedition, so the tracker always says what to do first.
+		if profile.stats.scans == 0 and profile.expedition.id == "" and next(profile.expeditionsDone) == nil then
+			enterStage(player, profile, Missions.Expeditions[1], 1)
+		end
 	end)
 
 	Requests.bind("AcceptContract", function(player, profile, index)
