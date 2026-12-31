@@ -217,6 +217,33 @@ def station():  # warm, safe, F major sevenths
     return m.render()
 
 
+def harbour():  # a morning shanty in three, D major
+    m = Loop(132, 144, (2.6, 0.8, 0.45))
+    chords = ["D3 A3 D4 Gb4 A4", "G2 D3 B3 D4 G4", "B2 Gb3 B3 D4 Gb4", "A2 E3 Db4 E4 A4", "D3 A3 D4 Gb4 A4", "G2 D3 B3 D4 G4", "A2 E3 Db4 E4 G4", "D3 A3 D4 Gb4 A4"]
+    for bar in range(48):
+        tones = chord(chords[bar % 8])
+        at = bar * 3
+        m.add(bass(hz(tones[0] + 12 if tones[0] < 45 else tones[0]), 1.3 * m.beat), at, 0.26, 0, 0.1)
+        for beat in (1, 2):
+            for k, tone in enumerate(tones[2:]):
+                m.add(marimba(hz(tone)), at + beat + k * 0.02, 0.10, -0.35 + k * 0.2, 0.3)
+        for i in range(3):
+            m.add(kalimba(hz(tones[2 + i] + 12)), at + i + 0.5, 0.07 * rng.uniform(0.7, 1), 0.4, 0.35)
+        if bar % 4 == 0:
+            for t in tones[1:4]:
+                m.wide(lambda: pad(hz(t), 12.4 * m.beat, 1.2, 1.8, 2.0, 7), at, 0.05)
+        if bar >= 8:
+            m.add(drum(110, 55, 0.35, 0.05), at, 0.18, 0, 0.1)
+            for beat in (1, 2):
+                m.add(shaker(0.1, 4000, 10000, 0.03), at + beat, 0.05, 0.3, 0.2)
+    tune = "D5:2 Gb5:1 A5:2 Gb5:1 G5:2 B5:1 A5:3 Gb5:2 D5:1 B4:2 D5:1 E5:2 Db5:1 A4:3 D5:2 Gb5:1 A5:2 D6:1 B5:2 G5:1 D5:3 E5:1 Gb5:1 G5:1 Db5:2 E5:1 D5:5 -:1"
+    melody(m, flute, tune, 24, 0.15, 0.15, 0.4)
+    melody(m, lambda f, d: harp(f, 2.4), tune, 72, 0.20, -0.2, 0.45, (0.75, 2, 0.3))
+    melody(m, flute, tune, 96, 0.14, 0.15, 0.4)
+    melody(m, horn, "D4:6 G4:6 Gb4:6 E4:6 D4:6 B3:6 Db4:6 D4:6", 96, 0.10, -0.2, 0.5)
+    return m.render()
+
+
 def danger():  # unpitched pulse, so it sits over any region's key
     m = Loop(100, 32, (2.0, 0.5, 0.6))
     for beat in range(0, 32, 2):
@@ -229,4 +256,4 @@ def danger():  # unpitched pulse, so it sits over any region's key
     return m.render(-21)
 
 
-TRACKS = {f.__name__: f for f in (coral, expanse, forest, caverns, city, vents, trench, hadal, station, danger)}
+TRACKS = {f.__name__: f for f in (coral, expanse, forest, caverns, city, vents, trench, hadal, station, harbour, danger)}

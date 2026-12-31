@@ -21,6 +21,10 @@ local CharacterService = {}
 local plinths: { [Player]: Model } = {}
 
 local function stationSpawn(stationId: string): CFrame
+	if stationId == "harbour" then
+		-- On the plaza, facing the trading hall.
+		return CFrame.new(WorldMap.stationPosition(stationId) + Vector3.new(math.random(-20, 20), 4, math.random(26, 40)))
+	end
 	return CFrame.new(WorldMap.stationPosition(stationId) + Vector3.new(math.random(-5, 5), 4, math.random(-5, 5)))
 end
 
@@ -129,7 +133,7 @@ local function spawnPlayer(player: Player)
 	if not profile or not player:IsDescendantOf(Players) then
 		return
 	end
-	local stationId = if WorldMap.RegionById[profile.lastStation] then profile.lastStation else "coral"
+	local stationId = if WorldMap.StationById[profile.lastStation] then profile.lastStation else "harbour"
 	player.RespawnLocation = WorldService.Stations[stationId].spawn
 	PresenceService.reset(player)
 	player:SetAttribute("InSub", nil)
@@ -177,6 +181,7 @@ function CharacterService.start()
 	DataService.Loaded:connect(function(player: Player, profile: any)
 		leaderboard(player, profile)
 		player:SetAttribute("Light", "off")
+		profile.lastStation = "harbour" -- every session starts on dry land
 		player.CharacterAdded:Connect(function(character)
 			onCharacter(player, character)
 		end)
@@ -206,6 +211,12 @@ function CharacterService.start()
 			end
 		end
 	end)
+
+	for _, ladder in WorldService.Stations.harbour.ladders do
+		ladder.prompt.Triggered:Connect(function(player: Player)
+			PresenceService.teleport(player, ladder.top)
+		end)
+	end
 
 	Requests.bind("Emote", function(player, profile, cosmeticId)
 		local cosmetic = Cosmetics.ById[cosmeticId]
@@ -238,7 +249,7 @@ function CharacterService.start()
 		if not here then
 			return false, "Transit pods leave from research stations."
 		end
-		if not WorldMap.RegionById[stationId] or not profile.stations[stationId] or not profile.regions[stationId] then
+		if stationId ~= "harbour" and not (WorldMap.RegionById[stationId] and profile.stations[stationId] and profile.regions[stationId]) then
 			return false, "Visit that station yourself first."
 		end
 		if here == stationId then
@@ -252,7 +263,7 @@ function CharacterService.start()
 			return false, "Transit cancelled."
 		end
 		PresenceService.teleport(player, target)
-		return true, "Arrived at " .. WorldMap.RegionById[stationId].station .. "."
+		return true, "Arrived at " .. WorldMap.StationById[stationId].name .. "."
 	end)
 end
 

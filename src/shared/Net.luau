@@ -13,7 +13,7 @@ Net.Events = {
 	"Reward", -- (info: any) credits/xp popups, discoveries, level-ups
 	"Notify", -- (text: string, style: string)
 	"Announce", -- (text: string, color: string) server-wide
-	"OpenMenu", -- (menu: string)
+	"OpenMenu", -- (menu: string, parameter: string?)
 	"Contacts", -- (kind: string, list, duration) sonar and drone results
 }
 
@@ -23,6 +23,11 @@ Net.Requests = {
 	-- Economy
 	SellStack = { "string", "number" },
 	SellAll = { "string?" },
+	HaggleStart = { "string", "table" },
+	HaggleArgue = { "string" },
+	HaggleCounter = { "number" },
+	HaggleAccept = {},
+	HaggleLeave = {},
 	BuyEquipment = { "string" },
 	BuyUpgrade = { "string", "string" },
 	BuyStorage = {},

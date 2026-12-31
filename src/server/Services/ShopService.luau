@@ -37,16 +37,23 @@ function ShopService.marketplace(player: Player): (boolean, number?)
 	return false, nil
 end
 
-local function sellStack(player: Player, profile: any, key: string, count: number, multiplier: number): number
+-- Removes sold goods from the hold and records the sale. The caller pays.
+function ShopService.take(player: Player, profile: any, key: string, count: number)
 	local stack = profile.cargo[key]
 	local entry = profile.species[stack.id]
-	local sold = if entry then entry.sold else 0
-	local value = Valuation.stack(stack, count, sold, multiplier)
 	if entry and stack.kind ~= "mineral" then
 		entry.sold += count
 		DataService.mark(player, "species")
 	end
 	InventoryService.removeCargo(player, key, count)
+end
+
+local function sellStack(player: Player, profile: any, key: string, count: number, multiplier: number): number
+	local stack = profile.cargo[key]
+	local entry = profile.species[stack.id]
+	local sold = if entry then entry.sold else 0
+	local value = Valuation.stack(stack, count, sold, multiplier)
+	ShopService.take(player, profile, key, count)
 	CurrencyService.add(player, value)
 	return value
 end

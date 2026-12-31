@@ -6,10 +6,10 @@ local Economy = require(Shared.Config.Economy)
 
 local ProfileTemplate = {}
 
-ProfileTemplate.Version = 1
+ProfileTemplate.Version = 2
 
 ProfileTemplate.Default = {
-	version = 1,
+	version = 2,
 	credits = Economy.StartingCredits,
 	xp = 0,
 	species = {}, -- [speciesId] = { scans, photos, samples, sold, best, bestPhoto, first, variant, mastered }
@@ -27,8 +27,8 @@ ProfileTemplate.Default = {
 	subs = {},
 	activeSub = "",
 	regions = { coral = true }, -- calibrations
-	stations = { coral = true }, -- visited, usable for transit
-	lastStation = "coral",
+	stations = { harbour = true, coral = true }, -- visited, usable for transit
+	lastStation = "harbour",
 	landmarks = {},
 	relics = {},
 	cells = {},
@@ -37,7 +37,7 @@ ProfileTemplate.Default = {
 	expeditionsDone = {},
 	surveys = {}, -- [regionId] = milestones already paid
 	daily = { day = 0, streak = 0 },
-	settings = { detail = 3, volume = 1, music = 0.7 },
+	settings = { detail = 0, volume = 1, music = 0.7 },
 	achievements = {},
 	cosmetics = { owned = {}, equipped = {} },
 	loadouts = {},
@@ -47,11 +47,18 @@ ProfileTemplate.Default = {
 		scans = 0, photos = 0, perfectPhotos = 0, samples = 0, species = 0, rares = 0, exotics = 0,
 		legendaries = 0, mythicals = 0, maxDepth = 0, landmarks = 0, relics = 0, minerals = 0,
 		contracts = 0, expeditions = 0, earned = 0, spent = 0, cells = 0, playtime = 0, rescues = 0,
-		variants = 0, mastered = 0,
+		variants = 0, mastered = 0, deals = 0, bargained = 0,
 	},
 }
 
 -- Migrations[n] upgrades a version n save to n + 1.
-ProfileTemplate.Migrations = {} :: { [number]: (any) -> () }
+ProfileTemplate.Migrations = {
+	-- Detail became automatic by default.
+	[1] = function(data)
+		if data.settings then
+			data.settings.detail = 0
+		end
+	end,
+} :: { [number]: (any) -> () }
 
 return ProfileTemplate

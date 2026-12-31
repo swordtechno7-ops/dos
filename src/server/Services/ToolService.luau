@@ -91,10 +91,8 @@ function ToolService.contacts(profile: any, center: Vector3, range: number): { a
 	end
 	for _, relic in Relics.List do
 		if not profile.relics[relic.id] then
-			local region = WorldMap.RegionById[relic.region]
-			local x, z = region.x + relic.x, region.z + relic.z
-			local position = Vector3.new(x, -WorldMap.floorDepth(x, z) + 3, z)
-			if (position - center).Magnitude < range then
+			local position = WorldService.Relics[relic.id]
+			if position and (position - center).Magnitude < range then
 				table.insert(list, { kind = "relic", id = relic.id, position = position })
 			end
 		end

@@ -168,6 +168,20 @@ def call_creak():  # old wood and stone settling
     return room(np.fft.irfft(np.fft.rfft(pulses, size) * np.fft.rfft(body, size), size) * 0.5, 4, 1.4, 0.6)
 
 
+def call_gull():
+    def cry(high, dur):
+        n = int(dur * SR)
+        t = np.linspace(0, 1, n)
+        f = high * (0.78 + 0.3 * np.sin(np.pi * t ** 0.6) - 0.2 * t + 0.012 * np.sin(2 * np.pi * 34 * t * dur))
+        phase = np.cumsum(f) / SR
+        return sum(np.sin(2 * np.pi * phase * h) * a for h, a in ((1, 0.5), (2, 1), (3, 0.6), (4, 0.3))) * np.sin(np.pi * t) ** 0.7 * 0.2
+    return room(layer(3, (0, cry(900, 0.5)), (0.62, cry(960, 0.42)), (1.12, cry(940, 0.36)), (1.55, cry(880, 0.3))), 2.5, 0.9, 0.7)
+def offer_up():
+    return room(layer(0.6, (0, keys(hz(74), 0.4) * 0.6), (0.09, keys(hz(79), 0.5) * 0.7)), 0.8, 0.3, 0.2)
+def offer_down():
+    return room(layer(0.6, (0, keys(hz(67), 0.4) * 0.6), (0.11, keys(hz(63), 0.5) * 0.6)), 0.8, 0.3, 0.2)
+
+
 def engine():  # loop, 2 s, every partial completes whole cycles
     t = np.arange(2 * SR) / SR
     hum = sum(np.sin(2 * np.pi * 48 * h * t + h) * h ** -1.0 for h in range(1, 14))
@@ -205,6 +219,17 @@ def bed_deep():
         t = np.arange(n) / n
         return np.array([np.sin(2 * np.pi * 936 * t) * 0.05 * (1 + np.sin(2 * np.pi * 2 * t)), np.sin(2 * np.pi * 952 * t) * 0.05 * (1 + np.cos(2 * np.pi * 3 * t))])
     return bed(24, 35, 190, 2, extra)
+def bed_shore():  # waves arriving on a beach, wind above
+    n = 24 * SR
+    t = np.arange(n) / SR
+    sides = []
+    for side in range(2):
+        waves = np.zeros(n)
+        for k, start in enumerate((0, 5.3, 11.1, 17.6)):
+            local = (t - start - side * 0.35) % 24
+            waves += np.where(local < 7, (local / 2.4) ** 2 * np.exp(-np.maximum(local - 2.4, 0) / 1.3) * (local < 2.4) + np.exp(-(local - 2.4) / 1.3) * (local >= 2.4), 0) * (0.8 + 0.1 * k)
+        sides.append(shaped_noise(n, band(350, 3800, 0.9)) * waves * 0.16 + shaped_noise(n, band(120, 600, 1.0)) * 0.035)
+    return master(np.array(sides), -26, 25)
 def bed_vents():
     def extra(n):
         loop = Loop(60, n / SR)
@@ -225,6 +250,6 @@ def bed_station():
 EFFECTS = {f.__name__.rstrip("_"): f for f in (
     click, open_, close, error, scan, scanning, success, discovery, rare, legendary, prismatic, rank_up, expedition, achievement, relic, landmark,
     sell, purchase, equip, shutter, sonar, tool, light, sample, mineral, splash, oxygen, launch, surface,
-    call_whale, call_whale_high, call_deep, call_crystal, call_creak, engine, breathing)}
-BEDS = {f.__name__: f for f in (bed_shallow, bed_deep, bed_vents, bed_station)}
+    call_whale, call_whale_high, call_deep, call_crystal, call_creak, call_gull, offer_up, offer_down, engine, breathing)}
+BEDS = {f.__name__: f for f in (bed_shallow, bed_deep, bed_vents, bed_station, bed_shore)}
 LOOPS = {"scanning", "engine", "breathing"}

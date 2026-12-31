@@ -21,6 +21,20 @@ return {
 	StationTierBonus = 0.08,
 	PortableStationFee = 0.15,
 
+	-- Trading Hall. Shares are of the terminal price at the deepest station the player has unlocked.
+	DemandSeconds = 900, -- how often each buyer wants something else
+	Haggle = {
+		Opening = { 0.72, 0.84 }, -- first offer
+		Base = 0.97, -- the most an indifferent buyer pays, before generosity
+		Liked = 0.12, -- extra for a lot made of their favourite things
+		Wanted = 0.08, -- extra for what they are short of today
+		Mood = 0.05,
+		Insult = 1.35, -- asking for more than this multiple of their limit offends them
+		DealCooldown = 20,
+		WalkCooldown = 45,
+		OffendedCooldown = 150,
+	},
+
 	-- Storage (samples and minerals take space; scans and photos are digital and do not).
 	BaseStorage = 30,
 	StoragePerLevel = 15,

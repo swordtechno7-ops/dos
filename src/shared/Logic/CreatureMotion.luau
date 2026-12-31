@@ -80,7 +80,7 @@ function CreatureMotion.position(record: Record, now: number): Vector3
 	if CreatureMotion.onFloor(species) then
 		y = ground + CreatureMotion.restHeight(species) + style[3] * 0.5 * (1 + math.sin(t))
 	else
-		y = math.clamp(y, ground + species.size * 0.4 + 3, -3)
+		y = math.clamp(y, math.min(ground + species.size * 0.4 + 3, -3), -3)
 	end
 	return Vector3.new(x, y, z)
 end

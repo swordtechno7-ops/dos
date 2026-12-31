@@ -145,7 +145,9 @@ local function spawnCraft(player: Player, profile: any, subId: string): (boolean
 	local sub = Submarines.ById[subId]
 	local stationId = WorldMap.stationAt(root.Position)
 	local position: Vector3
-	if stationId then
+	if stationId == "harbour" then
+		position = WorldMap.stationPosition("harbour") * Vector3.new(1, 0, 1) + Vector3.new(0, -7 - sub.length * 0.2, 256 + sub.length * 0.5)
+	elseif stationId then
 		position = WorldMap.stationPosition(stationId) + Vector3.new(0, 9 + sub.length * 0.3, -(WorldMap.StationRadius + 26))
 	else
 		if -root.Position.Y < 8 then
@@ -274,7 +276,7 @@ function SubmarineService.start()
 		if not stationId then
 			return false, "Visit a station dealership to buy submarines."
 		end
-		if WorldMap.RegionById[stationId].order < sub.station then
+		if WorldMap.StationById[stationId].order < sub.station then
 			return false, "Sold at tier " .. sub.station .. " stations and deeper."
 		end
 		if Stats.rank(profile.xp) < sub.rank then

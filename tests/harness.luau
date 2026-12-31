@@ -159,7 +159,7 @@ local Instance = {}
 local meta = {}
 local SIGNALS = {}
 for _, name in {
-	"Triggered", "ChildAdded", "ChildRemoved", "DescendantAdded", "AncestryChanged", "Changed", "Activated", "MouseEnter", "MouseLeave",
+	"Triggered", "Destroying", "ChildAdded", "ChildRemoved", "DescendantAdded", "AncestryChanged", "Changed", "Activated", "MouseEnter", "MouseLeave",
 	"MouseButton1Down", "MouseButton1Up", "InputBegan", "InputEnded", "InputChanged", "Died", "StateChanged", "Seated", "PlayerAdded", "PlayerRemoving",
 	"CharacterAdded", "CharacterRemoving", "OnClientEvent", "OnServerEvent", "Heartbeat", "RenderStepped", "PreRender", "PreSimulation", "Stepped",
 	"PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished", "FocusLost", "Focused", "Completed", "JumpRequest", "LastInputTypeChanged", "TouchTap", "PromptShown", "PromptHidden",
@@ -348,6 +348,10 @@ function methods.IsDescendantOf(self, other)
 	return false
 end
 function methods.Destroy(self)
+	local signals = data(self).signals
+	if signals and signals.Destroying then
+		signals.Destroying:fire()
+	end
 	for _, child in table.clone(data(self).children) do
 		methods.Destroy(child)
 	end

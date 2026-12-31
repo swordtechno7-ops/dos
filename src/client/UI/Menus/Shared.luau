@@ -25,7 +25,7 @@ end
 
 function Shared.station(): (string?, number)
 	local stationId = ClientState.attribute("Station", nil)
-	return stationId, if stationId then WorldMap.RegionById[stationId].order else 0
+	return stationId, if stationId then WorldMap.StationById[stationId].order else 0
 end
 
 -- Reason an item cannot be bought right now, or nil.

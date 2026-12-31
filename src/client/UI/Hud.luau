@@ -385,8 +385,9 @@ local function drawStatus()
 	local limit = ClientState.attribute("DepthLimit", 0)
 	local region = WorldMap.RegionById[ClientState.attribute("Region", "coral")]
 	labels.depth.Text = Util.comma(depth) .. " m"
-	labels.region.Text = region.name:upper()
-	labels.region.TextColor3 = Color3.fromHex(region.accent)
+	local ashore = ClientState.attribute("Station", nil) == "harbour" and ClientState.attribute("Dry", false)
+	labels.region.Text = if ashore then "HAVEN HARBOUR" else region.name:upper()
+	labels.region.TextColor3 = Color3.fromHex(if ashore then WorldMap.StationById.harbour.accent else region.accent)
 	labels.limit.Text = "Limit " .. Util.comma(limit) .. " m"
 	labels.limit.TextColor3 = if depth > limit then Theme.Bad elseif depth > limit * 0.85 then Theme.Credits else theme.muted
 	local degrees = bearing(workspace.CurrentCamera.CFrame.LookVector)
@@ -398,12 +399,12 @@ local function drawStatus()
 		labels.nav.Text = string.format("%s  %s m  %s", heading.label, Util.comma(heading.distance), side)
 	else
 		local stationId = ClientState.attribute("Station", nil)
-		labels.nav.Text = if stationId then "Docked at " .. WorldMap.RegionById[stationId].station else ""
+		labels.nav.Text = if stationId then "Docked at " .. WorldMap.StationById[stationId].name else ""
 	end
 
 	local oxygen, maximum = ClientState.attribute("Oxygen", 100), math.max(ClientState.attribute("OxygenMax", 100), 1)
 	local dry, aboard = ClientState.attribute("Dry", false), Movement.submarine ~= nil
-	labels.oxygenName.Text = if dry then "OXYGEN  station air" elseif aboard then "OXYGEN  cabin air" else "OXYGEN"
+	labels.oxygenName.Text = if ashore then "OXYGEN  fresh air" elseif dry then "OXYGEN  station air" elseif aboard then "OXYGEN  cabin air" else "OXYGEN"
 	labels.oxygen.Text = Util.duration(oxygen)
 	setters.oxygen(oxygen / maximum, if oxygen / maximum < 0.25 then Theme.Bad else theme.accent)
 	setters.health(if humanoid then humanoid.Health / math.max(humanoid.MaxHealth, 1) else 0)

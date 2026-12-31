@@ -11,7 +11,7 @@ local Settings = require(script.Parent.Settings)
 
 local Effects = {}
 
-local SHAFTS, SHAFT_SPACING, SHAFT_DEPTH = 14, 170, 95
+local SHAFTS, SHAFT_SPACING, SHAFT_DEPTH = 9, 170, 95
 local SHOALS, FRY = 3, 16
 local SHOAL_RANGE = 170
 -- Fry colour by region. Regions without an entry have none: the deep stays empty.
@@ -69,9 +69,13 @@ local function reseat(shoal: Shoal, origin: Vector3): boolean
 	local angle = random:NextNumber(0, math.pi * 2)
 	local x, z = origin.X + math.cos(angle) * 130, origin.Z + math.sin(angle) * 130
 	local floor = -WorldMap.floorDepth(x, z)
+	if floor > -26 then
+		return false
+	end
 	local y = math.clamp(origin.Y + random:NextNumber(-12, 18), floor + 10, -8)
 	local centre = Vector3.new(x, y, z)
-	if WorldMap.stationAt(centre) or not FRY_COLORS[WorldMap.regionAt(centre).id] then
+	local station = WorldMap.stationAt(centre)
+	if (station and station ~= "harbour") or not FRY_COLORS[WorldMap.regionAt(centre).id] then
 		return false
 	end
 	shoal.centre = centre
@@ -93,7 +97,7 @@ local function updateShoals(dt: number, origin: Vector3)
 	local now = os.clock()
 	for _, shoal in shoals do
 		if shoal.visible then
-			local lost = (shoal.centre - origin).Magnitude > SHOAL_RANGE or WorldMap.stationAt(shoal.centre) ~= nil
+			local lost = (shoal.centre - origin).Magnitude > SHOAL_RANGE or WorldMap.floorDepth(shoal.centre.X, shoal.centre.Z) < 18 or (WorldMap.stationAt(shoal.centre) or "harbour") ~= "harbour"
 			local present = not lost or reseat(shoal, origin)
 			if not present then
 				shoal.centre = Vector3.new(0, 5000, 0)

@@ -169,8 +169,7 @@ function handlers.relic(info)
 	Popups.card({ kicker = "RELIC RECOVERED  /  " .. relic.set:upper(), title = relic.name, text = relic.desc, color = Color3.fromHex(relic.color), reward = amounts(info), seconds = 5, sound = "relic" })
 end
 function handlers.station(info)
-	local region = WorldMap.RegionById[info.id]
-	Popups.card({ kicker = "STATION REACHED", title = region.station, text = "Transit pods can now bring you here from any station.", color = theme.accent, reward = amounts(info) })
+	Popups.card({ kicker = "STATION REACHED", title = WorldMap.StationById[info.id].name, text = "Transit pods can now bring you here from any station.", color = theme.accent, reward = amounts(info) })
 end
 function handlers.region(info)
 	local region = WorldMap.RegionById[info.id]

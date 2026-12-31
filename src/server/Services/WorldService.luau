@@ -2,6 +2,7 @@
 --!native
 -- Builds the ocean: terrain, stations, landmarks, relics and mineral deposits.
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage").Abyssal
 local Economy = require(Shared.Config.Economy)
 local Landmarks = require(Shared.Config.Landmarks)
@@ -11,6 +12,7 @@ local Net = require(Shared.Net)
 local PropBuilder = require(Shared.Build.PropBuilder)
 local Regions = require(Shared.Config.Regions)
 local Relics = require(Shared.Config.Relics)
+local HarbourBuilder = require(Shared.Build.HarbourBuilder)
 local StationBuilder = require(Shared.Build.StationBuilder)
 local Stats = require(Shared.Logic.Stats)
 local Util = require(Shared.Util)
@@ -23,10 +25,11 @@ local ProgressService = require(script.Parent.ProgressService)
 local WorldService = {}
 WorldService.Stations = {} :: { [string]: any }
 WorldService.Deposits = {} :: { [Model]: any }
+WorldService.Relics = {} :: { [string]: Vector3 } -- where each relic lies
 
 local VOXEL = 4
 local CHUNK = 32 -- voxels per chunk side
-local FRAME_BUDGET = 0.009 -- seconds of terrain work per frame
+local START_BUDGET, FRAME_BUDGET = 0.012, 0.003 -- seconds of terrain work per frame: until the harbour is ready, and after
 local DEPOSITS_PER_REGION = 34
 
 local AIR = Enum.Material.Air
@@ -87,8 +90,11 @@ local function buildChunk(cx: number, cz: number)
 			local steep = height - lowest > 5
 			local patch = math.noise(worldX / 70, worldZ / 70, 3.3) > 0.22
 			local material = if steep or patch then accent else top
+			if height > -26 and region.id == "coral" then
+				material = if height > 5.5 then Enum.Material.Grass else Enum.Material.Sand
+			end
 			local from = math.max(1, math.floor((lowest - 10) / VOXEL) - minY + 1)
-			local to = math.min(layers, math.floor(height / VOXEL) - minY + 1)
+			local to = math.min(layers, math.ceil(height / VOXEL) - minY)
 			for iy = from, to do
 				local bottom = (minY + iy - 1) * VOXEL
 				slabM[iy][iz] = material
@@ -120,26 +126,51 @@ local function generateTerrain()
 			local distance = math.sqrt(x * x + z * z)
 			if distance < WorldMap.Radius + span then
 				-- Chunks around any station jump the queue, because players may spawn there.
-				local nearStation = math.huge
+				local nearStation = math.sqrt((x - WorldMap.Harbour.x) ^ 2 + (z - WorldMap.Harbour.z) ^ 2) - 100
 				for _, region in Regions do
 					nearStation = math.min(nearStation, math.sqrt((x - region.x) ^ 2 + (z - region.z) ^ 2))
 				end
-				table.insert(queue, { x = cx, z = cz, priority = if nearStation < 260 then nearStation - 10000 else distance })
+				table.insert(queue, { x = cx, z = cz, priority = if nearStation < 200 then nearStation - 10000 else distance })
 			end
 		end
 	end
-	table.sort(queue, function(a: any, b: any): boolean
-		return a.priority < b.priority
-	end)
-	local frame = os.clock()
-	for index, chunk in queue do
+	local function byPriority(a: any, b: any): boolean
+		return a.priority > b.priority -- jobs are taken from the end
+	end
+	table.sort(queue, byPriority)
+	local total, urgent = #queue, 0
+	for _, chunk in queue do
+		urgent += if chunk.priority < 0 then 1 else 0
+	end
+	local frame, sorted = os.clock(), os.clock()
+	while #queue > 0 do
+		local chunk = table.remove(queue) :: any
 		buildChunk(chunk.x, chunk.z)
-		if os.clock() - frame > FRAME_BUDGET then
-			workspace:SetAttribute("TerrainProgress", index / #queue)
+		local done = total - #queue
+		if os.clock() - frame > (if done < urgent then START_BUDGET else FRAME_BUDGET) then
+			workspace:SetAttribute("TerrainProgress", done / total)
+			workspace:SetAttribute("TerrainReady", math.min(1, done / urgent))
 			task.wait()
 			frame = os.clock()
+			-- Once the stations stand, whatever is nearest to a diver comes first.
+			if done >= urgent and frame - sorted > 3 then
+				sorted = frame
+				for _, item in queue do
+					local x, z = (item.x + 0.5) * span, (item.z + 0.5) * span
+					local nearest = math.huge
+					for _, player in Players:GetPlayers() do
+						local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+						if root then
+							nearest = math.min(nearest, (root.Position.X - x) ^ 2 + (root.Position.Z - z) ^ 2)
+						end
+					end
+					item.priority = nearest
+				end
+				table.sort(queue, byPriority)
+			end
 		end
 	end
+	workspace:SetAttribute("TerrainReady", 1)
 	workspace:SetAttribute("TerrainProgress", 1)
 end
 
@@ -154,11 +185,13 @@ local function prompt(parent: BasePart, object: string, action: string, hold: nu
 	return created
 end
 
-local function buildRelics(parent: Instance)
+local function buildRelics(parent: Instance, spots: { [string]: { Vector3 } })
 	for _, relic in Relics.List do
 		local region = WorldMap.RegionById[relic.region]
 		local x, z = region.x + relic.x, region.z + relic.z
-		local at = CFrame.new(x, -WorldMap.floorDepth(x, z) + 2.4, z)
+		local inside = if relic.site then spots[relic.site] else nil
+		local at = if inside then CFrame.new(inside[1] + Vector3.new(0, 2.4, 0)) else CFrame.new(x, -WorldMap.floorDepth(x, z) + 2.4, z)
+		WorldService.Relics[relic.id] = at.Position
 		local model = Instance.new("Model")
 		model.Name = relic.name
 		model:SetAttribute("Relic", relic.id)
@@ -186,7 +219,8 @@ local function buildRelics(parent: Instance)
 	end
 end
 
-local function placeDeposit(region: any, parent: Instance, random: Random)
+-- `spot` pins the deposit to a hiding place inside a structure.
+local function placeDeposit(region: any, parent: Instance, random: Random, spot: Vector3?)
 	local options = Minerals.forRegion(region.order)
 	local mineral = Util.weighted(options, random)
 	local angle, distance = random:NextNumber(0, math.pi * 2), random:NextNumber(0.22, 0.95) * region.radius
@@ -194,7 +228,7 @@ local function placeDeposit(region: any, parent: Instance, random: Random)
 	local model = Instance.new("Model")
 	model.Name = mineral.name
 	model:SetAttribute("Mineral", mineral.id) -- read by the geological scanner overlay
-	local at = CFrame.new(x, -WorldMap.floorDepth(x, z) + 0.4, z)
+	local at = if spot then CFrame.new(spot) else CFrame.new(x, -WorldMap.floorDepth(x, z) + 0.4, z)
 	PropBuilder.crystalMineral(at, Make.color(mineral.color), mineral.precious, random, model)
 	model.PrimaryPart = model:FindFirstChildWhichIsA("BasePart")
 	model.Parent = parent
@@ -220,7 +254,7 @@ local function placeDeposit(region: any, parent: Instance, random: Random)
 		Bus.fire("mineral", player, { id = mineral.id, region = region.id }, added)
 		ProgressService.reward(player, { type = "mineral", id = mineral.id, count = added, xp = math.floor(8 + mineral.value * 0.12) })
 		task.delay(random:NextNumber(180, 360), function()
-			placeDeposit(region, parent, random)
+			placeDeposit(region, parent, random, spot)
 		end)
 	end)
 end
@@ -232,11 +266,12 @@ function WorldService.start()
 	world.Parent = workspace
 
 	WorldService.Stations = StationBuilder.all(world)
+	WorldService.Stations.harbour = HarbourBuilder.build(world)
 	for _, station in WorldService.Stations do
 		for _, terminal in station.prompts do
-			local menu = terminal:GetAttribute("Menu")
+			local menu, parameter = terminal:GetAttribute("Menu"), terminal:GetAttribute("Parameter")
 			terminal.Triggered:Connect(function(player)
-				Net.event("OpenMenu"):FireClient(player, menu)
+				Net.event("OpenMenu"):FireClient(player, menu, parameter)
 			end)
 		end
 	end
@@ -247,8 +282,10 @@ function WorldService.start()
 		local landmarks = Instance.new("Folder")
 		landmarks.Name = "Landmarks"
 		landmarks.Parent = world
+		local spots: { [string]: { Vector3 } } = {}
 		for index, entry in Landmarks.List do
-			PropBuilder.landmark(entry, landmarks)
+			local _, hiding = PropBuilder.landmark(entry, landmarks)
+			spots[entry.id] = hiding
 			if index % 4 == 0 then
 				task.wait()
 			end
@@ -256,10 +293,19 @@ function WorldService.start()
 		local relics = Instance.new("Folder")
 		relics.Name = "Relics"
 		relics.Parent = world
-		buildRelics(relics)
+		buildRelics(relics, spots)
 		local deposits = Instance.new("Folder")
 		deposits.Name = "Deposits"
 		deposits.Parent = world
+		-- Salvage inside the structures.
+		for _, entry in Landmarks.List do
+			local random = Random.new(os.time() % 10000 + #entry.id)
+			for index, spot in spots[entry.id] do
+				if index > 1 then
+					placeDeposit(WorldMap.RegionById[entry.region], deposits, random, spot)
+				end
+			end
+		end
 		for _, region in Regions do
 			local random = Random.new(region.order * 977 + os.time() % 10000)
 			for _ = 1, DEPOSITS_PER_REGION do

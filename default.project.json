@@ -34,8 +34,9 @@
       "$className": "Workspace",
       "$properties": {
         "StreamingEnabled": true,
-        "StreamingMinRadius": 256,
-        "StreamingTargetRadius": 768,
+        "StreamingMinRadius": 160,
+        "StreamingTargetRadius": 512,
+        "StreamOutBehavior": "Opportunistic",
         "FallenPartsDestroyHeight": -20000
       }
     }

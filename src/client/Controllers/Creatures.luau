@@ -10,8 +10,8 @@ local ClientState = require(script.Parent.ClientState)
 local Settings = require(script.Parent.Settings)
 
 -- Model distance and count for low, medium and high detail. The lowest still covers every scanner's range.
-local DRAW, KEEP = { 150, 190, 230 }, 30
-local LIMIT = { 20, 32, 45 }
+local DRAW, KEEP = { 150, 175, 210 }, 30
+local LIMIT = { 14, 22, 32 }
 
 export type Entry = {
 	record: CreatureMotion.Record,
@@ -88,13 +88,15 @@ local function review()
 end
 
 function Creatures.update(dt: number)
-	local origin = workspace.CurrentCamera.CFrame.Position
+	local view = workspace.CurrentCamera.CFrame
+	local origin, forward = view.Position, view.LookVector
 	local now = Creatures.now()
 	frame += 1
 	local parts: { BasePart }, poses: { CFrame } = {}, {}
 	for id, entry in Creatures.entries do
-		-- Distant animals update less often.
-		local stride = if entry.built == nil then 12 elseif entry.distance > 130 then 3 else 1
+		-- Distant animals update less often, and those out of view hardly at all.
+		local behind = entry.distance > 25 + entry.species.size and forward:Dot(entry.position - origin) < 0
+		local stride = if entry.built == nil then 12 elseif behind then 8 elseif entry.distance > 120 then 4 elseif entry.distance > 60 then 2 else 1
 		if (frame + id) % stride == 0 then
 			local pose = CreatureMotion.cframe(entry.record, now)
 			entry.position = pose.Position

@@ -3,6 +3,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Abyssal")
 local Audio = require(Shared.Config.Audio)
 local WorldMap = require(Shared.Logic.WorldMap)
+local Chimes = require(script.Parent.Chimes)
 local ClientState = require(script.Parent.ClientState)
 local Input = require(script.Parent.Input)
 local Movement = require(script.Parent.Movement)
@@ -10,7 +11,7 @@ local Scanner = require(script.Parent.Scanner)
 local Sound = require(script.Parent.Sound)
 
 local Soundscape = {}
-Soundscape.place = nil :: string? -- a region id, or "station"
+Soundscape.place = nil :: string? -- a region id, "station" or "harbour"
 
 local music: Sound.Channel
 local danger: Sound.Channel
@@ -26,12 +27,17 @@ local lastMode = "walk"
 local random = Random.new()
 
 function Soundscape.placeAt(position: Vector3): string
-	local _, dry = WorldMap.stationAt(position)
+	local station, dry = WorldMap.stationAt(position)
+	if station == "harbour" and dry then
+		return "harbour"
+	end
 	return if dry then "station" else WorldMap.regionAt(position).id
 end
 
 local function bedFor(place: string, depth: number): string
-	if place == "station" or place == "vents" then
+	if place == "harbour" then
+		return "bed_shore"
+	elseif place == "station" or place == "vents" then
 		return "bed_" .. place
 	end
 	return if depth > 420 then "bed_deep" else "bed_shallow"
@@ -43,11 +49,12 @@ local function followPlace(dt: number, position: Vector3)
 		candidate, waited = here, 0
 	end
 	waited += dt
-	local kind = if here == "station" or Soundscape.place == "station" then "station" else "region"
+	local kind = if here == "station" or here == "harbour" or Soundscape.place == "station" or Soundscape.place == "harbour" then "station" else "region"
 	-- Wait a moment before following, so swimming along a border does not flip the music back and forth.
 	if here ~= Soundscape.place and (Soundscape.place == nil or waited >= Audio.Settle[kind]) then
 		Soundscape.place = here
 		Sound.set(music, "music_" .. here, Audio.Fade[kind])
+		Chimes.set(if Sound.has("music_" .. here) then nil else here)
 		nextCall = os.clock() + random:NextNumber(Audio.CallEvery[1] * 0.5, Audio.CallEvery[2] * 0.5)
 	end
 	Sound.set(bed, bedFor(Soundscape.place or here, -position.Y))
@@ -99,10 +106,12 @@ function Soundscape.update(dt: number)
 		end
 	end
 	Sound.set(scan, if Scanner.active then "scanning" else nil)
+	Chimes.update(dt)
 	Sound.update(dt)
 end
 
 function Soundscape.start()
+	Chimes.start(Sound.group("Music"))
 	music = Sound.channel("Music", Audio.Fade.region)
 	danger = Sound.channel("Music", 1.5)
 	bed = Sound.channel("Ambience", 4)

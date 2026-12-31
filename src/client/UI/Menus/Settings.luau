@@ -4,9 +4,9 @@ local Input = require(script.Parent.Parent.Parent.Controllers.Input)
 local Kit = require(script.Parent.Parent.Kit)
 local Theme = require(script.Parent.Parent.Theme)
 
-local DETAIL = { { "Low", "Sparse scenery, no post effects. For phones and older laptops." }, { "Medium", "Full reefs at a shorter distance." }, { "High", "Everything: dense reefs, light shafts, shoals and depth of field." } }
+local DETAIL = { { "Auto", "Follows your frame rate, and lowers detail before the game slows down." }, { "Low", "Sparse scenery and no post effects. For phones and older laptops." }, { "Medium", "Full reefs close by, thinner further out." }, { "High", "Everything: dense reefs, light shafts, shoals and depth of field." } }
 local HELP = {
-	{ "W A S D", "Swim where you look" }, { "Space / C", "Rise / sink" }, { "Shift", "Sprint. Uses more oxygen and startles wildlife" },
+	{ "W A S D", "Walk on land, or swim where you look" }, { "Space / C", "Rise / sink" }, { "Shift", "Sprint. Uses more oxygen and startles wildlife" },
 	{ "E", "Use terminals, hatches, minerals and relics" }, { "Click / Scroll", "Shutter and zoom while the camera is open" },
 }
 local ACTIONS = { Scan = "Scan the target", Camera = "Open the camera", Light = "Change light mode", Sample = "Take a tissue sample", LeaveSub = "Leave the submarine" }
@@ -29,13 +29,14 @@ return {
 			end
 			heading(left, "Graphics detail", 1)
 			local row = choices(2)
-			for level, entry in DETAIL do
-				Kit.button(theme, entry[1], if Settings.detail == level then "primary" else "quiet", function()
-					Settings.set("detail", level)
+			for index, entry in DETAIL do
+				local level = index - 1
+				Kit.button(theme, entry[1], if Settings.choice == level then "primary" else "quiet", function()
+					Settings.set("choice", level)
 					self.refresh()
-				end, { Size = UDim2.fromOffset(128, 42), LayoutOrder = level, Parent = row })
+				end, { Size = UDim2.fromOffset(94, 42), LayoutOrder = level, Parent = row })
 			end
-			Kit.text(DETAIL[Settings.detail][2], 14, theme.muted, { TextWrapped = true, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 3, Parent = left })
+			Kit.text(DETAIL[Settings.choice + 1][2], 14, theme.muted, { TextWrapped = true, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 3, Parent = left })
 			for index, entry in { { "Effects volume", "volume" }, { "Music volume", "music" } } do
 				local key = entry[2]
 				heading(left, entry[1], 2 + index * 2)

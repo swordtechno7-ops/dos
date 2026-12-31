@@ -273,9 +273,10 @@ test("server boots with full terrain", function()
 	equal(world.workspace:GetAttribute("TerrainProgress"), 1, "progress")
 end)
 
-test("new player spawns inside the first station with starter gear", function()
+test("new player starts on dry land at the harbour with starter gear", function()
 	local _, player, profile = joined()
-	equal(player:GetAttribute("Station"), "coral")
+	equal(player:GetAttribute("Station"), "harbour")
+	expect(player.Character.HumanoidRootPart.Position.Y > 8, "below the plaza")
 	equal(player:GetAttribute("Dry"), true)
 	equal(profile.credits, 250)
 	equal(profile.equipped.scanner, "scanner_basic")
@@ -718,7 +719,7 @@ test("oxygen drains outside, refills inside, and running out hurts", function()
 	expect(player:GetAttribute("Oxygen") == 0 or profile.stats.rescues > 0, "oxygen never ran out")
 	world.advance(20)
 	expect(profile.stats.rescues >= 1, "no rescue")
-	equal(player:GetAttribute("Station"), "coral", "respawn station")
+	equal(player:GetAttribute("Station"), "harbour", "respawn station")
 end)
 
 test("going too deep hurts, and uncalibrated regions are capped", function()
@@ -1014,7 +1015,7 @@ test("client starts, shows the HUD and draws the world", function()
 	world.advance(3)
 	equal(gui:FindFirstChild("AbyssalLoading"), nil, "loading screen")
 	local hud = texts(gui.AbyssalHud)
-	for _, wanted in { "Beginner Explorer", "Scanner", "Basic", "Scan 3 creatures", "CORAL GARDENS", tostring(profile.credits) } do
+	for _, wanted in { "Beginner Explorer", "Scanner", "Basic", "Scan 3 creatures", "HAVEN HARBOUR", tostring(profile.credits) } do
 		expect(hud:find(wanted, 1, true), "HUD is missing " .. wanted)
 	end
 	openWater(world, player, 150, -50, 60)
@@ -1159,7 +1160,9 @@ test("graphics detail and volume apply and are saved", function()
 	local gui = world.client(player)
 	openWater(world, player, 150, -50, 60)
 	world.camera.CFrame = CF.new(150, -48, 70)
-	world.advance(8)
+	equal(world.controller("Settings").choice, 0, "automatic by default")
+	world.controller("Settings").set("choice", 3)
+	world.advance(10)
 	local function parts()
 		local count = 0
 		for _, item in world.workspace.AbyssalDecor:GetDescendants() do
@@ -1263,6 +1266,373 @@ test("touch controls build", function()
 	local world, player = joined({ touch = true })
 	local gui = world.client(player)
 	expect(gui.AbyssalHud:FindFirstChild("Touch"), "no touch buttons")
+end)
+
+print("Harbour")
+
+test("the harbour is level dry land with nothing swimming in it", function()
+	local world, player = joined()
+	local map = world.shared("Logic", "WorldMap")
+	local at = map.stationPosition("harbour")
+	expect(at.Y > 5, "harbour is at sea level or below")
+	local model = world.workspace.World:FindFirstChild("Haven Harbour")
+	expect(model, "no harbour")
+	-- Ground under the plaza never rises through the paving.
+	for degrees = 0, 345, 15 do
+		for _, distance in { 0, 25, 50 } do
+			local x, z = at.X + math.sin(math.rad(degrees)) * distance, at.Z + math.cos(math.rad(degrees)) * distance
+			local ground = -map.floorDepth(x, z)
+			expect(ground > 5 and ground <= at.Y + 0.1, "ground at " .. ground)
+		end
+	end
+	local creatures = world.service("CreatureService")
+	world.advance(20)
+	for _, creature in creatures.all() do
+		local position = creatures.position(creature)
+		expect(position.Y < -2 and position.Y > -map.floorDepth(position.X, position.Z) - 1, "stranded " .. creature.species .. " at " .. tostring(position.Y))
+	end
+	local movement = world.client(player) and world.controller("Movement")
+	world.advance(1)
+	equal(movement.mode, "walk")
+	world.teleport(player, V3.new(at.X + 20, -14, at.Z + 215))
+	world.advance(1)
+	equal(movement.mode, "swim", "in the water off the pier")
+	equal(player:GetAttribute("Dry"), false)
+end)
+
+test("ladders, travel and submarines work from the harbour", function()
+	local world, player, profile = joined()
+	local harbour = world.service("WorldService").Stations.harbour
+	expect(#harbour.ladders > 0, "no ladders")
+	local ladder = harbour.ladders[1]
+	world.teleport(player, ladder.prompt.Parent.Position)
+	world.advance(1)
+	ladder.prompt.Triggered:fire(player)
+	world.advance(1)
+	expect(player.Character.HumanoidRootPart.Position.Y > 3, "ladder did not lift the diver out")
+	world.teleport(player, harbour.spawn.Position)
+	world.advance(1)
+	profile.subs.sub_starter = true
+	expect(world.call(player, "SpawnSubmarine", "sub_starter"))
+	local craft = world.workspace.Submarines:GetChildren()[1]
+	local hull = craft.Hull.Position
+	expect(hull.Y < 0 and -world.shared("Logic", "WorldMap").floorDepth(hull.X, hull.Z) < hull.Y - 4, "submarine is aground")
+	world.advance(1)
+	expect(world.call(player, "Travel", "coral"))
+	world.advance(2)
+	equal(player:GetAttribute("Station"), "coral")
+	expect(world.call(player, "Travel", "harbour"))
+	world.advance(2)
+	equal(player:GetAttribute("Station"), "harbour")
+end)
+
+test("no station deck is buried in the seabed", function()
+	local world = Harness.new()
+	local map = world.shared("Logic", "WorldMap")
+	for _, region in world.shared("Config", "Regions") do
+		local at = map.stationPosition(region.id)
+		for dx = -110, 110, 10 do
+			for dz = -110, 110, 10 do
+				local dome, dock = math.sqrt(dx * dx + dz * dz) < 48, math.abs(dx) <= 20 and dz < 0
+				if not dome and not dock then
+					continue
+				end
+				local ground = -map.floorDepth(at.X + dx, at.Z + dz)
+				expect(ground < at.Y - 2, string.format("%s: ground %.1f above deck at %d, %d", region.id, ground - at.Y, dx, dz))
+			end
+		end
+	end
+end)
+
+test("divers can reach everything hidden inside the structures", function()
+	local world = Harness.new()
+	local Props, Landmarks = world.shared("Build", "PropBuilder"), world.shared("Config", "Landmarks")
+	local map = world.shared("Logic", "WorldMap")
+	local STEP, BODY = 2, 1.9 -- grid size, and the room a diver needs around them
+	local seen = 0
+	for _, entry in Landmarks.List do
+		if Landmarks.Sites[entry.build] then
+			seen += 1
+			local model, spots = Props.landmark(entry, world.workspace)
+			expect(#spots >= 3, entry.name .. " hides nothing")
+			local region = map.RegionById[entry.region]
+			local cx, cz = region.x + entry.x, region.z + entry.z
+			local floor = -map.floorDepth(cx, cz)
+			for degrees = 0, 330, 30 do
+				local x, z = cx + math.sin(math.rad(degrees)) * 72, cz + math.cos(math.rad(degrees)) * 72
+				expect(math.abs(-map.floorDepth(x, z) - floor) < 0.1, "uneven ground under " .. entry.name)
+			end
+			-- Mark every blocked grid point, then flood in from open water above.
+			local blocked, size, tall = {}, 50, 34
+			local function key(i, j, k)
+				return (i + size) * 10000 + (k + size) * 100 + j
+			end
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") and part.CanCollide then
+					local half = part.Size / 2
+					local reach = math.ceil((half.Magnitude + BODY) / STEP)
+					local at = part.Position
+					local pi, pj, pk = math.round((at.X - cx) / STEP), math.round((at.Y - floor) / STEP), math.round((at.Z - cz) / STEP)
+					for i = pi - reach, pi + reach do
+						for j = math.max(0, pj - reach), pj + reach do
+							for k = pk - reach, pk + reach do
+								local offset = part.CFrame:PointToObjectSpace(V3.new(cx + i * STEP, floor + j * STEP, cz + k * STEP))
+								if math.abs(offset.X) < half.X + BODY and math.abs(offset.Y) < half.Y + BODY and math.abs(offset.Z) < half.Z + BODY then
+									blocked[key(i, j, k)] = true
+								end
+							end
+						end
+					end
+				end
+			end
+			local queue, open = { { 0, tall, 0 } }, { [key(0, tall, 0)] = true }
+			local head = 1
+			while queue[head] do
+				local at = queue[head]
+				head += 1
+				for _, move in { { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 } } do
+					local i, j, k = at[1] + move[1], at[2] + move[2], at[3] + move[3]
+					local id = key(i, j, k)
+					if math.abs(i) < size and math.abs(k) < size and j > 0 and j <= tall and not open[id] and not blocked[id] then
+						open[id] = true
+						table.insert(queue, { i, j, k })
+					end
+				end
+			end
+			for index, spot in spots do
+				local near = false
+				for id in open do
+					local i, k, j = id // 10000 - size, id // 100 % 100 - size, id % 100
+					if (V3.new(cx + i * STEP, floor + j * STEP, cz + k * STEP) - spot).Magnitude < 6 then
+						near = true
+						break
+					end
+				end
+				expect(near, entry.name .. ": spot " .. index .. " cannot be reached")
+			end
+		end
+	end
+	equal(seen, 3)
+end)
+
+print("Haggling")
+
+local function trader(id: string, count: number?)
+	local world, player, profile = joined()
+	local list = world.shared("Config", "Species").ByRegion.coral
+	for index = 1, count or 6 do
+		local kind = if index % 2 == 0 then "scan" else "photo"
+		profile.species[list[index].id] = { scans = 1, photos = 1, bestPhoto = 0.8, samples = 0, sold = 0, first = 1, variants = 0 }
+		profile.cargo[kind .. ":" .. list[index].id] = { id = list[index].id, kind = kind, n = 4, q = 3.2 }
+	end
+	local lot = {}
+	for key, stack in profile.cargo do
+		lot[key] = stack.n
+	end
+	world.teleport(player, world.service("WorldService").Stations.harbour.buyers[id])
+	world.advance(1)
+	return world, player, profile, lot
+end
+
+test("a buyer pays exactly their offer, once", function()
+	local world, player, profile, lot = trader("marlow")
+	local before = profile.credits
+	local ok, view = world.call(player, "HaggleStart", "marlow", lot)
+	expect(ok, view)
+	expect(view.offer < view.fair, "first offer should be low")
+	for key in view do
+		expect(key ~= "ceiling" and key ~= "limit", "the buyer's limit leaked")
+	end
+	world.advance(1)
+	local agreed, done = world.call(player, "HaggleAccept")
+	expect(agreed, done)
+	-- The first deal also earns the "Shake On It" achievement.
+	local after = before + done.offer + 100
+	equal(profile.credits, after)
+	equal(done.offer, view.offer)
+	equal(next(profile.cargo), nil, "cargo")
+	equal(profile.stats.deals, 1)
+	world.advance(1)
+	equal(world.call(player, "HaggleAccept"), false, "paid twice")
+	equal(profile.credits, after)
+end)
+
+test("arguing raises the offer, but never past the buyer's limit", function()
+	local Economy, best, worst, total, runs = nil, 0, math.huge, 0, 400
+	local world = Harness.new()
+	local Haggle, Buyers = world.shared("Logic", "Haggle"), world.shared("Config", "Buyers")
+	Economy = world.shared("Config", "Economy")
+	local random = world.server.globals.Random.new(5)
+	for run = 1, runs do
+		local buyer = Buyers.List[run % #Buyers.List + 1]
+		local session = Haggle.open(buyer.id, {}, { quality = 0.8, rarity = 4, liked = run % 3 / 2, wanted = 0, count = 5 }, 1000, random)
+		local opening = session.opening
+		for _, tactic in Haggle.Tactics do
+			if tactic.id ~= buyer.hates and not session.final then
+				local was = session.offer
+				Haggle.argue(session, tactic.id, random)
+				expect(session.offer >= was and session.offer <= session.ceiling, "offer left its limits")
+			end
+		end
+		expect(session.offer > opening, "arguments did nothing")
+		expect(session.final or session.patience > 0, "patience")
+		if session.final then
+			equal(Haggle.argue(session, "story", random), "leave", "argued after the final offer")
+		end
+		best, worst, total = math.max(best, session.offer), math.min(worst, session.offer), total + session.offer
+	end
+	expect(best < 1450 and total / runs > 850 and total / runs < 1200, string.format("best %d, average %d", best, total / runs))
+end)
+
+test("naming a price: fair ones can succeed, silly ones never do", function()
+	local world, player, profile, lot = trader("imani")
+	local ok, view = world.call(player, "HaggleStart", "imani", lot)
+	expect(ok, view)
+	local before = profile.credits
+	for _ = 1, 12 do
+		world.advance(1)
+		local _, reply = world.call(player, "HaggleCounter", view.fair * 10)
+		if type(reply) == "string" or reply.closed then
+			break
+		end
+		expect(reply.offer <= view.fair * 1.5, "gave in to a silly price")
+	end
+	equal(profile.credits, before, "sold at a silly price")
+	world.advance(1)
+	local again, message = world.call(player, "HaggleStart", "imani", lot)
+	equal(again, false, "no cooldown after offending them")
+	expect(message:find("busy", 1, true), message)
+	-- Asking for less than the offer still pays the offer.
+	world.teleport(player, world.service("WorldService").Stations.harbour.buyers.marlow)
+	world.advance(1)
+	local _, second = world.call(player, "HaggleStart", "marlow", lot)
+	world.advance(1)
+	local _, deal = world.call(player, "HaggleCounter", 1)
+	equal(deal.mood, "deal")
+	equal(deal.offer, second.offer)
+end)
+
+test("bad lots, distance and vanished cargo are refused", function()
+	local world, player, profile, lot = trader("rusk")
+	local key = next(lot)
+	for _, bad in { {}, { nothing = 1 }, { [key] = 0 }, { [key] = 99 }, { [key] = 1.5 }, { [key] = -1 }, { [key] = 0 / 0 }, { [key] = "4" }, { 1, 2 } } do
+		equal(world.call(player, "HaggleStart", "rusk", bad), false)
+		world.advance(1)
+	end
+	equal(world.call(player, "HaggleStart", "nobody", lot), false)
+	equal(world.call(player, "HaggleAccept"), false, "no talks open")
+	world.advance(1)
+	profile.cargo[key].lock = true
+	equal(world.call(player, "HaggleStart", "rusk", lot), false, "sold a kept item")
+	profile.cargo[key].lock = nil
+	world.advance(1)
+	expect(world.call(player, "HaggleStart", "rusk", lot))
+	profile.cargo[key].n = 1
+	local before = profile.credits
+	world.advance(1)
+	equal(world.call(player, "HaggleAccept"), false, "sold what was not there")
+	equal(profile.credits, before)
+	world.advance(1)
+	lot[key] = 1
+	expect(world.call(player, "HaggleStart", "rusk", lot))
+	world.teleport(player, world.service("WorldService").Stations.harbour.spawn.Position)
+	world.advance(1)
+	equal(world.call(player, "HaggleAccept"), false, "sold from across town")
+	equal(world.call(player, "HaggleStart", "marlow", lot), false, "started from across town")
+	equal(profile.credits, before)
+end)
+
+test("the Trading Hall window sells after an argument", function()
+	local world, player, profile = trader("marlow")
+	local gui = world.client(player)
+	world.advance(1)
+	world.interface("MenuHost").open("Trade", "marlow")
+	button(gui.AbyssalMenus, "Add everything").Activated:fire()
+	button(gui.AbyssalMenus, "Ask for an offer").Activated:fire()
+	world.advance(1)
+	expect(texts(gui.AbyssalMenus):find("Their offer", 1, true), texts(gui.AbyssalMenus))
+	button(gui.AbyssalMenus, "Tell the story").Activated:fire()
+	world.advance(1)
+	expect(texts(gui.AbyssalMenus):find("You: So there I was", 1, true), "argument not shown")
+	local before = profile.credits
+	button(gui.AbyssalMenus, "Shake hands").Activated:fire()
+	world.advance(1)
+	expect(profile.credits > before, "not paid")
+	expect(texts(gui.AbyssalMenus):find("Sold for", 1, true), "no result")
+end)
+
+print("Performance")
+
+test("scenery, creatures and markers stay within their budgets", function()
+	local world, player = joined()
+	world.client(player)
+	world.controller("Settings").set("choice", 3)
+	local x, z = 150, 60
+	openWater(world, player, x, -40, z)
+	world.camera.CFrame = CF.new(x, -40, z)
+	local moved = 0
+	rawset(world.workspace, "BulkMoveTo", function(_, parts)
+		moved += #parts
+	end)
+	world.advance(14)
+	local count = 0
+	for _, item in world.workspace.AbyssalDecor:GetDescendants() do
+		if item:IsA("BasePart") then
+			count += 1
+			equal(item.CastShadow, false, "scenery shadow")
+		end
+	end
+	expect(count > 300 and count < 3200, count .. " scenery parts on high detail")
+	moved = 0
+	world.advance(2)
+	local frames = 2 * 60
+	expect(moved / frames < 450, moved / frames .. " parts moved per frame")
+end)
+
+test("automatic detail follows the frame rate", function()
+	local world, player, profile = joined()
+	world.client(player)
+	local settings = world.controller("Settings")
+	local function run(rate, seconds)
+		for _ = 1, rate * seconds do
+			settings.update(1 / rate)
+		end
+	end
+	settings.set("choice", 0)
+	equal(settings.detail, 2)
+	run(60, 30)
+	equal(settings.detail, 3, "fast computer")
+	run(25, 40)
+	equal(settings.detail, 1, "slow computer")
+	run(60, 60)
+	equal(settings.detail, 1, "keeps switching back to a level that was too slow")
+	settings.set("choice", 3)
+	run(25, 40)
+	equal(settings.detail, 3, "overrode the player's choice")
+	world.advance(1)
+	equal(profile.settings.detail, 3)
+end)
+
+test("chimes fill in until the recorded tracks are uploaded", function()
+	local world, player = joined()
+	world.client(player)
+	local sound, chimes, score = world.controller("Sound"), world.controller("Chimes"), world.shared("Config", "Score")
+	world.advance(8)
+	equal(sound.has("music_harbour"), false)
+	equal(chimes.place, "harbour")
+	expect(chimes.played > 5, "silence at the harbour")
+	for _, region in world.shared("Config", "Regions") do
+		expect(score.Themes[region.id], "no tune for " .. region.id)
+	end
+	for name in sound.ids do
+		sound.ids[name] = 1
+	end
+	world.teleport(player, V3.new(150, -50, 60))
+	world.advance(12)
+	equal(chimes.place, nil, "chimes play over the recorded music")
+	local played = chimes.played
+	world.advance(4)
+	equal(chimes.played, played)
 end)
 
 print(string.format("\n%d passed, %d failed", passed, failed))

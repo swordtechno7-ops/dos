@@ -153,7 +153,7 @@ local function navigation(root: BasePart)
 	end
 	local keep: { [string]: boolean } = {}
 	local nearest, nearestDistance = nil :: string?, math.huge
-	for id in WorldMap.RegionById do
+	for id in WorldMap.StationById do
 		local distance = (WorldMap.stationPosition(id) - root.Position).Magnitude
 		if distance < nearestDistance then
 			nearest, nearestDistance = id, distance
@@ -161,10 +161,10 @@ local function navigation(root: BasePart)
 	end
 	if ClientState.hasTool("tool_nav") then
 		if nearest and nearestDistance > 100 then
-			local region = WorldMap.RegionById[nearest]
+			local station = WorldMap.StationById[nearest]
 			keep.navstation = true
-			Markers.set("navstation", { position = WorldMap.stationPosition(nearest) + Vector3.new(0, 45, 0), text = region.station, color = Color3.fromHex("6CF0C2"), size = 12 })
-			heading = heading or { position = WorldMap.stationPosition(nearest), label = region.station, distance = 0 }
+			Markers.set("navstation", { position = WorldMap.stationPosition(nearest) + Vector3.new(0, 45, 0), text = station.name, color = Color3.fromHex("6CF0C2"), size = 12 })
+			heading = heading or { position = WorldMap.stationPosition(nearest), label = station.name, distance = 0 }
 		end
 		for _, landmark in Landmarks.List do
 			if not ClientState.profile.landmarks[landmark.id] then
@@ -177,10 +177,10 @@ local function navigation(root: BasePart)
 				end
 			end
 		end
-	elseif nearest and nearestDistance > 100 and nearestDistance < 260 then
+	elseif nearest and nearestDistance > (if nearest == "harbour" then 300 else 100) and nearestDistance < 480 then
 		-- Station beacons are visible to everyone from close by.
 		keep.navstation = true
-		Markers.set("navstation", { position = WorldMap.stationPosition(nearest) + Vector3.new(0, 45, 0), text = WorldMap.RegionById[nearest].station, color = Color3.fromHex("6CF0C2"), size = 12 })
+		Markers.set("navstation", { position = WorldMap.stationPosition(nearest) + Vector3.new(0, 45, 0), text = WorldMap.StationById[nearest].name, color = Color3.fromHex("6CF0C2"), size = 12 })
 	end
 	Markers.prune("nav", keep)
 	if heading then

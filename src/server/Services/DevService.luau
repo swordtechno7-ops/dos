@@ -36,7 +36,7 @@ local commands: { [string]: (Player, any, string) -> () } = {
 		ProgressService.addXp(player, tonumber(value) or 1000)
 	end,
 	tp = function(player, _profile, value)
-		if WorldMap.RegionById[value] then
+		if WorldMap.StationById[value] then
 			PresenceService.teleport(player, CFrame.new(WorldMap.stationPosition(value) + Vector3.new(0, 5, 0)))
 		end
 	end,

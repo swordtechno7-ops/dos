@@ -3,7 +3,9 @@
 -- by the server. Every function builds at a ground CFrame into a parent.
 local Shared = script.Parent.Parent
 local WorldMap = require(Shared.Logic.WorldMap)
+local Landmarks = require(Shared.Config.Landmarks)
 local Make = require(script.Parent.Make)
+local SiteBuilder = require(script.Parent.SiteBuilder)
 
 local PropBuilder = {}
 
@@ -203,11 +205,14 @@ function decor.ruinWall(cf, random, parent)
 	end
 end
 
-function decor.lampPost(cf, _random, parent)
+function decor.lampPost(cf, random, parent)
 	part({ shape = "cylinder", size = V(12, 0.7, 0.7), cf = cf * N(0, 6, 0) * A(0, 0, PI / 2), color = color("54503F"), material = M.Metal, parent = parent })
 	local lamp = part({ shape = "ball", size = V(1.8, 1.8, 1.8), cf = cf * N(0, 12.4, 0), color = color("FFE3A0"), material = M.Neon, parent = parent })
+	if random:NextNumber() > 0.4 then
+		return -- the bulb glows by itself; only some posts light the street
+	end
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = color("F2CF7C"), 26, 1.2
+	light.Color, light.Range, light.Brightness = color("F2CF7C"), 30, 1.6
 	light.Parent = lamp
 end
 
@@ -540,16 +545,26 @@ function landmark.pool(cf, random, parent, region)
 	lamp(cf * N(0, 6, 0), region.accent, 60, parent)
 end
 
-function PropBuilder.landmark(entry: any, parent: Instance): Model
+-- Also returns the hiding places inside a site, as world positions on its floors.
+function PropBuilder.landmark(entry: any, parent: Instance): (Model, { Vector3 })
 	local region = WorldMap.RegionById[entry.region]
 	local x, z = region.x + entry.x, region.z + entry.z
 	local model = Instance.new("Model")
 	model.Name = entry.name
 	local random = Random.new(math.floor(x * 31 + z))
 	local ground = CFrame.new(x, -WorldMap.floorDepth(x, z), z)
-	landmark[entry.build](ground * CFrame.Angles(0, random:NextNumber(0, PI * 2), 0), random, model, region)
+	local at = ground * A(0, random:NextNumber(0, PI * 2), 0)
+	local spots: { Vector3 } = {}
+	if Landmarks.Sites[entry.build] then
+		local origin = at * N(0, if entry.build == "sanctum" then 7 else 3, 0)
+		for _, spot in (SiteBuilder :: any)[entry.build](origin, model) do
+			table.insert(spots, (origin * spot).Position)
+		end
+	else
+		landmark[entry.build](at, random, model, region)
+	end
 	model.Parent = parent
-	return model
+	return model, spots
 end
 
 function PropBuilder.crystalMineral(cf: CFrame, tint: Color3, precious: boolean, random: Random, parent: Instance)

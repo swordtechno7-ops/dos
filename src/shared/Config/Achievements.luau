@@ -38,5 +38,9 @@ return {
 	A("contracts_100", "Institution Favourite", "Complete 100 contracts", "contracts", 100, 60000),
 	A("earned_100k", "Funded", "Earn 100,000 Credits in total", "earned", 100000, 5000),
 	A("earned_5m", "Endowment", "Earn 5,000,000 Credits in total", "earned", 5000000, 150000),
+	A("deals_1", "Shake On It", "Close a deal in the Trading Hall", "deals", 1, 100),
+	A("deals_50", "Regular Customer", "Close 50 deals in the Trading Hall", "deals", 50, 6000),
+	A("bargained_10k", "Silver Tongue", "Talk buyers up by 10,000 Credits in total", "bargained", 10000, 5000),
+	A("bargained_1m", "Could Sell Water to a Whale", "Talk buyers up by 1,000,000 Credits in total", "bargained", 1000000, 150000),
 	A("cells_100", "Cartographer", "Chart 100 map sectors", "cells", 100, 12000),
 }

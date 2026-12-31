@@ -8,6 +8,8 @@ local Regions = require(Shared.Config.Regions)
 local Util = require(Shared.Util)
 local WorldMap = require(Shared.Logic.WorldMap)
 
+local Settings = require(script.Parent.Settings)
+
 local Environment = {}
 Environment.visibility = 400
 
@@ -27,6 +29,9 @@ local flakes: ParticleEmitter
 local bubbles: ParticleEmitter
 local atmosphere: Atmosphere
 local color, fogEnd, light = waters.coral, 400, 1
+local painted: Color3? = nil -- last colour given to the backdrop
+local gridX, gridZ = math.huge, math.huge
+local wasAbove: boolean? = nil
 
 local function slab(size: Vector3, tint: Color3, transparency: number, material: Enum.Material): BasePart
 	local part = Make.part({ size = size, cf = CFrame.new(), color = tint, transparency = transparency, material = material, parent = folder })
@@ -69,7 +74,7 @@ function Environment.start()
 		table.insert(walls, { part = slab(size, color, 0, Enum.Material.SmoothPlastic), normal = normal })
 	end
 	for _ = 1, 9 do
-		local tile = slab(Vector3.new(SURFACE_TILE, 0.4, SURFACE_TILE), Color3.fromHex("8FE3F5"), 0.35, Enum.Material.Glass)
+		local tile = slab(Vector3.new(SURFACE_TILE, 0.4, SURFACE_TILE), Color3.fromHex("8FE3F5"), 0.4, Enum.Material.SmoothPlastic)
 		table.insert(surface, tile)
 	end
 	snow = slab(Vector3.new(90, 60, 90), Color3.new(1, 1, 1), 1, Enum.Material.SmoothPlastic)
@@ -118,28 +123,49 @@ local function update(dt: number)
 	Lighting.FogStart = if above then 200 else 4
 	Lighting.FogEnd = if above then 4000 else fogEnd
 	local ambient = color:Lerp(Color3.new(1, 1, 1), 0.45)
-	local level = if above then 0.6 else 0.16 + light * 0.62
+	local level = if above then 0.28 + daylight * 0.3 else 0.16 + light * 0.62
 	Lighting.Ambient = Color3.new(ambient.R * level, ambient.G * level, ambient.B * level)
 	Lighting.OutdoorAmbient = Lighting.Ambient
-	Lighting.Brightness = if above then 2.2 else sun * 2.4
-	Lighting.GlobalShadows = depth < 160
+	Lighting.Brightness = if above then 0.4 + daylight * 2 else sun * 2.4
+	Lighting.GlobalShadows = Settings.detail >= 2 and depth < 60
 
 	local distance = math.min(fogEnd + 12, BACKDROP_SIDE / 2 - 1)
 	for _, wall in walls do
 		wall.part.CFrame = CFrame.new(position + wall.normal * distance)
-		wall.part.Color = fog
-		wall.part.Transparency = if above then 1 else 0
+	end
+	-- Properties are only touched when they change visibly: every write makes the renderer rebuild.
+	local last = painted
+	local repaint = not last or math.abs(last.R - fog.R) + math.abs(last.G - fog.G) + math.abs(last.B - fog.B) > 0.012
+	if repaint or above ~= wasAbove then
+		painted = fog
+		for _, wall in walls do
+			wall.part.Color = fog
+			wall.part.Transparency = if above then 1 else 0
+		end
 	end
 	local near = depth < fogEnd + 20
-	for index, tile in surface do
-		local ix, iz = (index - 1) % 3 - 1, (index - 1) // 3 - 1
-		tile.CFrame = CFrame.new((math.round(position.X / 200) * 200) + ix * SURFACE_TILE, 0, (math.round(position.Z / 200) * 200) + iz * SURFACE_TILE)
-		tile.Transparency = if above then 0.08 elseif near then 0.4 else 1
-		tile.Color = if above then Color3.fromHex("2F8FB8") else Color3.fromHex("BFF3FF"):Lerp(fog, 1 - daylight * 0.8)
+	local gx, gz = math.round(position.X / 200) * 200, math.round(position.Z / 200) * 200
+	local moved = gx ~= gridX or gz ~= gridZ
+	if moved or repaint or above ~= wasAbove then
+		gridX, gridZ = gx, gz
+		local water = if above then Color3.fromHex("2F8FB8"):Lerp(Color3.fromHex("0B2A3D"), 1 - daylight) else Color3.fromHex("BFF3FF"):Lerp(fog, 1 - daylight * 0.8)
+		for index, tile in surface do
+			local ix, iz = (index - 1) % 3 - 1, (index - 1) // 3 - 1
+			if moved then
+				tile.CFrame = CFrame.new(gx + ix * SURFACE_TILE, 0, gz + iz * SURFACE_TILE)
+			end
+			tile.Transparency = if above then 0.18 elseif near then 0.4 else 1
+			tile.Color = water
+			-- Glass draws the whole scene again behind it, so it is kept for high detail.
+			tile.Material = if above and Settings.detail == 3 then Enum.Material.Glass else Enum.Material.SmoothPlastic
+		end
 	end
+	wasAbove = above
 	snow.CFrame = CFrame.new(position)
 	local _, dry = WorldMap.stationAt(position)
 	flakes.Enabled = not above and not dry
+	Lighting.EnvironmentDiffuseScale = if above then 0.5 else 0
+	Lighting.EnvironmentSpecularScale = if above then 0.5 else 0
 	flakes.Color = ColorSequence.new(fog:Lerp(Color3.new(1, 1, 1), 0.55))
 	bubbles.Enabled = not above and not dry and depth < 400
 end

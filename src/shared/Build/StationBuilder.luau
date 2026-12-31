@@ -22,7 +22,7 @@ StationBuilder.Terminals = {
 	{ menu = "Profile", label = "PLAYER STATISTICS", color = "B8C7D3" },
 }
 
-local function sign(face: BasePart, text: string, sub: string, tint: Color3)
+function StationBuilder.sign(face: BasePart, text: string, sub: string, tint: Color3)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -46,6 +46,32 @@ local function sign(face: BasePart, text: string, sub: string, tint: Color3)
 	caption.Parent = gui
 end
 
+-- A desk with a screen above it. `at` is a world position; its -Z side faces the customer.
+function StationBuilder.terminal(model: Model, at: CFrame, terminal: any, caption: string): ProximityPrompt
+	local steel, dark, tint = Make.color("C7D2DA"), Make.color("26323D"), Make.color(terminal.color)
+	local function add(shape: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, alpha: number?, collide: boolean?): BasePart
+		return Make.part({ shape = shape, size = size, cf = at * cf, color = color, material = material, transparency = alpha, collide = collide, parent = model })
+	end
+	add("block", V(9, 1, 5), N(0, 0.5, 0), dark, M.Metal, 0, true)
+	local desk = add("block", V(7.6, 3.4, 2.4), N(0, 2.4, 0.6), steel, M.Metal, 0, true)
+	add("wedge", V(7.6, 1, 2.4), N(0, 4.6, 0.6), dark, M.Metal, 0, true)
+	add("block", V(7, 0.12, 1.6), N(0, 4.75, 0.35) * A(-0.39, 0, 0), tint, M.Neon, 0.2)
+	for _, side in { -1, 1 } do
+		add("block", V(0.4, 9, 0.4), N(side * 4.6, 5, 1.6), steel, M.Metal)
+	end
+	local screen = add("block", V(8.8, 3.6, 0.3), N(0, 8, 1.6), Make.color("0B1620"), M.Glass, 0.15)
+	StationBuilder.sign(screen, terminal.label, caption, tint)
+	add("block", V(8.8, 0.2, 0.34), N(0, 6.1, 1.58), tint, M.Neon)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = terminal.label:sub(1, 1) .. terminal.label:sub(2):lower()
+	prompt.ActionText = "Open"
+	prompt.MaxActivationDistance = 13
+	prompt.RequiresLineOfSight = false
+	prompt:SetAttribute("Menu", terminal.menu)
+	prompt.Parent = desk
+	return prompt
+end
+
 function StationBuilder.build(regionId: string, parent: Instance): (Model, SpawnLocation, { ProximityPrompt })
 	local region = WorldMap.RegionById[regionId]
 	local base = CFrame.new(WorldMap.stationPosition(regionId))
@@ -67,6 +93,13 @@ function StationBuilder.build(regionId: string, parent: Instance): (Model, Spawn
 	add("cylinder", V(3.14, 26, 26), N(0, -1.5, 0) * A(0, 0, PI / 2), dark, M.Metal, 0, true)
 	add("cylinder", V(3.16, 14, 14), N(0, -1.5, 0) * A(0, 0, PI / 2), accent, M.Neon, 0.35, true)
 	add("cylinder", V(0.8, radius * 2 + 12, radius * 2 + 12), N(0, -2.6, 0) * A(0, 0, PI / 2), accent, M.Neon)
+
+	-- Solid footing down to the seabed, so sand never shows through the deck.
+	add("cylinder", V(9, radius * 2 - 6, radius * 2 - 6), N(0, -7.4, 0) * A(0, 0, PI / 2), Make.color("1B252E"), M.Concrete, 0, true)
+	for i = 0, 11 do
+		local angle = i / 12 * PI * 2
+		add("cylinder", V(12, 3, 3), N(math.sin(angle) * (radius + 1), -8.8, math.cos(angle) * (radius + 1)) * A(0, 0, PI / 2), steel, M.Metal, 0, true)
+	end
 
 	-- Dome: the membrane is intentionally walk- and swim-through.
 	local dome = radius * 2 + 1
@@ -101,25 +134,7 @@ function StationBuilder.build(regionId: string, parent: Instance): (Model, Spawn
 	for index, terminal in StationBuilder.Terminals do
 		local angle = (index - 1) / #StationBuilder.Terminals * PI * 2
 		local at = A(0, angle, 0) * N(0, 0, 31)
-		local tint = Make.color(terminal.color)
-		add("block", V(9, 1, 5), at * N(0, 0.5, 0), dark, M.Metal, 0, true)
-		local desk = add("block", V(7.6, 3.4, 2.4), at * N(0, 2.4, 0.6), steel, M.Metal, 0, true)
-		add("wedge", V(7.6, 1, 2.4), at * N(0, 4.6, 0.6), dark, M.Metal, 0, true)
-		add("block", V(7, 0.12, 1.6), at * N(0, 4.75, 0.35) * A(-0.39, 0, 0), tint, M.Neon, 0.2)
-		for _, side in { -1, 1 } do
-			add("block", V(0.4, 9, 0.4), at * N(side * 4.6, 5, 1.6), steel, M.Metal)
-		end
-		local screen = add("block", V(8.8, 3.6, 0.3), at * N(0, 8, 1.6), Make.color("0B1620"), M.Glass, 0.15)
-		sign(screen, terminal.label, region.station, tint)
-		add("block", V(8.8, 0.2, 0.34), at * N(0, 6.1, 1.58), tint, M.Neon)
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ObjectText = terminal.label:sub(1, 1) .. terminal.label:sub(2):lower()
-		prompt.ActionText = "Open"
-		prompt.MaxActivationDistance = 13
-		prompt.RequiresLineOfSight = false
-		prompt:SetAttribute("Menu", terminal.menu)
-		prompt.Parent = desk
-		table.insert(prompts, prompt)
+		table.insert(prompts, StationBuilder.terminal(model, base * at, terminal, region.station))
 	end
 
 	-- Display plinths for docked players' decorations.
@@ -132,6 +147,7 @@ function StationBuilder.build(regionId: string, parent: Instance): (Model, Spawn
 	-- Submarine dock outside the dome, with a marked approach.
 	local dock = N(0, 0, -(radius + 26))
 	add("block", V(26, 2, 40), dock * N(0, -1, 0), dark, M.DiamondPlate, 0, true)
+	add("block", V(22, 9, 36), dock * N(0, -6.4, 0), Make.color("1B252E"), M.Concrete, 0, true)
 	for _, side in { -1, 1 } do
 		add("block", V(1, 0.4, 40), dock * N(side * 12.5, 0.2, 0), accent, M.Neon)
 		local post = add("cylinder", V(16, 1, 1), dock * N(side * 12.5, 8, -19) * A(0, 0, PI / 2), steel, M.Metal, 0, true)
@@ -142,9 +158,9 @@ function StationBuilder.build(regionId: string, parent: Instance): (Model, Spawn
 		post.Name = "DockPost"
 	end
 	local board = add("block", V(30, 5, 0.6), N(0, 21, -(radius + 3)), Make.color("0B1620"), M.Metal)
-	sign(board, region.station:upper(), string.format("%s   |   %d m   |   Tier %d", region.name, region.floor, region.order), accent)
+	StationBuilder.sign(board, region.station:upper(), string.format("%s   |   %d m   |   Tier %d", region.name, region.floor, region.order), accent)
 	local back = add("block", V(30, 5, 0.6), N(0, 21, -(radius + 2.3)) * A(0, PI, 0), Make.color("0B1620"), M.Metal)
-	sign(back, "MIND YOUR OXYGEN", "Swim out through the membrane in any direction", accent)
+	StationBuilder.sign(back, "MIND YOUR OXYGEN", "Swim out through the membrane in any direction", accent)
 
 	-- Tall beacon so the station can be found through murky water.
 	add("cylinder", V(60, 0.8, 0.8), N(0, dome * 0.4 + 28, 0) * A(0, 0, PI / 2), accent, M.Neon, 0.4)

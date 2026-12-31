@@ -3,6 +3,9 @@
 -- Build/PropBuilder.
 local Landmarks = {}
 Landmarks.Radius = 65 -- how close a diver must get to log the location
+-- Builds in Build/SiteBuilder that divers can enter. Each stands on level ground, clear of scenery.
+Landmarks.Sites = { freighter = true, sanctum = true, submarine = true } :: { [string]: boolean }
+Landmarks.SiteRadius = 84
 
 local function L(region: string, id: string, name: string, build: string, x: number, z: number, desc: string)
 	return { region = region, id = id, name = name, build = build, x = x, z = z, desc = desc }
@@ -15,7 +18,7 @@ Landmarks.List = {
 	L("coral", "giant_clam", "Grandmother Clam", "clam", -150, -240, "Alive, and by its rings about four hundred years old."),
 	L("coral", "blue_hole", "The Lookout Stones", "monoliths", 40, 370, "Stones set in a line that points out to deeper water."),
 	L("expanse", "seamount", "Warden's Seamount", "spire", 240, 60, "Hammerheads circle it. Always anticlockwise."),
-	L("expanse", "freighter", "MV Halcyon", "wreck", -230, 190, "Upright on the plain with its cargo doors open."),
+	L("expanse", "freighter", "MV Halcyon", "freighter", -230, 190, "Upright on the plain with its cargo doors open. Swim in."),
 	L("expanse", "whale_fall", "The Whale Fall", "skeleton", 80, -290, "One death that has fed a whole community for decades."),
 	L("expanse", "buoy_line", "Broken Buoy Line", "buoys", -260, -140, "Sensors cut loose from below."),
 	L("expanse", "twin_rocks", "The Twins", "monoliths", 60, 330, "Two identical pillars forty metres apart."),
@@ -30,7 +33,7 @@ Landmarks.List = {
 	L("caverns", "mirror_wall", "Mirror Wall", "crystalspire", -160, -230, "Your reflection is a little late."),
 	L("caverns", "stone_bridge", "Stone Bridge", "arch", -20, 330, "Spans a gap nobody has found the bottom of."),
 	L("city", "north_gate", "The North Gate", "gate", 60, 300, "The doors open inwards. The bolts are on the outside."),
-	L("city", "grand_temple", "The Grand Temple", "temple", 190, -110, "Eight steps, eight columns, eight statues, one empty plinth."),
+	L("city", "grand_temple", "The Grand Temple", "sanctum", 190, -110, "Eight statues in the corridors, and one empty plinth behind the inner wall."),
 	L("city", "colossus", "The Fallen Colossus", "statue", -210, -150, "It fell facing the trench."),
 	L("city", "archive", "The Archive", "temple", -230, 170, "Most of the shelves have been reorganised recently."),
 	L("city", "observatory", "The Observatory", "gate", 20, -300, "Built to look at the sky, a kilometre underwater."),
@@ -41,7 +44,7 @@ Landmarks.List = {
 	L("vents", "lost_bathysphere", "Bathysphere No. 4", "bathysphere", 0, 320, "Hatch open. Logs end mid-sentence."),
 	L("trench", "last_ledge", "The Last Ledge", "monoliths", 180, 170, "Below this point the older charts are blank."),
 	L("trench", "bone_field", "The Bone Field", "skeleton", -230, 130, "No two skeletons are the same species."),
-	L("trench", "deep_wreck", "The Unlisted Wreck", "wreck", 150, -250, "A submarine of a design nobody has built."),
+	L("trench", "deep_wreck", "The Unlisted Wreck", "submarine", 150, -250, "A submarine of a design nobody has built."),
 	L("trench", "sleeper", "The Sleeper", "statue", -190, -200, "Carved from the wall in one piece. Its eyes are closed."),
 	L("trench", "signal_tower", "Signal Tower", "spire", 10, 330, "It transmits every eleven hours."),
 	L("hadal", "brine_lake", "The Brine Lake", "pool", 190, 130, "A lake with a shore and waves, under two kilometres of sea."),

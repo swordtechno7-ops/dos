@@ -12,6 +12,7 @@ local ClientState = require(Controllers.ClientState)
 local Creatures = require(Controllers.Creatures)
 local Decor = require(Controllers.Decor)
 local Environment = require(Controllers.Environment)
+local Harbour = require(Controllers.Harbour)
 local Input = require(Controllers.Input)
 local Lamps = require(Controllers.Lamps)
 local Markers = require(Controllers.Markers)
@@ -110,8 +111,8 @@ MenuHost.Toggled:connect(function(name: string?)
 		PhotoCamera.close()
 	end
 end)
-Net.event("OpenMenu").OnClientEvent:Connect(function(name: string)
-	MenuHost.open(name)
+Net.event("OpenMenu").OnClientEvent:Connect(function(name: string, parameter: any?)
+	MenuHost.open(name, parameter)
 end)
 
 -- The camera script runs at Camera priority; world visuals follow it.
@@ -124,21 +125,23 @@ RunService:BindToRenderStep("AbyssalWorld", Enum.RenderPriority.Camera.Value + 1
 	Markers.update()
 end)
 RunService.Heartbeat:Connect(function(dt: number)
+	Settings.update(dt)
 	Movement.update(dt)
 	Decor.update(dt)
 	Scanner.update(dt)
 	Tools.update(dt)
 	Hud.update(dt)
 	Soundscape.update(dt)
+	Harbour.update(dt)
 end)
 
 -- Lift the curtain once the seabed near the spawn has been generated.
 task.spawn(function()
 	local deadline = os.clock() + 45
 	while os.clock() < deadline do
-		local progress = (workspace:GetAttribute("TerrainProgress") or 0) :: number
+		local progress = (workspace:GetAttribute("TerrainReady") or 0) :: number
 		local root = ClientState.root()
-		if root and WorldMap.stationAt(root.Position) and progress > 0.15 then
+		if root and WorldMap.stationAt(root.Position) and progress > 0.3 then
 			break
 		end
 		status.Text = if progress > 0 then string.format("Charting the seabed  %d%%", progress * 100) else "Preparing your dive"
@@ -154,8 +157,8 @@ task.spawn(function()
 	task.wait(0.9)
 	loading:Destroy()
 	if ClientState.profile.stats.scans == 0 then
-		Popups.toast(if Input.Touch then "Leave the dome, look at a fish and tap the scanner." else "Welcome, researcher. Leave the dome, look at a fish and press F to scan it.")
+		Popups.toast(if Input.Touch then "Welcome to Haven Harbour. Walk down the pier, jump in, look at a fish and tap the scanner." else "Welcome to Haven Harbour. Walk down the pier behind you, jump in, look at a fish and press F to scan it.")
 		task.wait(5)
-		Popups.toast(if Input.Touch then "Bring your data back to any station terminal to sell it." else "Q opens your camera. Bring data and photographs back to a terminal to sell them.")
+		Popups.toast(if Input.Touch then "Sell what you find at any terminal, or haggle for more in the Trading Hall." else "Q opens your camera. Sell what you find at any terminal, or haggle for more in the Trading Hall.")
 	end
 end)

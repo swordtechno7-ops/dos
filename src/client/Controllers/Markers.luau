@@ -52,7 +52,10 @@ function Markers.set(key: string, marker: Marker)
 	active[key] = { marker = marker, anchor = anchor, gui = gui, label = label }
 end
 
+local tick = 0
 function Markers.update()
+	tick += 1
+	local relabel = tick % 6 == 0
 	local root = ClientState.root()
 	local origin = if root then root.Position else workspace.CurrentCamera.CFrame.Position
 	for key, entry in active do
@@ -62,6 +65,9 @@ function Markers.update()
 			Markers.clear(key)
 		else
 			entry.anchor.WorldPosition = position
+			if not relabel then
+				continue
+			end
 			local parts = {}
 			if marker.text then
 				table.insert(parts, marker.text)

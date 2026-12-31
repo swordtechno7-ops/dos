@@ -25,6 +25,7 @@ for _, name in {
 	"ToolService",
 	"DiscoveryService",
 	"ShopService",
+	"HaggleService",
 	"ResearchService",
 	"MissionService",
 	"MonetizationService",

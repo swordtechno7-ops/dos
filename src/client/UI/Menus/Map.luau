@@ -45,9 +45,7 @@ return {
 						local charted = cells[WorldMap.cellKey(Vector3.new(x, 0, z))]
 						local depth = WorldMap.floorDepth(x, z)
 						local shade = math.clamp(1 - depth / 2700, 0.12, 1)
-						local color = if charted
-							then Color3.fromHex("06121C"):Lerp(Color3.fromHex(region.accent), 0.25 + shade * 0.45)
-							else Color3.fromHex("0C1A26")
+						local color = if charted then Color3.fromHex("06121C"):Lerp(Color3.fromHex(region.accent), 0.25 + shade * 0.45) else Color3.fromHex("0C1A26")
 						Kit.frame({ Position = at(ix * TILE, iz * TILE), Size = UDim2.fromScale(TILE / (half * 2) + 0.0006, TILE / (half * 2) + 0.0006), BackgroundColor3 = color, Parent = tiles })
 					end
 				end
@@ -72,6 +70,12 @@ return {
 				Kit.stroke(if region.id == selected then Color3.new(1, 1, 1) else theme.back, 2).Parent = button
 				Kit.text(region.name, 12, theme.text, { Font = Theme.Medium, AnchorPoint = Vector2.new(0.5, 0), Position = at(region.x, region.z) + UDim2.fromOffset(0, 18), Size = UDim2.fromOffset(130, 16), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.5, Parent = markers })
 			end
+			local harbour = WorldMap.Harbour
+			local home = Kit.button(theme, "H", "gold", function()
+				selected = "harbour"
+				self.refresh()
+			end, { AnchorPoint = Vector2.new(0.5, 0.5), Position = at(harbour.x, harbour.z), Size = UDim2.fromOffset(28, 28), TextSize = 14, Parent = markers })
+			Kit.stroke(if selected == "harbour" then Color3.new(1, 1, 1) else theme.back, 2).Parent = home
 			local waypoint = Waypoint.position
 			if waypoint then
 				Kit.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at(waypoint.X, waypoint.Z), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = Color3.fromHex("FF4DC4"), Parent = markers }, { Kit.corner(6), Kit.stroke(Color3.new(1, 1, 1), 2) })
@@ -89,50 +93,58 @@ return {
 					child:Destroy()
 				end
 			end
-			local region = WorldMap.RegionById[selected]
+			local region = WorldMap.RegionById[selected] or WorldMap.RegionById.coral
+			local place = WorldMap.StationById[selected]
 			local content = Kit.scroll({ Size = UDim2.new(1, 0, 1, -112), Parent = panel }, { Kit.list(8), Kit.pad(18, 14) })
 			local order = 0
 			local function line(text: string, size: number, color: Color3, font: Enum.Font)
 				order += 1
 				Kit.text(text, size, color, { Font = font, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = order, Parent = content })
 			end
-			line(region.name, 22, theme.text, Theme.Bold)
-			line(string.format("%s to %s m  /  %s", Util.comma(region.top), Util.comma(region.floor), region.station), 13, Color3.fromHex(region.accent), Theme.Medium)
-			line(region.blurb, 14, theme.text, Theme.Body)
-			line("Recommended: " .. region.recommended, 13, theme.muted, Theme.Body)
-			local registered = 0
-			for _, species in Species.ByRegion[region.id] do
-				local entry = profile.species[species.id]
-				registered += if entry and entry.scans > 0 then 1 else 0
-			end
-			local unlocked = profile.regions[region.id] == true
-			line(string.format("Species registered: %d of 30  (survey stage %d of 3)", registered, profile.surveys[region.id] or 0), 14, theme.text, Theme.Medium)
-			line(if unlocked then "Equipment calibrated" else "Not calibrated: unlock it under Region Access in the shop", 14, if unlocked then Theme.Good else Theme.Bad, Theme.Medium)
-			line("Landmarks", 14, theme.accent, Theme.Bold)
-			for _, landmark in Landmarks.List do
-				if landmark.region == region.id then
-					local found = profile.landmarks[landmark.id] ~= nil
-					line(if found then landmark.name else "Undiscovered location", 13, if found then Color3.fromHex("F2CF7C") else theme.muted, Theme.Body)
+			if place.id == "harbour" then
+				line(place.name, 22, theme.text, Theme.Bold)
+				line("Island in the Coral Gardens", 13, Color3.fromHex(place.accent), Theme.Medium)
+				line("Shops, the species museum and the Trading Hall, where six buyers will argue over anything you bring up.", 14, theme.text, Theme.Body)
+				line("Buyers pay the rate of the deepest region you have unlocked, and more if you haggle well.", 13, theme.muted, Theme.Body)
+			else
+				line(region.name, 22, theme.text, Theme.Bold)
+				line(string.format("%s to %s m  /  %s", Util.comma(region.top), Util.comma(region.floor), region.station), 13, Color3.fromHex(region.accent), Theme.Medium)
+				line(region.blurb, 14, theme.text, Theme.Body)
+				line("Recommended: " .. region.recommended, 13, theme.muted, Theme.Body)
+				local registered = 0
+				for _, species in Species.ByRegion[region.id] do
+					local entry = profile.species[species.id]
+					registered += if entry and entry.scans > 0 then 1 else 0
+				end
+				local unlocked = profile.regions[region.id] == true
+				line(string.format("Species registered: %d of 30  (survey stage %d of 3)", registered, profile.surveys[region.id] or 0), 14, theme.text, Theme.Medium)
+				line(if unlocked then "Equipment calibrated" else "Not calibrated: unlock it under Region Access in the shop", 14, if unlocked then Theme.Good else Theme.Bad, Theme.Medium)
+				line("Landmarks", 14, theme.accent, Theme.Bold)
+				for _, landmark in Landmarks.List do
+					if landmark.region == region.id then
+						local found = profile.landmarks[landmark.id] ~= nil
+						line(if found then landmark.name else "Undiscovered location", 13, if found then Color3.fromHex("F2CF7C") else theme.muted, Theme.Body)
+					end
 				end
 			end
 
 			local bottom = Kit.frame({ AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -12), Size = UDim2.new(1, -36, 0, 90), Parent = panel }, { Kit.list(8, false, Enum.VerticalAlignment.Bottom) })
-			local marked = Waypoint.label == region.station
+			local marked = Waypoint.label == place.name
 			Kit.button(theme, if marked then "Clear waypoint" else "Set waypoint", "quiet", function()
 				if marked then
 					Waypoint.clear()
 				else
-					Waypoint.set(WorldMap.stationPosition(region.id), region.station)
+					Waypoint.set(WorldMap.stationPosition(place.id), place.name)
 				end
 				self.refresh()
 			end, { LayoutOrder = 1, Parent = bottom })
 			local station = Shared.station()
-			local visited = profile.stations[region.id] == true
-			local travel = Kit.button(theme, if not visited then "Station not visited yet" elseif not station then "Transit leaves from stations" elseif station == region.id then "You are here" else "Take the transit pod", "primary", function()
+			local visited = place.id == "harbour" or profile.stations[place.id] == true
+			local travel = Kit.button(theme, if not visited then "Station not visited yet" elseif not station then "Transit leaves from stations" elseif station == place.id then "You are here" else "Take the transit pod", "primary", function()
 				MenuHost.close()
-				Shared.request("Travel", region.id)
+				Shared.request("Travel", place.id)
 			end, { LayoutOrder = 2, Parent = bottom })
-			if not visited or not station or station == region.id then
+			if not visited or not station or station == place.id then
 				Kit.disable(travel, theme)
 				travel.BackgroundColor3 = theme.back
 			end

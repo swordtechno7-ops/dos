@@ -229,7 +229,10 @@ function Movement.update(dt: number)
 	elseif ClientState.attribute("Boarding", nil) then
 		setMode("walk") -- let the seat take hold
 	else
-		local _, dry = WorldMap.stationAt(current.root.Position)
+		local place, dry = WorldMap.stationAt(current.root.Position)
+		if place == "harbour" then
+			dry = WorldMap.afoot(current.root.Position, Movement.mode == "walk")
+		end
 		setMode(if dry then "walk" else "swim")
 		if Movement.mode == "swim" then
 			swim(current, dt)

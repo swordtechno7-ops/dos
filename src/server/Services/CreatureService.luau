@@ -109,6 +109,9 @@ local function trySpawnNear(center: Vector3)
 	local angle, distance = random:NextNumber(0, math.pi * 2), random:NextNumber(SPAWN_MIN, SPAWN_MAX)
 	local x, z = center.X + math.cos(angle) * distance, center.Z + math.sin(angle) * distance
 	local floor = WorldMap.floorDepth(x, z)
+	if floor < 26 then
+		return -- too shallow, or the harbour island itself
+	end
 	local depth = math.clamp(-center.Y + random:NextNumber(-65, 65), 4, floor - 4)
 	local point = Vector3.new(x, -depth, z)
 	if not WorldMap.insideWorld(point) then

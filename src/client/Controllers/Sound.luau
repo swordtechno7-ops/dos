@@ -22,7 +22,7 @@ local effects: { [string]: Sound } = {}
 local channels: { Channel } = {}
 local duck, duckUntil = 1, 0
 
-local function group(name: string): SoundGroup
+function Sound.group(name: string): SoundGroup
 	local existing = groups[name]
 	if not existing then
 		existing = Instance.new("SoundGroup")
@@ -38,11 +38,15 @@ local function uploaded(name: string): string?
 	return if id and id > 0 then "rbxassetid://" .. id else nil
 end
 
+function Sound.has(name: string): boolean
+	return uploaded(name) ~= nil
+end
+
 local function make(name: string, id: string, bus: string): Sound
 	local sound = Instance.new("Sound")
 	sound.Name = "Abyssal_" .. name
 	sound.SoundId = id
-	sound.SoundGroup = group(bus)
+	sound.SoundGroup = Sound.group(bus)
 	sound.Parent = SoundService
 	return sound
 end
@@ -96,9 +100,9 @@ end
 
 function Sound.update(dt: number)
 	duck += ((if os.clock() < duckUntil then 0.35 else 1) - duck) * math.clamp(dt * 3, 0, 1)
-	group("Music").Volume = Sound.music * duck
-	group("Effects").Volume = Sound.volume
-	group("Ambience").Volume = Sound.volume
+	Sound.group("Music").Volume = Sound.music * duck
+	Sound.group("Effects").Volume = Sound.volume
+	Sound.group("Ambience").Volume = Sound.volume
 	for _, channel in channels do
 		for name, voice in channel.voices do
 			local goal = if name == channel.current then 1 else 0

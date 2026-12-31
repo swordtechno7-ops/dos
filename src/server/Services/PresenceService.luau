@@ -49,7 +49,7 @@ end
 function PresenceService.station(player: Player): (string?, number)
 	local root = PresenceService.root(player)
 	local stationId = root and WorldMap.stationAt(root.Position)
-	return stationId, if stationId then WorldMap.RegionById[stationId].order else 0
+	return stationId, if stationId then WorldMap.StationById[stationId].order else 0
 end
 
 -- Moves a character without tripping the movement check. Only the old and new positions are excused,
