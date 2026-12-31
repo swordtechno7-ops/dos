@@ -7,6 +7,7 @@ local Species = require(Abyssal.Config.Species)
 local Util = require(Abyssal.Util)
 local WorldMap = require(Abyssal.Logic.WorldMap)
 local ClientState = require(script.Parent.Parent.Parent.Controllers.ClientState)
+local OceanEvents = require(script.Parent.Parent.Parent.Controllers.OceanEvents)
 local Waypoint = require(script.Parent.Parent.Parent.Controllers.Waypoint)
 local Kit = require(script.Parent.Parent.Kit)
 local MenuHost = require(script.Parent.Parent.MenuHost)
@@ -55,6 +56,12 @@ return {
 		local function drawMarkers()
 			markers:ClearAllChildren()
 			local profile = ClientState.profile
+			local event = OceanEvents.current
+			if event then
+				local tint = Color3.fromHex(event.event.color)
+				Kit.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at(event.center.X, event.center.Z), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = tint, BackgroundTransparency = 0.55, Parent = markers }, { Kit.corner(13), Kit.stroke(tint, 2) })
+				Kit.text(event.event.name, 12, tint, { Font = Theme.Bold, AnchorPoint = Vector2.new(0.5, 1), Position = at(event.center.X, event.center.Z) - UDim2.fromOffset(0, 14), Size = UDim2.fromOffset(150, 16), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Parent = markers })
+			end
 			for _, landmark in Landmarks.List do
 				if profile.landmarks[landmark.id] then
 					local region = WorldMap.RegionById[landmark.region]

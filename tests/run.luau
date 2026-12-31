@@ -1561,6 +1561,97 @@ test("the Trading Hall window sells after an argument", function()
 	expect(texts(gui.AbyssalMenus):find("Sold for", 1, true), "no result")
 end)
 
+print("Ocean events")
+
+test("every event finds deep open water in every region", function()
+	local world = joined()
+	local service, map, Events = world.service("EventService"), world.shared("Logic", "WorldMap"), world.shared("Config", "Events")
+	for _, region in world.shared("Config", "Regions") do
+		for _, event in Events.List do
+			expect(service.begin(event.id, region.id), event.name .. " has no place in " .. region.name)
+			local center = service.current.center
+			if event.id == "leviathan" then
+				for now = 0, 100, 4 do
+					local at = Events.leviathan(center, now).Position
+					local ground = -map.floorDepth(at.X, at.Z)
+					expect(at.Y - ground > 14 and at.Y < -12, string.format("leviathan at %.0f above ground, depth %.0f in %s", at.Y - ground, -at.Y, region.name))
+				end
+			end
+		end
+		local found = false
+		for _, species in world.shared("Config", "Species").ByRegion[region.id] do
+			found = found or species.name == Events.Leviathans[region.id]
+		end
+		expect(found, "no leviathan for " .. region.name)
+	end
+end)
+
+test("divers beside a leviathan survey it together and only helpers are paid", function()
+	local world, player, profile = joined()
+	world.client(player)
+	local idle = world.join(2)
+	world.advance(3)
+	local service, Events = world.service("EventService"), world.shared("Config", "Events")
+	expect(service.begin("leviathan", "coral"))
+	local center = service.current.center
+	local goal = service.current.goal
+	expect(goal > Events.ById.leviathan.goal, "goal ignores the second diver")
+	local before, others = profile.credits, world.service("DataService").get(idle).credits
+	world.advance(3)
+	equal(world.workspace:GetAttribute("EventProgress"), 0, "progress from the harbour")
+	local tracking = world.heartbeat:Connect(function()
+		local at = Events.leviathan(center, world.workspace:GetServerTimeNow()).Position
+		player.Character:PivotTo(CF.new(at + V3.new(0, 22, 0)))
+		world.camera.CFrame = CF.lookAt(at + V3.new(0, 24, 30), at)
+	end)
+	world.advance(5)
+	expect(world.workspace:FindFirstChild("Leviathan"), "leviathan is not drawn")
+	world.advance(goal + 8)
+	tracking.Disconnect()
+	equal(service.current, nil, "event did not finish")
+	equal(profile.stats.events, 1)
+	expect(profile.credits >= before + Events.Reward[1], "helper not paid")
+	equal(world.service("DataService").get(idle).credits, others, "bystander paid")
+	world.advance(1)
+	equal(world.workspace:FindFirstChild("Leviathan"), nil, "leviathan stayed")
+end)
+
+test("herds appear, count towards the goal, and events end", function()
+	local world, player, profile = joined()
+	local service, creatures, Bus = world.service("EventService"), world.service("CreatureService"), world.service("Bus")
+	for _, id in { "migration", "frenzy", "bloom" } do
+		expect(service.begin(id, "coral"))
+		local running = service.current
+		world.teleport(player, running.center)
+		world.advance(6)
+		expect(#running.herd >= 4, id .. " herd is " .. #running.herd)
+		local first = creatures.get(running.herd[1])
+		if id == "bloom" then
+			expect(first.variant, "not prismatic")
+		end
+		Bus.fire("sell", player, {})
+		equal(running.progress, 0)
+		local finds = profile.stats.events
+		for _ = 1, running.goal do
+			Bus.fire(if id == "bloom" then "variant" else "scan", player, { id = first.species, region = "coral", rarity = world.shared("Config", "Species").ById[first.species].rarity })
+		end
+		equal(profile.stats.events, finds + 1, id)
+	end
+	expect(service.begin("bloom", "coral"))
+	Bus.fire("variant", player, { id = "x", region = "coral", rarity = 1 })
+	world.teleport(player, world.shared("Logic", "WorldMap").stationPosition("coral"))
+	world.advance(1)
+	local progress = service.current.progress
+	Bus.fire("variant", player, { id = "x", region = "coral", rarity = 1 })
+	if (world.shared("Logic", "WorldMap").stationPosition("coral") - service.current.center).Magnitude > 280 then
+		equal(service.current.progress, progress, "counted from too far away")
+	end
+	service.current.ends = 0
+	world.advance(2)
+	equal(service.current, nil, "event never ends")
+	equal(world.workspace:GetAttribute("EventId"), nil)
+end)
+
 print("Performance")
 
 test("scenery, creatures and markers stay within their budgets", function()

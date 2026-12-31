@@ -14,6 +14,7 @@ local CreatureService = require(script.Parent.CreatureService)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local DiscoveryService = require(script.Parent.DiscoveryService)
+local EventService = require(script.Parent.EventService)
 local InventoryService = require(script.Parent.InventoryService)
 local PresenceService = require(script.Parent.PresenceService)
 local ProgressService = require(script.Parent.ProgressService)
@@ -64,6 +65,10 @@ local commands: { [string]: (Player, any, string) -> () } = {
 				return
 			end
 		end
+	end,
+	event = function(player, _profile, value)
+		local ok = EventService.begin(value, (player:GetAttribute("Region") or "coral") :: string)
+		ProgressService.notify(player, if ok then "Event started in this region." else "Use leviathan, migration, frenzy or bloom.")
 	end,
 	time = function(_player, _profile, value)
 		Lighting.ClockTime = (tonumber(value) or 12) % 24

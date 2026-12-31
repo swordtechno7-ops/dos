@@ -495,9 +495,10 @@ function plans.worm(b)
 	end
 end
 
-function CreatureBuilder.build(speciesId: string): Built
+-- `length` overrides the natural size, for leviathans.
+function CreatureBuilder.build(speciesId: string, length: number?): Built
 	local species = Species.ById[speciesId]
-	local size = species.size
+	local size = length or species.size
 	local model = Instance.new("Model")
 	model.Name = species.name
 	local colors = { Make.color(species.colors[1]), Make.color(species.colors[2]), Make.color(species.colors[3]) }

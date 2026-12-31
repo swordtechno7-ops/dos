@@ -21,7 +21,7 @@ Audio.Effects = {
 Audio.Loops = {
 	music_coral = 0.42, music_expanse = 0.42, music_forest = 0.42, music_caverns = 0.40, music_city = 0.42,
 	music_vents = 0.40, music_trench = 0.45, music_hadal = 0.45, music_station = 0.32, music_harbour = 0.38, music_danger = 0.50,
-	bed_shallow = 0.45, bed_deep = 0.60, bed_vents = 0.60, bed_station = 0.30, bed_shore = 0.45,
+	bed_shallow = 0.32, bed_deep = 0.60, bed_vents = 0.60, bed_station = 0.30, bed_shore = 0.45,
 	breathing = 0.22, engine = 0.24, scanning = 0.16,
 } :: { [string]: number }
 

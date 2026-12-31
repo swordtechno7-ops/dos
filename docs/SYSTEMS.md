@@ -100,7 +100,7 @@ Each item has upgrade tracks (range, speed, accuracy, zoom, depth, battery and o
 
 ## 13. Client
 
-`Main.client.luau` starts everything. `Controllers/` handles movement, scanning, camera, creatures, scenery and effects; `UI/` has the HUD, popups and menus. Graphics detail (low, medium, high) scales scenery, creature models, shoals, light shafts and post effects.
+`Main.client.luau` starts everything. `Controllers/` handles movement, scanning, camera, creatures, scenery and effects; `UI/` has the HUD, popups and menus. Graphics detail (automatic, low, medium, high) scales scenery, creature models, shoals, light shafts and post effects.
 - **Configure:** `UI/Theme.luau` (colours), `Controllers/Input.luau` (keys), `Config/Audio.luau` (sound levels)
 - **Tests:** `client`, `menu`, `touch`, `graphics`
 
@@ -110,6 +110,7 @@ Each item has upgrade tracks (range, speed, accuracy, zoom, depth, battery and o
 
 | Where | Music |
 |---|---|
+| Haven Harbour | A gentle shanty, with surf and gulls |
 | Inside a station | Warm electric piano |
 | Coral Gardens | Kalimba and flute, bright |
 | Blue Expanse, and shallow water anywhere deep | Slow strings, harp and horn |
@@ -120,6 +121,7 @@ Each item has upgrade tracks (range, speed, accuracy, zoom, depth, battery and o
 | Abyssal Trench | Dark drone and distant piano |
 | Hadal Veil | Whole-tone choir and reversed bells |
 
+- Until a track has an id, `Controllers/Chimes.luau` plays a simpler live version of it (`Config/Score.luau`) on a chime that ships with Roblox.
 - Music follows after 2.5 seconds in a new region and crossfades over 5, so swimming along a border does not flip it. Each piece continues where it left off.
 - Low oxygen or going past the depth limit adds a heartbeat layer over any track.
 - Background ambience changes with depth, distant calls depend on the region, and breathing and engine sounds follow what the diver is doing. Fanfares briefly lower the music.
@@ -129,9 +131,55 @@ Each item has upgrade tracks (range, speed, accuracy, zoom, depth, battery and o
 - **Change the compositions:** edit `tools/audio/music.py` or `effects.py`, then run `python3 tools/audio/compose.py coral` (needs numpy and ffmpeg).
 - **Tests:** `music`, `audio`
 
+## 15. Haven Harbour
+
+The above-water island where every session starts. `Build/HarbourBuilder` makes the town, `Logic/WorldMap` shapes the island, and `Controllers/Harbour` animates the buyers and the lighthouse. It has every station service, a submarine berth, ladders out of the water, and free transit back to it.
+- **Depends on:** World, Presence, Character
+- **Configure:** `WorldMap.Harbour` (place and height)
+- **Tests:** `harbour`, `dry land`
+
+## 16. Trading Hall
+
+`HaggleService` runs the talks and `Logic/Haggle` holds the rules. The player puts a lot on the counter, then argues (quality, rarity, a story, a compliment, a bluff) or names a price. Each of the six buyers likes different goods, loves one argument and hates another, and runs out of patience. What each is short of changes every 15 minutes.
+- The offer and the buyer's limit exist only on the server. The limit is shown after the deal, never before.
+- A skilled talker earns more than a terminal pays; taking the first offer earns less.
+- **Depends on:** Currency, Inventory, `Logic/Valuation`
+- **Configure:** `Buyers.luau`, `Economy.luau` (`Haggle`, `DemandSeconds`)
+- **Tests:** `buyer`, `arguing`, `naming a price`, `bad lots`, `Trading Hall`
+
+## 17. Ocean events
+
+`EventService` starts one every few minutes in a region somebody online can enter. All divers share one goal, which grows with their number, and everyone who helped is paid.
+
+| Event | Goal |
+|---|---|
+| Leviathan | Swim beside a 92 m animal to survey it |
+| Great Migration | Scan or photograph the passing herd |
+| Feeding Frenzy | Document Rare or better species |
+| Prismatic Bloom | Scan prismatic animals |
+
+- **Depends on:** Creatures, Presence, Progress, Bus
+- **Configure:** `Events.luau` (timing, goals, rewards)
+- **Tests:** `event`, `leviathan`, `herds`
+
+## 18. Structures to explore inside
+
+`Build/SiteBuilder` makes MV Halcyon (Blue Expanse), the Grand Temple (Lost City) and the Unlisted Wreck (Abyssal Trench). Each hides a relic and mineral salvage that returns over time. The seabed under them is levelled and kept clear of scenery.
+- **Configure:** `Landmarks.Sites`, `site` in `Relics.luau`
+- **Tests:** `hidden inside` (floods each model with a diver-sized probe to prove every hiding place can be reached)
+
+## 19. Performance
+
+- Scenery is dense near the camera and thin further out, casts no shadows, and is built within 1.5 ms per frame.
+- Creatures behind the camera or far away update less often. Colours and transparencies are written only when they change.
+- Terrain far from divers is generated in small slices, nearest first.
+- On Auto, detail drops below 42 frames per second and rises after 12 steady seconds above 56. A level that proved too slow is not tried again.
+- **Configure:** the constants at the top of `Decor.luau`, `Creatures.luau` and `Settings.luau`
+- **Tests:** `budgets`, `automatic detail`
+
 # Balance
 
-`lune run tests/economy` plays simulated careers with the real prices and odds. Current medians, for a focused player who never idles and ignores expedition rewards and upgrade costs:
+`lune run tests/economy` plays simulated careers with the real prices and odds. Current medians, for a focused player who never idles and ignores expedition rewards, haggling, ocean events and upgrade costs:
 
 | Milestone | Hours |
 |---|---|
@@ -146,7 +194,7 @@ These come from assumptions listed at the top of `tests/economy.luau`, so expect
 
 # Known limits
 
-- Not yet run in live Studio. Physics feel, swimming animation, lighting and frame rate need a human playtest.
+- Not yet played through in live Studio. Physics feel, swimming animation, lighting and frame rate need a human playtest.
 - Models are made from primitive parts. To use your own meshes, replace a body plan in `Build/CreatureBuilder.luau`.
-- Music and custom sounds stay silent until their ids are filled in. They were checked by measurement (loudness, clipping, loop seams), not by ear.
+- The recorded music and custom sounds stay silent until their ids are filled in; the live chimes depend on a sound file that ships with Roblox. They were checked by measurement (loudness, clipping, loop seams), not by ear.
 - Submarine movement is simulated by its driver, as is normal on Roblox. The server limits speed but does not re-simulate physics.

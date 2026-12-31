@@ -14,6 +14,7 @@ local Controllers = script.Parent.Parent.Controllers
 local ClientState = require(Controllers.ClientState)
 local Input = require(Controllers.Input)
 local Movement = require(Controllers.Movement)
+local OceanEvents = require(Controllers.OceanEvents)
 local PhotoCamera = require(Controllers.Camera)
 local Scanner = require(Controllers.Scanner)
 local Tools = require(Controllers.Tools)
@@ -113,6 +114,14 @@ local function buildLocation(gui: ScreenGui)
 	text(top, "heading", 13, theme.muted, 10, 14, 84, { Font = Theme.Medium })
 	text(top, "limit", 12, theme.muted, 258, 14, 92, { TextXAlignment = Enum.TextXAlignment.Right })
 	text(top, "nav", 12, Color3.fromHex("6CF0C2"), 10, 54, 340, { TextXAlignment = Enum.TextXAlignment.Center })
+	-- Ocean event strip.
+	local event = group(gui, "Event", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 92), UDim2.fromOffset(360, 52), true)
+	text(event, "eventName", 13, theme.text, 12, 4, 200, { Font = Theme.Bold })
+	text(event, "eventTime", 12, theme.muted, 200, 4, 148, { TextXAlignment = Enum.TextXAlignment.Right })
+	text(event, "eventAction", 12, theme.text, 12, 21, 336)
+	local _, progress = Kit.meter(theme.raised, theme.accent, { Position = UDim2.fromOffset(12, 41), Size = UDim2.fromOffset(336, 5), Parent = event })
+	setters.event = progress
+	event.Visible = false
 	local warning = group(gui, "Warning", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0.27, 0), UDim2.fromOffset(520, 34))
 	text(warning, "warning", 20, Theme.Bad, 0, 0, 520, { TextXAlignment = Enum.TextXAlignment.Center, Font = Theme.Bold, TextStrokeTransparency = 0.5 })
 end
@@ -377,6 +386,21 @@ local function drawLens()
 	setters.focus(PhotoCamera.focus())
 end
 
+local function drawEvent()
+	local view = OceanEvents.current
+	frames.Event.Visible = view ~= nil and not PhotoCamera.active
+	if not view then
+		return
+	end
+	local tint = Color3.fromHex(view.event.color)
+	local root = ClientState.root()
+	local distance = if root then (view.center - root.Position).Magnitude else 0
+	labels.eventName.Text, labels.eventName.TextColor3 = view.event.name:upper(), tint
+	labels.eventTime.Text = Util.duration(math.max(0, view.ends - workspace:GetServerTimeNow())) .. " left"
+	labels.eventAction.Text = if distance > 320 then string.format("%s, %s m away", WorldMap.RegionById[view.region].name, Util.comma(distance)) else view.event.action
+	setters.event(view.progress, tint)
+end
+
 local function drawStatus()
 	local root = ClientState.root()
 	local humanoid = ClientState.humanoid()
@@ -443,6 +467,7 @@ function Hud.update(dt: number)
 	if elapsed > 0.08 then
 		elapsed = 0
 		drawStatus()
+		drawEvent()
 		drawSlots()
 		drawScan()
 		drawLens()

@@ -3,6 +3,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Abyssal")
 local Achievements = require(Shared.Config.Achievements)
 local CreatureBuilder = require(Shared.Build.CreatureBuilder)
+local Events = require(Shared.Config.Events)
 local Landmarks = require(Shared.Config.Landmarks)
 local Minerals = require(Shared.Config.Minerals)
 local Net = require(Shared.Net)
@@ -194,6 +195,10 @@ function handlers.mastery(info)
 	local species = Species.ById[info.id]
 	Popups.card({ kicker = "SPECIES MASTERED", title = species.name, text = "Your field notes on this species are complete.", color = Color3.fromHex(Rarity[species.rarity].color), reward = amounts(info), sound = "achievement" })
 end
+function handlers.event(info)
+	Popups.card({ kicker = "OCEAN EVENT COMPLETE", title = Events.ById[info.id].name, text = "Everyone who helped has been paid.", color = Color3.fromHex(Events.ById[info.id].color), reward = amounts(info), sound = "expedition" })
+end
+
 function handlers.daily(info)
 	Popups.card({ kicker = "DAILY RESEARCH GRANT", title = "Day " .. info.count, text = "Come back tomorrow to keep your streak. The grant grows until day 7 and with your rank.", color = Theme.Credits, reward = amounts(info), seconds = 5, sound = "achievement" })
 end

@@ -100,6 +100,30 @@ local function rock(cf: CFrame, random: Random, parent: Instance, tint: Color3, 
 	end
 end
 
+-- A rounded outcrop crusted with coral: a lot of reef for few parts.
+function decor.reefMound(cf, random, parent)
+	local width = random:NextNumber(11, 21)
+	local stone = color("8F8470")
+	part({ shape = "ball", size = V(width, width * 0.62, width * 0.8), cf = cf, color = stone, material = M.Limestone, collide = true, parent = parent })
+	part({ shape = "ball", size = V(width * 0.7, width * 0.95, width * 0.6), cf = cf * N(width * 0.2, 0, width * 0.1), color = stone:Lerp(color("B9A98A"), 0.4), material = M.Limestone, collide = true, parent = parent })
+	part({ shape = "ball", size = V(width * 1.6, 0.9, width * 1.35), cf = cf * N(0, 0.6, 0), color = color(pick(random, { "7FA65A", "C97B84", "B58BC2", "D9A35B" })), material = M.Grass, parent = parent })
+	for i = 1, 5 do
+		-- Corals sit on the surface of the first dome.
+		local around, up = i * 1.26 + random:NextNumber(0, 0.5), random:NextNumber(0.35, 1.2)
+		local out = V(math.cos(around) * math.cos(up) * width * 0.5, math.sin(up) * width * 0.31, math.sin(around) * math.cos(up) * width * 0.4)
+		local tint, size = color(pick(random, CORALS)), width * random:NextNumber(0.16, 0.3)
+		if i % 2 == 0 then
+			part({ shape = "cylinder", size = V(0.6, size * 1.9, size * 1.9), cf = cf * N(out) * N(0, size * 0.35, 0) * A(random:NextNumber(-0.2, 0.2), 0, PI / 2), color = tint, material = M.Pebble, parent = parent })
+		else
+			part({ shape = "ball", size = V(size, size * 0.8, size) * 1.25, cf = cf * N(out), color = tint, material = M.Pebble, parent = parent })
+		end
+	end
+	local tint = color(pick(random, CORALS))
+	for i = 1, 5 do
+		part({ shape = "ball", size = V(0.9, random:NextNumber(3, 5.5), 0.9), cf = cf * N(width * 0.2, width * 0.5, width * 0.1) * A(math.sin(i * 1.3) * 0.7, 0, math.cos(i * 1.3) * 0.7) * N(0, 1.6, 0), color = tint, parent = parent })
+	end
+end
+
 function decor.reefRock(cf, random, parent)
 	rock(cf, random, parent, color("9C927A"), M.Limestone, 3, 8)
 end
@@ -287,7 +311,7 @@ end
 
 -- Which props appear where, with relative weights, and how many per 64-stud cell.
 PropBuilder.Themes = {
-	coral = { density = 19, clump = 0.8, list = { { "branchCoral", 5 }, { "brainCoral", 4 }, { "fanCoral", 4 }, { "tableCoral", 3 }, { "tubeSponge", 3 }, { "anemone", 3 }, { "seagrass", 6 }, { "reefRock", 3 } } },
+	coral = { density = 19, clump = 0.8, list = { { "reefMound", 7 }, { "branchCoral", 5 }, { "brainCoral", 4 }, { "fanCoral", 4 }, { "tableCoral", 3 }, { "tubeSponge", 3 }, { "anemone", 3 }, { "seagrass", 6 }, { "reefRock", 3 } } },
 	expanse = { density = 6, clump = 0.6, list = { { "slateRock", 4 }, { "kelp", 4 }, { "tubeSponge", 1 }, { "bones", 0.4 }, { "seagrass", 2 } } },
 	forest = { density = 10, clump = 0.3, list = { { "deadTree", 5 }, { "kelp", 3 }, { "fern", 5 }, { "log", 2 } } },
 	caverns = { density = 11, clump = 0.55, list = { { "crystalCluster", 6 }, { "stalagmite", 4 }, { "basaltRock", 2 } } },
