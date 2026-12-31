@@ -7,6 +7,7 @@ local Species = require(Abyssal.Config.Species)
 local Util = require(Abyssal.Util)
 local WorldMap = require(Abyssal.Logic.WorldMap)
 local ClientState = require(script.Parent.Parent.Parent.Controllers.ClientState)
+local Guidance = require(script.Parent.Parent.Parent.Controllers.Guidance)
 local Team = require(script.Parent.Parent.Parent.Controllers.Team)
 local OceanEvents = require(script.Parent.Parent.Parent.Controllers.OceanEvents)
 local Waypoint = require(script.Parent.Parent.Parent.Controllers.Waypoint)
@@ -91,9 +92,16 @@ return {
 			end
 		end
 
-		-- People keep moving while the map is open, so they have their own layer.
+		-- People and the current objective change while the map is open, so they have their own layer.
 		local function drawDivers()
 			divers:ClearAllChildren()
+			local quest = Guidance.current()
+			if quest and quest.position then
+				local tint = Color3.fromHex("FF8CC6")
+				local spot = at(quest.position.X, quest.position.Z)
+				Kit.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = spot, Size = UDim2.fromOffset(14, 14), Rotation = 45, BackgroundColor3 = tint, Parent = divers }, { Kit.stroke(Color3.new(1, 1, 1), 2) })
+				Kit.text("Objective", 12, tint, { Font = Theme.Bold, AnchorPoint = Vector2.new(0.5, 1), Position = spot - UDim2.fromOffset(0, 11), Size = UDim2.fromOffset(110, 16), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3, Parent = divers })
+			end
 			local mine = Team.mine()
 			if mine then
 				local tint = Color3.fromHex(mine.color)

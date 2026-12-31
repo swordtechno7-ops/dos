@@ -12,12 +12,14 @@ local Util = require(Shared.Util)
 local WorldMap = require(Shared.Logic.WorldMap)
 local Controllers = script.Parent.Parent.Controllers
 local ClientState = require(Controllers.ClientState)
+local Guidance = require(Controllers.Guidance)
 local Input = require(Controllers.Input)
 local Movement = require(Controllers.Movement)
 local OceanEvents = require(Controllers.OceanEvents)
 local PhotoCamera = require(Controllers.Camera)
 local Scanner = require(Controllers.Scanner)
 local Tools = require(Controllers.Tools)
+local Hints = require(script.Parent.Hints)
 local Kit = require(script.Parent.Kit)
 local MenuHost = require(script.Parent.MenuHost)
 local Scale = require(script.Parent.Scale)
@@ -29,6 +31,7 @@ local labels: { [string]: TextLabel } = {}
 local setters: { [string]: (number, Color3?) -> () } = {}
 local frames: { [string]: Frame } = {}
 local slots: { [string]: { frame: TextButton, name: TextLabel, state: TextLabel, cooldown: Frame, stroke: UIStroke } } = {}
+local directions: { { key: string, card: Frame, button: TextButton, stroke: UIStroke } } = {}
 local elapsed = 0
 local shownCredits = 0
 
@@ -260,6 +263,50 @@ local function buildTouch(gui: ScreenGui)
 	end, { Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(84, 58), BackgroundTransparency = GLASS, Parent = pad })
 end
 
+local COMPASS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
+
+local function bearing(direction: Vector3): number
+	return math.deg(math.atan2(direction.X, -direction.Z)) % 360
+end
+
+-- Degrees to turn from the way the camera looks; negative is left.
+local function relativeBearing(direction: Vector3): number
+	return (bearing(direction) - bearing(workspace.CurrentCamera.CFrame.LookVector) + 540) % 360 - 180
+end
+-- "ahead", "40 right", "120 left"
+local function turn(direction: Vector3): string
+	local relative = relativeBearing(direction)
+	return if math.abs(relative) < 12 then "ahead" elseif relative > 0 then string.format("%d right", relative) else string.format("%d left", -relative)
+end
+
+local function turnInWords(direction: Vector3): string
+	local relative = relativeBearing(direction)
+	local size, side = math.abs(relative), if relative > 0 then "right" else "left"
+	return if size < 15 then "straight ahead" elseif size < 50 then "slightly " .. side elseif size < 130 then "to your " .. side else "behind you"
+end
+
+-- Where to go, under each objective that needs it. Clicking one moves the marker there or hides it.
+local function drawDirections()
+	local root = ClientState.root()
+	for _, entry in directions do
+		local guide = Guidance.guides[entry.key]
+		entry.button.Visible = guide ~= nil
+		entry.card.Size = UDim2.fromOffset(290, if guide then 128 else 72)
+		if guide then
+			local where = ""
+			if guide.position and root then
+				local offset = guide.position - root.Position
+				where = string.format("\n%s m, %s", Util.comma(offset.Magnitude), turnInWords(offset))
+				if Guidance.followed ~= entry.key then
+					where ..= if Input.Touch then "  (tap to mark)" else "  (click to mark)"
+				end
+			end
+			entry.button.Text = Hints(guide.text) .. where
+			entry.stroke.Transparency = if Guidance.followed == entry.key then 0 else 1
+		end
+	end
+end
+
 local function drawTracker()
 	local tracker = frames.Tracker
 	for _, child in tracker:GetChildren() do
@@ -267,6 +314,7 @@ local function drawTracker()
 			child:Destroy()
 		end
 	end
+	table.clear(directions)
 	local profile = ClientState.profile
 	local function card(kicker: string, title: string, have: number, need: number, color: Color3, order: number)
 		local frame = Kit.frame({ Size = UDim2.fromOffset(290, 72), BackgroundColor3 = theme.back, BackgroundTransparency = GLASS, LayoutOrder = order, Parent = tracker }, { Kit.corner(10) })
@@ -275,6 +323,13 @@ local function drawTracker()
 		Kit.text(title, 13, theme.text, { TextWrapped = true, Position = UDim2.fromOffset(12, 23), Size = UDim2.new(1, -24, 0, 32), Parent = frame })
 		local _, set = Kit.meter(theme.raised, color, { Position = UDim2.fromOffset(12, 60), Size = UDim2.new(1, -24, 0, 5), Parent = frame })
 		set(have / need)
+		local button = Kit.button(theme, "", "quiet", function()
+			Guidance.toggle(title)
+		end, { TextSize = 12, Font = Theme.Medium, TextColor3 = Color3.fromHex("FFC2E0"), TextWrapped = true, TextTruncate = Enum.TextTruncate.None, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(8, 70), Size = UDim2.new(1, -16, 0, 52), Visible = false, Parent = frame })
+		Kit.pad(8, 0).Parent = button
+		local stroke = Kit.stroke(Color3.fromHex("FF8CC6"), 1, 1)
+		stroke.Parent = button
+		table.insert(directions, { key = title, card = frame, button = button, stroke = stroke })
 	end
 	for _, expedition in Missions.Expeditions do
 		if expedition.id == profile.expedition.id then
@@ -287,6 +342,7 @@ local function drawTracker()
 	for index, contract in profile.contracts.active do
 		card("CONTRACT", contract.text, contract.have, contract.need, theme.accent, 1 + index)
 	end
+	drawDirections()
 end
 
 local function drawIdentity()
@@ -310,12 +366,6 @@ local function drawBar()
 		slots["tool" .. index].name.Text = if tool and tool ~= "" then SHORT[tool] or Equipment.ById[tool].name else "Empty"
 		slots["tool" .. index].name.TextColor3 = if tool and tool ~= "" then theme.text else theme.muted
 	end
-end
-
-local COMPASS = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" }
-
-local function bearing(direction: Vector3): number
-	return math.deg(math.atan2(direction.X, -direction.Z)) % 360
 end
 
 local function drawSlots()
@@ -421,9 +471,7 @@ local function drawStatus()
 	labels.heading.Text = string.format("%s  %03d", COMPASS[math.floor(degrees / 45 + 0.5) % 8 + 1], degrees)
 	local heading = Tools.heading
 	if heading then
-		local relative = (bearing(heading.position - position) - degrees + 540) % 360 - 180
-		local side = if math.abs(relative) < 12 then "ahead" elseif relative > 0 then string.format("%d right", relative) else string.format("%d left", -relative)
-		labels.nav.Text = string.format("%s  %s m  %s", heading.label, Util.comma(heading.distance), side)
+		labels.nav.Text = string.format("%s  %s m  %s", heading.label, Util.comma(heading.distance), turn(heading.position - position))
 	else
 		local stationId = ClientState.attribute("Station", nil)
 		labels.nav.Text = if stationId then "Docked at " .. WorldMap.StationById[stationId].name else ""
@@ -471,6 +519,7 @@ function Hud.update(dt: number)
 		elapsed = 0
 		drawStatus()
 		drawEvent()
+		drawDirections()
 		drawSlots()
 		drawScan()
 		drawLens()

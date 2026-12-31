@@ -1607,6 +1607,105 @@ test("a friend's invitation asks both divers to team up", function()
 	expect(guest:GetAttribute("Team") and guest:GetAttribute("Team") == host:GetAttribute("Team"), "not teamed up")
 end)
 
+print("Directions")
+
+test("every objective that has a place gets one, and hunting objectives do not", function()
+	local world, _, profile = joined()
+	local guide = world.shared("Logic", "ObjectiveGuide")
+	local map = world.shared("Logic", "WorldMap")
+	local missions = world.shared("Config", "Missions")
+	local sea = { position = V3.new(150, -40, 60), region = "coral" }
+	local function find(objective, here) return guide.find(objective, profile, here or sea) end
+	for _, region in world.shared("Config", "Regions") do
+		profile.regions[region.id] = true
+	end
+	profile.cargo["scan:x"] = { kind = "scan", id = "x", n = 1, q = 1 }
+	for _, expedition in missions.Expeditions do
+		for _, stage in expedition.stages do
+			local found = find(stage)
+			local hunting = not stage.region and (stage.event == "scan" or stage.event == "photo" or stage.event == "discover")
+			if hunting or (stage.region == "coral" and stage.event == "scan") then
+				equal(found, nil, stage.text)
+			else
+				expect(found and found.position, "no place for: " .. stage.text)
+				expect(map.insideWorld(found.position), stage.text .. " leads out of the world")
+				expect(found.position.Y >= -map.floorDepth(found.position.X, found.position.Z), stage.text .. " leads into the ground")
+				if stage.region then
+					equal(map.columnRegion(found.position.X, found.position.Z).id, stage.region)
+				end
+			end
+		end
+	end
+	-- In the region: hunt. Above it: dive. Somewhere else: go there, by transit when possible.
+	local hunt = { event = "scan", need = 5, region = "caverns", text = "" }
+	local above = map.stationPosition("caverns")
+	equal(find(hunt, { position = above, region = "caverns" }), nil)
+	expect(find(hunt, { position = V3.new(above.X, -20, above.Z), region = "expanse" }).text:find("Dive below 470", 1, true), "no hint to dive")
+	expect(find(hunt).text:find("Go to the Crystal Caverns", 1, true), "no direction")
+	profile.stations.caverns = true
+	expect(find(hunt, { position = map.stationPosition("harbour"), region = "coral", station = "harbour" }).text:find("transit", 1, true), "transit not mentioned")
+	profile.regions.caverns = nil
+	local shut = find(hunt)
+	expect(shut.text:find("unlock", 1, true) and not shut.position, "sent to a locked region")
+	-- Selling: nothing to sell, away from a station, at one.
+	local sell = { event = "sell", need = 1, text = "" }
+	expect(find(sell).position, "no station to sell at")
+	expect(not find(sell, { position = map.stationPosition("coral"), region = "coral", station = "coral" }).position, "sent away from the station")
+	profile.cargo = {}
+	equal(find(sell), nil)
+end)
+
+test("following the directions completes the objective", function()
+	local world, player, profile = joined()
+	local guide = world.shared("Logic", "ObjectiveGuide")
+	local function go(objective)
+		objective.have, objective.credits, objective.xp, objective.title = 0, 10, 1, "Test"
+		profile.contracts.active = { objective }
+		local position = player.Character.HumanoidRootPart.Position
+		local found = guide.find(objective, profile, { position = position, region = "coral" })
+		world.teleport(player, found.position)
+		world.advance(2)
+		equal(#profile.contracts.active, 0, objective.event .. " was not completed at the marker")
+	end
+	openWater(world, player, 150, -30, 60)
+	go({ event = "landmark", need = 1, region = "coral", text = "" })
+	go({ event = "landmark", need = 1, region = "coral", text = "" })
+	go({ event = "map", need = 1, text = "" })
+	profile.owned.suit_deep, profile.equipped.suit = true, "suit_deep"
+	profile.regions.expanse, profile.regions.forest, profile.regions.caverns = true, true, true
+	go({ event = "depth", need = 600, best = true, text = "" })
+end)
+
+test("the tracker shows directions and the marker can be moved or hidden", function()
+	local world, player, profile = joined()
+	profile.expedition = { id = "reef_census", stage = 2, have = 0 }
+	profile.contracts.active = { { event = "map", text = "Chart 4 new map sectors", title = "Chart", need = 4, have = 0, credits = 1, xp = 1 }, { event = "scan", text = "Scan 9 creatures in the Coral Gardens", region = "coral", title = "Survey", need = 9, have = 0, credits = 1, xp = 1 } }
+	openWater(world, player, 150, -30, 60)
+	local gui = world.client(player)
+	world.advance(1)
+	local tracker = gui.AbyssalHud.Tracker
+	local function shown()
+		local count = 0
+		for _, object in tracker:GetDescendants() do
+			count += if object:IsA("TextButton") and object.Visible then 1 else 0
+		end
+		return count
+	end
+	equal(shown(), 2) -- not for the fish
+	expect(texts(gui.AbyssalMarkers):find("Unexplored place", 1, true), "no marker")
+	button(tracker, "uncharted sector").Activated:fire()
+	world.advance(1)
+	local marks = texts(gui.AbyssalMarkers)
+	expect(marks:find("Uncharted sector", 1, true) and not marks:find("Unexplored place", 1, true), "marker did not move")
+	world.press("M")
+	expect(texts(gui.AbyssalMenus):find("Objective", 1, true), "not on the map")
+	world.press("M")
+	button(tracker, "uncharted sector").Activated:fire()
+	world.advance(1)
+	expect(not texts(gui.AbyssalMarkers):find("Uncharted sector", 1, true), "marker could not be hidden")
+	expect(#Harness.errors == 0, tostring(Harness.errors[1]))
+end)
+
 print("Harbour")
 
 test("the harbour is level dry land with nothing swimming in it", function()

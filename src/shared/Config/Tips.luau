@@ -6,6 +6,7 @@ local Tips: { { id: string, name: string, list: { { string } } } } = {
 		{ "Down the pier", "You start on land. Walk down the pier, jump in, and use a ladder to climb out again." },
 		{ "Scan everything", "Aim at an animal and use {Scan}. The first scan of a species pays far more than any later one." },
 		{ "Follow the tracker", "The First Light expedition on your screen walks you through scanning, photographs and selling." },
+		{ "Where to go", "When an objective has a place, the tracker says where, and a pink marker shows the way. Click or tap the directions to mark another objective, or to hide the marker." },
 		{ "Get paid", "Sell at any research terminal, or carry your finds to the Trading Hall and haggle for more." },
 	} },
 	{ id = "money", name = "Making Credits", list = {

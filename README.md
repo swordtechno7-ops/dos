@@ -2,7 +2,7 @@
 
 A multiplayer deep-sea exploration RPG for Roblox: 240 species, 8 regions from 80 m to 2,300 m, 5 submarines, 23 pieces of equipment, a harbour town with a haggling hall, server-wide ocean events, dive teams, and a server-authoritative economy. The world, models and interface are built from code. The only files to upload are the original music and sounds in `audio/`.
 
-**Status:** tested against a simulated Roblox environment (90 automated tests), with only brief use so far in live Roblox Studio, so do the [first playtest](#first-playtest) before publishing.
+**Status:** tested against a simulated Roblox environment (93 automated tests), with only brief use so far in live Roblox Studio, so do the [first playtest](#first-playtest) before publishing.
 
 ## Open it
 
@@ -58,6 +58,7 @@ Gamepad and touch are supported. Bindings are in `src/client/Controllers/Input.l
 
 1. Press Play. You should be standing on the plaza at Haven Harbour, above water, with 250 Credits and the "First Light" expedition tracked.
 2. Walk down the pier, jump in, scan a fish with F and photograph it with Q. Climb a ladder, then sell in the Trading Hall: argue with a buyer before you shake hands.
+   When an objective has a place (sell, landmark, relic, depth, sector, another region), the tracker should give directions and a pink marker should show the way.
 3. Check that the diver lies along the swimming direction. If the pose looks wrong, adjust `MOVE_PITCH` and `IDLE_PITCH` in `Movement.luau`.
 4. `/abyss credits 9000`, buy the Starter Submarine, launch it, drive with WASD, and leave with X.
 5. `/abyss unlock`, then `/abyss tp` to each region. Look at visibility, lighting and frame rate. Try each graphics detail in Settings; Auto follows the frame rate.

@@ -84,6 +84,9 @@ Each item has upgrade tracks (range, speed, accuracy, zoom, depth, battery and o
 - **Configure:** `Ranks.luau`, `Achievements.luau`, `Missions.luau`, `Economy.luau`
 - **Tests:** `ranks`, `contracts`, `expedition`, `mastery`, `daily`
 
+**Directions:** `Logic/ObjectiveGuide` works out where an objective can be completed: the nearest station for selling, the nearest unfound landmark or relic, a spot deep enough, the nearest uncharted sector, or the region it names. It returns nothing for objectives that are about finding animals, except directions to a named region while the diver is elsewhere. Locked regions say how to unlock them. `Controllers/Guidance` puts a pink marker on one objective at a time, in the water and on the map; clicking the directions in the tracker moves or hides it.
+- **Tests:** `gets one`, `following the directions`, `tracker shows`
+
 ## 11. Robux shop, Tip Jar and tips
 
 `MonetizationService`, in menus with their own colours. `ProcessReceipt` is the only code that grants a product. The purchase ID and the goods go into the same save, and `PurchaseGranted` is returned only after that save succeeds, so a crash or retry can neither lose nor repeat a purchase. Pass ownership is always asked of Roblox. No region, species or tool requires Robux.
