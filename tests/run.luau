@@ -1177,8 +1177,86 @@ test("graphics detail and volume apply and are saved", function()
 	equal(profile.settings.detail, 1)
 	equal(profile.settings.volume, 0)
 	equal(world.controller("Sound").volume, 0)
-	equal(world.call(player, "SaveSettings", 9, 1), false, "bad detail")
-	equal(world.call(player, "SaveSettings", 2, 0 / 0), false, "bad volume")
+	equal(world.call(player, "SaveSettings", 9, 1, 1), false, "bad detail")
+	equal(world.call(player, "SaveSettings", 2, 0 / 0, 1), false, "bad volume")
+	equal(world.call(player, "SaveSettings", 2, 1, 7), false, "bad music volume")
+end)
+
+test("audio config, ids and files agree", function()
+	local world = Harness.new()
+	local Audio, ids = world.shared("Config", "Audio"), world.shared("Config", "AudioIds")
+	local count = 0
+	for name in ids do
+		count += 1
+		expect(Audio.Effects[name] or Audio.Loops[name], name .. " is never used")
+	end
+	for name in Audio.Effects do
+		expect(ids[name], name .. " has no file")
+		count -= 1
+	end
+	for name in Audio.Loops do
+		expect(ids[name], name .. " has no file")
+		count -= 1
+	end
+	equal(count, 0)
+	for _, region in world.shared("Config", "Regions") do
+		expect(Audio.Loops["music_" .. region.id], region.name .. " has no music")
+		for _, call in Audio.Calls[region.id] do
+			expect(Audio.Effects[call], call)
+		end
+	end
+end)
+
+test("music follows the diver from place to place", function()
+	local world, player, profile = joined()
+	world.client(player)
+	local sound, scape = world.controller("Sound"), world.controller("Soundscape")
+	for name in sound.ids do
+		sound.ids[name] = 1
+	end
+	world.advance(1)
+	local function playing()
+		local list = {}
+		for _, item in world.services.SoundService:GetChildren() do
+			if item:IsA("Sound") and item.Playing and item.Name:find("music_") then
+				table.insert(list, (item.Name:gsub("Abyssal_music_", "")))
+			end
+		end
+		table.sort(list)
+		return table.concat(list, "+")
+	end
+	for id in profile.regions do
+		profile.regions[id] = true
+	end
+	local map = world.shared("Logic", "WorldMap")
+	local function visit(x, y, z)
+		world.teleport(player, V3.new(x, y, z))
+		world.advance(12)
+	end
+	visit(150, -50, 60)
+	equal(playing(), "coral")
+	equal(scape.place, "coral")
+	for _, id in { "expanse", "forest", "trench", "hadal" } do
+		local region = map.RegionById[id]
+		local x, z = region.x + 200, region.z
+		equal(scape.placeAt(V3.new(x, -map.floorDepth(x, z) + 20, z)), id)
+	end
+	equal(scape.placeAt(map.stationPosition("vents") + V3.new(0, 4, 0)), "station")
+	-- Shallow water above a deep region belongs to the open ocean.
+	local forest = map.RegionById.forest
+	visit(forest.x + 200, -60, forest.z)
+	equal(playing(), "expanse")
+	-- A short visit across a border changes nothing.
+	world.teleport(player, V3.new(150, -50, 60))
+	world.advance(1)
+	equal(scape.place, "expanse", "followed too eagerly")
+	world.advance(3.5)
+	equal(playing(), "coral+expanse", "crossfade")
+	world.advance(6)
+	equal(playing(), "coral")
+	world.teleport(player, map.stationPosition("coral") + V3.new(0, 4, 0))
+	world.advance(5)
+	equal(playing(), "station")
 end)
 
 test("touch controls build", function()

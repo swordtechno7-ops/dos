@@ -37,7 +37,7 @@ function Tools.use(slot: number)
 	if ok then
 		Tools.ready[toolId] = { at = os.clock() + result.cooldown, length = result.cooldown }
 		Popups.toast(result.text)
-		Sound.play(if toolId == "tool_sonar" then "sonar" else "success")
+		Sound.play(if toolId == "tool_sonar" then "sonar" else "tool")
 	else
 		Popups.toast(result)
 	end
@@ -83,7 +83,7 @@ function Tools.cycleLight()
 	until index <= 2 or features[MODES[index]]
 	local mode = MODES[index]
 	if Net.call("SetLight", mode) then
-		Sound.play("click")
+		Sound.play("light")
 		if index > 2 then
 			Popups.toast(MODE_NAMES[mode])
 		end

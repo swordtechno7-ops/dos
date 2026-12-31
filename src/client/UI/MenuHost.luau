@@ -32,12 +32,20 @@ function MenuHost.register(name: string, menu: Menu)
 	menus[name] = menu
 end
 
-function MenuHost.close()
+local function shut(): boolean
 	if window then
 		window:Destroy()
 		window, view, creditLabel = nil, nil, nil
 		MenuHost.current = nil
 		MenuHost.Toggled:fire(nil)
+		return true
+	end
+	return false
+end
+
+function MenuHost.close()
+	if shut() then
+		Sound.play("close")
 	end
 end
 
@@ -46,7 +54,7 @@ function MenuHost.open(name: string, parameter: any?)
 	if not menu then
 		return
 	end
-	MenuHost.close()
+	shut()
 	Sound.play("open")
 	local theme = if menu.premium then Theme.Premium else Theme.Deep
 	local frame = Kit.frame({ Name = "Window", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(1010, 624), BackgroundColor3 = theme.back, BackgroundTransparency = 0.03, Active = true, Parent = screen }, { Kit.corner(14), Kit.stroke(theme.line, if menu.premium then 2 else 1) })

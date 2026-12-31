@@ -101,8 +101,33 @@ Each item has upgrade tracks (range, speed, accuracy, zoom, depth, battery and o
 ## 13. Client
 
 `Main.client.luau` starts everything. `Controllers/` handles movement, scanning, camera, creatures, scenery and effects; `UI/` has the HUD, popups and menus. Graphics detail (low, medium, high) scales scenery, creature models, shoals, light shafts and post effects.
-- **Configure:** `UI/Theme.luau` (colours), `Controllers/Input.luau` (keys), `Controllers/Sound.luau` (sounds; `Sound.Ambient` accepts a music ID)
+- **Configure:** `UI/Theme.luau` (colours), `Controllers/Input.luau` (keys), `Config/Audio.luau` (sound levels)
 - **Tests:** `client`, `menu`, `touch`, `graphics`
+
+## 14. Music and sound
+
+`Controllers/Soundscape.luau` decides what should be heard from where the diver is, and `Controllers/Sound.luau` plays and crossfades it.
+
+| Where | Music |
+|---|---|
+| Inside a station | Warm electric piano |
+| Coral Gardens | Kalimba and flute, bright |
+| Blue Expanse, and shallow water anywhere deep | Slow strings, harp and horn |
+| Sunken Forest | Marimba and low flute |
+| Crystal Caverns | Glass bells with long echoes |
+| Lost City | Choir, harp and slow drums |
+| Ember Vents | Driving pulse, drums and brass |
+| Abyssal Trench | Dark drone and distant piano |
+| Hadal Veil | Whole-tone choir and reversed bells |
+
+- Music follows after 2.5 seconds in a new region and crossfades over 5, so swimming along a border does not flip it. Each piece continues where it left off.
+- Low oxygen or going past the depth limit adds a heartbeat layer over any track.
+- Background ambience changes with depth, distant calls depend on the region, and breathing and engine sounds follow what the diver is doing. Fanfares briefly lower the music.
+- Effects and music have separate volumes in Settings.
+- **Depends on:** Movement, Scanner, `Logic/WorldMap`
+- **Configure:** `Audio.luau` (levels, timing, calls) and `AudioIds.luau` (ids). To use your own piece, put its id in `AudioIds.luau`.
+- **Change the compositions:** edit `tools/audio/music.py` or `effects.py`, then run `python3 tools/audio/compose.py coral` (needs numpy and ffmpeg).
+- **Tests:** `music`, `audio`
 
 # Balance
 
@@ -123,5 +148,5 @@ These come from assumptions listed at the top of `tests/economy.luau`, so expect
 
 - Not yet run in live Studio. Physics feel, swimming animation, lighting and frame rate need a human playtest.
 - Models are made from primitive parts. To use your own meshes, replace a body plan in `Build/CreatureBuilder.luau`.
-- Sounds are the ones that ship with Roblox, and there is no music.
+- Music and custom sounds stay silent until their ids are filled in. They were checked by measurement (loudness, clipping, loop seams), not by ear.
 - Submarine movement is simulated by its driver, as is normal on Roblox. The server limits speed but does not re-simulate physics.

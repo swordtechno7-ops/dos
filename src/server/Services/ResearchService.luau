@@ -85,11 +85,11 @@ function ResearchService.start()
 	end)
 	DataService.Loaded:connect(daily)
 
-	Requests.bind("SaveSettings", function(player, profile, detail, volume)
-		if detail % 1 ~= 0 or detail < 1 or detail > 3 or volume < 0 or volume > 1 then
+	Requests.bind("SaveSettings", function(player, profile, detail, volume, music)
+		if detail % 1 ~= 0 or detail < 1 or detail > 3 or volume < 0 or volume > 1 or music < 0 or music > 1 then
 			return false, "Invalid settings."
 		end
-		profile.settings = { detail = detail, volume = math.floor(volume * 20 + 0.5) / 20 }
+		profile.settings = { detail = detail, volume = math.floor(volume * 20 + 0.5) / 20, music = math.floor(music * 20 + 0.5) / 20 }
 		DataService.mark(player, "settings")
 		return true
 	end)

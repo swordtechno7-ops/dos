@@ -1,8 +1,8 @@
 # ABYSSAL
 
-A multiplayer deep-sea exploration RPG for Roblox: 240 species, 8 regions from 80 m to 2,300 m, 5 submarines, 23 pieces of equipment, and a server-authoritative economy. Everything is built from code. There are no assets to upload.
+A multiplayer deep-sea exploration RPG for Roblox: 240 species, 8 regions from 80 m to 2,300 m, 5 submarines, 23 pieces of equipment, and a server-authoritative economy. The world, models and interface are built from code. The only files to upload are the original music and sounds in `audio/`.
 
-**Status:** tested against a simulated Roblox environment (60 automated tests). It has not yet been played in live Roblox Studio, so do the [first playtest](#first-playtest) before publishing.
+**Status:** tested against a simulated Roblox environment (62 automated tests). It has not yet been played in live Roblox Studio, so do the [first playtest](#first-playtest) before publishing.
 
 ## Open it
 
@@ -30,7 +30,11 @@ No other objects are needed. Remotes, terrain, stations, creatures and all inter
 
 1. **Saving:** publish the place, then turn on *Game Settings > Security > Enable Studio Access to API Services*. Without it Studio uses temporary saves and says so in the output.
 2. **Robux shop:** create the passes and Developer Products in Creator Dashboard, then replace each `0` in `src/shared/Config/Monetization.luau` with its ID. Items left at `0` show "Coming soon" and cannot be bought. The `robux` numbers are only a fallback display; Roblox charges the price set in the dashboard.
-3. **Server size:** 12 to 20 players is a sensible starting point. Measure it on a live server.
+3. **Music and sounds:** Roblox only plays audio that has been uploaded, so the 50 files in `audio/` need asset ids. Until then the game has no music and uses Roblox's built-in effects.
+   - *Automatic:* run `tools/audio/upload.py` (Python 3, nothing to install). Its first lines explain how to get the API key. It fills in `src/shared/Config/AudioIds.luau`; then rebuild with Rojo.
+   - *By hand:* import the files with Studio's Asset Manager and paste each id into the `AudioIds` module under `ReplicatedStorage/Abyssal/Config`.
+   - Upload them to the account or group that owns the game, or Roblox will not let the game play them.
+4. **Server size:** 12 to 20 players is a sensible starting point. Measure it on a live server.
 
 ## Controls
 

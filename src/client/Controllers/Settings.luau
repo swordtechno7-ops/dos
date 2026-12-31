@@ -9,13 +9,14 @@ local Input = require(script.Parent.Input)
 local Settings = {}
 Settings.Changed = Signal.new()
 Settings.detail = 3 -- 1 low, 2 medium, 3 high
-Settings.volume = 1
+Settings.volume = 1 -- effects and ambience
+Settings.music = 0.7
 
-function Settings.set(detail: number, volume: number)
-	Settings.detail, Settings.volume = detail, volume
+function Settings.set(key: string, value: number)
+	(Settings :: any)[key] = value
 	Settings.Changed:fire()
 	task.spawn(function()
-		Net.call("SaveSettings", detail, volume)
+		Net.call("SaveSettings", Settings.detail, Settings.volume, Settings.music)
 	end)
 end
 
@@ -23,7 +24,7 @@ function Settings.start()
 	local saved = ClientState.profile.settings
 	-- Phones and tablets never start above medium detail.
 	Settings.detail = if Input.Touch then math.min(saved.detail, 2) else saved.detail
-	Settings.volume = saved.volume
+	Settings.volume, Settings.music = saved.volume, saved.music
 	Settings.Changed:fire()
 end
 

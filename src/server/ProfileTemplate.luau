@@ -37,7 +37,7 @@ ProfileTemplate.Default = {
 	expeditionsDone = {},
 	surveys = {}, -- [regionId] = milestones already paid
 	daily = { day = 0, streak = 0 },
-	settings = { detail = 3, volume = 1 },
+	settings = { detail = 3, volume = 1, music = 0.7 },
 	achievements = {},
 	cosmetics = { owned = {}, equipped = {} },
 	loadouts = {},

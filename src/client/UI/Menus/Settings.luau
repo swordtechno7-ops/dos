@@ -31,18 +31,21 @@ return {
 			local row = choices(2)
 			for level, entry in DETAIL do
 				Kit.button(theme, entry[1], if Settings.detail == level then "primary" else "quiet", function()
-					Settings.set(level, Settings.volume)
+					Settings.set("detail", level)
 					self.refresh()
 				end, { Size = UDim2.fromOffset(128, 42), LayoutOrder = level, Parent = row })
 			end
 			Kit.text(DETAIL[Settings.detail][2], 14, theme.muted, { TextWrapped = true, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 3, Parent = left })
-			heading(left, "Volume", 4)
-			local volumes = choices(5)
-			for index, volume in { 0, 0.35, 0.7, 1 } do
-				Kit.button(theme, if volume == 0 then "Off" else string.format("%d%%", volume * 100), if math.abs(Settings.volume - volume) < 0.05 then "primary" else "quiet", function()
-					Settings.set(Settings.detail, volume)
-					self.refresh()
-				end, { Size = UDim2.fromOffset(94, 42), LayoutOrder = index, Parent = volumes })
+			for index, entry in { { "Effects volume", "volume" }, { "Music volume", "music" } } do
+				local key = entry[2]
+				heading(left, entry[1], 2 + index * 2)
+				local volumes = choices(3 + index * 2)
+				for order, volume in { 0, 0.35, 0.7, 1 } do
+					Kit.button(theme, if volume == 0 then "Off" else string.format("%d%%", volume * 100), if math.abs((Settings :: any)[key] - volume) < 0.05 then "primary" else "quiet", function()
+						Settings.set(key, volume)
+						self.refresh()
+					end, { Size = UDim2.fromOffset(94, 42), LayoutOrder = order, Parent = volumes })
+				end
 			end
 
 			heading(right, "Controls", 1)

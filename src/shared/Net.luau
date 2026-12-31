@@ -56,7 +56,7 @@ Net.Requests = {
 	RerollContracts = {},
 	StartExpedition = { "string" },
 	AbandonExpedition = {},
-	SaveSettings = { "number", "number" },
+	SaveSettings = { "number", "number", "number" },
 	-- Robux
 	PromptPass = { "string" },
 	PromptProduct = { "string" },

@@ -126,7 +126,7 @@ function handlers.discovery(info)
 			end
 			return built.model
 		end,
-		sound = if species.rarity >= 4 then "rare" else "discovery",
+		sound = if species.rarity >= 6 then "legendary" elseif info.variant then "prismatic" elseif species.rarity >= 4 then "rare" else "discovery",
 		seconds = if species.rarity >= 4 then 6 else 3.6,
 	})
 end
@@ -134,7 +134,7 @@ function handlers.scan(info)
 	local species = Species.ById[info.id]
 	if info.variant then
 		Popups.card({
-			first = true, kicker = "PRISMATIC VARIANT", title = species.name, text = "One animal in eighty carries this colouring.", color = Color3.fromHex("FFB3F5"), reward = amounts(info), sound = "rare", seconds = 5,
+			first = true, kicker = "PRISMATIC VARIANT", title = species.name, text = "One animal in eighty carries this colouring.", color = Color3.fromHex("FFB3F5"), reward = amounts(info), sound = "prismatic", seconds = 5,
 			preview = function()
 				local built = CreatureBuilder.build(species.id)
 				CreatureBuilder.prismatic(built)
@@ -150,9 +150,11 @@ function handlers.photo(info)
 	Popups.toast(string.format("%s: %s  (%d%%)\n%s", if info.first then "First photograph" else "Photograph", species.name, info.quality * 100, amounts(info)), Color3.fromHex(Rarity[species.rarity].color))
 end
 function handlers.sample(info)
+	Sound.play("sample")
 	Popups.toast("Tissue sample: " .. Species.ById[info.id].name .. "\n" .. amounts(info), Theme.Good)
 end
 function handlers.mineral(info)
+	Sound.play("mineral")
 	Popups.toast(info.count .. " x " .. Minerals.ById[info.id].name .. "\n" .. amounts(info), Color3.fromHex(Minerals.ById[info.id].color))
 end
 function handlers.map(info)
@@ -160,11 +162,11 @@ function handlers.map(info)
 end
 function handlers.landmark(info)
 	local landmark = Landmarks.ById[info.id]
-	Popups.card({ kicker = "LOCATION DISCOVERED", title = landmark.name, text = landmark.desc, color = Color3.fromHex("F2CF7C"), reward = amounts(info), seconds = 5 })
+	Popups.card({ kicker = "LOCATION DISCOVERED", title = landmark.name, text = landmark.desc, color = Color3.fromHex("F2CF7C"), reward = amounts(info), seconds = 5, sound = "landmark" })
 end
 function handlers.relic(info)
 	local relic = Relics.ById[info.id]
-	Popups.card({ kicker = "RELIC RECOVERED  /  " .. relic.set:upper(), title = relic.name, text = relic.desc, color = Color3.fromHex(relic.color), reward = amounts(info), seconds = 5, sound = "rare" })
+	Popups.card({ kicker = "RELIC RECOVERED  /  " .. relic.set:upper(), title = relic.name, text = relic.desc, color = Color3.fromHex(relic.color), reward = amounts(info), seconds = 5, sound = "relic" })
 end
 function handlers.station(info)
 	local region = WorldMap.RegionById[info.id]
@@ -172,35 +174,35 @@ function handlers.station(info)
 end
 function handlers.region(info)
 	local region = WorldMap.RegionById[info.id]
-	Popups.card({ kicker = "REGION UNLOCKED", title = region.name, text = region.blurb, color = Color3.fromHex(region.accent), reward = "Recommended: " .. region.recommended, seconds = 6, sound = "rare" })
+	Popups.card({ kicker = "REGION UNLOCKED", title = region.name, text = region.blurb, color = Color3.fromHex(region.accent), reward = "Recommended: " .. region.recommended, seconds = 6, sound = "expedition" })
 end
 function handlers.rank(info)
 	local rank = Ranks[info.rank]
-	Popups.card({ kicker = "RANK UP", title = rank.name, text = "Unlocked: " .. table.concat(rank.unlocks, ", "), color = Color3.fromHex(rank.color), reward = amounts(info), seconds = 6, sound = "rare" })
+	Popups.card({ kicker = "RANK UP", title = rank.name, text = "Unlocked: " .. table.concat(rank.unlocks, ", "), color = Color3.fromHex(rank.color), reward = amounts(info), seconds = 6, sound = "rank_up" })
 end
 function handlers.achievement(info)
 	for _, achievement in Achievements do
 		if achievement.id == info.id then
-			Popups.card({ kicker = "ACHIEVEMENT", title = achievement.name, text = achievement.desc, color = Theme.Credits, reward = amounts(info) })
+			Popups.card({ kicker = "ACHIEVEMENT", title = achievement.name, text = achievement.desc, color = Theme.Credits, reward = amounts(info), sound = "achievement" })
 		end
 	end
 end
 function handlers.survey(info)
 	local region = WorldMap.RegionById[info.id]
-	Popups.card({ kicker = "REGION SURVEY", title = info.count .. " species registered", text = if info.count == 30 then "The " .. region.name .. " is fully documented." else "Survey of the " .. region.name .. " is under way.", color = Color3.fromHex(region.accent), reward = amounts(info), seconds = 5, sound = "rare" })
+	Popups.card({ kicker = "REGION SURVEY", title = info.count .. " species registered", text = if info.count == 30 then "The " .. region.name .. " is fully documented." else "Survey of the " .. region.name .. " is under way.", color = Color3.fromHex(region.accent), reward = amounts(info), seconds = 5, sound = "expedition" })
 end
 function handlers.mastery(info)
 	local species = Species.ById[info.id]
-	Popups.card({ kicker = "SPECIES MASTERED", title = species.name, text = "Your field notes on this species are complete.", color = Color3.fromHex(Rarity[species.rarity].color), reward = amounts(info) })
+	Popups.card({ kicker = "SPECIES MASTERED", title = species.name, text = "Your field notes on this species are complete.", color = Color3.fromHex(Rarity[species.rarity].color), reward = amounts(info), sound = "achievement" })
 end
 function handlers.daily(info)
-	Popups.card({ kicker = "DAILY RESEARCH GRANT", title = "Day " .. info.count, text = "Come back tomorrow to keep your streak. The grant grows until day 7 and with your rank.", color = Theme.Credits, reward = amounts(info), seconds = 5 })
+	Popups.card({ kicker = "DAILY RESEARCH GRANT", title = "Day " .. info.count, text = "Come back tomorrow to keep your streak. The grant grows until day 7 and with your rank.", color = Theme.Credits, reward = amounts(info), seconds = 5, sound = "achievement" })
 end
 function handlers.contract(info)
-	Popups.card({ kicker = "CONTRACT COMPLETE", title = info.title, text = "Payment has been transferred.", color = Theme.Good, reward = amounts(info) })
+	Popups.card({ kicker = "CONTRACT COMPLETE", title = info.title, text = "Payment has been transferred.", color = Theme.Good, reward = amounts(info), sound = "achievement" })
 end
 function handlers.expedition(info)
-	Popups.card({ kicker = "EXPEDITION COMPLETE", title = info.title, text = if info.item then "Received: " .. info.item else "Your findings have been published.", color = Color3.fromHex("FF6FB5"), reward = amounts(info), seconds = 6, sound = "rare" })
+	Popups.card({ kicker = "EXPEDITION COMPLETE", title = info.title, text = if info.item then "Received: " .. info.item else "Your findings have been published.", color = Color3.fromHex("FF6FB5"), reward = amounts(info), seconds = 6, sound = "expedition" })
 end
 
 local STYLES = { info = theme.accent, error = Theme.Bad, robux = Theme.Credits, mission = Color3.fromHex("FF6FB5"), anomaly = Color3.fromHex("E27BFF") } :: { [string]: Color3 }
@@ -228,11 +230,11 @@ function Popups.start(gui: ScreenGui)
 end
 
 -- Shows the outcome of a request as a toast.
-function Popups.result(ok: boolean, message: any)
+function Popups.result(ok: boolean, message: any, sound: string?)
 	if type(message) == "string" and message ~= "" then
 		Popups.toast(message, if ok then Theme.Good else Theme.Bad)
 	end
-	Sound.play(if ok then "success" else "error")
+	Sound.play(if ok then sound or "success" else "error")
 end
 
 return Popups

@@ -18,7 +18,7 @@ function Shared.request(name: string, ...: any)
 	local arguments = table.pack(...)
 	task.spawn(function()
 		local ok, result = Net.call(name, table.unpack(arguments, 1, arguments.n))
-		Popups.result(ok, result)
+		Popups.result(ok, result, if name:find("^Buy") then "purchase" elseif name:find("Equip") or name == "ApplyLoadout" then "equip" else nil)
 		MenuHost.refresh()
 	end)
 end

@@ -21,6 +21,7 @@ local Scanner = require(Controllers.Scanner)
 local Settings = require(Controllers.Settings)
 local Effects = require(Controllers.Effects)
 local Sound = require(Controllers.Sound)
+local Soundscape = require(Controllers.Soundscape)
 local Tools = require(Controllers.Tools)
 local Hud = require(UI.Hud)
 local Kit = require(UI.Kit)
@@ -55,7 +56,7 @@ end
 ClientState.start()
 Input.start()
 Settings.Changed:connect(function()
-	Sound.volume = Settings.volume
+	Sound.volume, Sound.music = Settings.volume, Settings.music
 end)
 Settings.start()
 Sound.start()
@@ -70,6 +71,7 @@ Popups.start(screen("AbyssalPopups", 20))
 Scanner.start()
 PhotoCamera.start()
 Tools.start()
+Soundscape.start()
 Hud.start(screen("AbyssalHud", 5))
 MenuHost.start(screen("AbyssalMenus", 10))
 
@@ -127,6 +129,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	Scanner.update(dt)
 	Tools.update(dt)
 	Hud.update(dt)
+	Soundscape.update(dt)
 end)
 
 -- Lift the curtain once the seabed near the spawn has been generated.
