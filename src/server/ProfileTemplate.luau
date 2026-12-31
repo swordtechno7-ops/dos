@@ -43,6 +43,7 @@ ProfileTemplate.Default = {
 	loadouts = {},
 	passes = {}, -- last known ownership; always re-checked with Roblox on join
 	receipts = {}, -- processed Developer Product purchase IDs, newest last
+	tips = { count = 0, robux = 0 },
 	stats = {
 		scans = 0, photos = 0, perfectPhotos = 0, samples = 0, species = 0, rares = 0, exotics = 0,
 		legendaries = 0, mythicals = 0, maxDepth = 0, landmarks = 0, relics = 0, minerals = 0,

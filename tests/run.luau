@@ -216,16 +216,37 @@ test("references between configs resolve", function()
 		end
 	end
 	local Monetization = world.shared("Config", "Monetization")
+	local Shop = world.shared("Logic", "Shop")
 	local passes = {}
 	for _, pass in Monetization.Passes do
 		passes[pass.key] = true
 	end
 	for _, cosmetic in Cosmetics.List do
-		if cosmetic.source.product then
-			expect(Monetization.CosmeticProducts[cosmetic.id], cosmetic.name .. " has no product entry")
-		end
 		expect(not cosmetic.source.pass or passes[cosmetic.source.pass], cosmetic.name .. " pass")
 	end
+	-- Everything on sale has a slot in Studio and an entry, with its icon, in the publishing kit.
+	local slots = Harness.kit.slots
+	local kit = {}
+	for _, entry in Harness.kit.shop do
+		kit[entry.key] = entry
+	end
+	local names, count = {}, 0
+	for _, list in { Monetization.Passes, Monetization.Products } do
+		for _, entry in list do
+			local name = Shop.normalize(entry.name)
+			expect(not names[name], "Two items are called " .. entry.name)
+			names[name] = true
+			expect(slots[entry.key], entry.key .. " is missing from ShopIds.model.json")
+			local listed = kit[entry.key]
+			expect(listed and listed.name == entry.name and listed.robux == entry.robux and listed.desc == entry.desc, entry.key .. " differs in publish/shop.json; run tools/publish/catalog.luau")
+			expect(Harness.kit.icons[entry.key .. ".png"], entry.key .. " has no icon")
+			count += 1
+		end
+	end
+	for _ in slots do
+		count -= 1
+	end
+	equal(count, 0, "slots without an item")
 end)
 
 test("regions can be entered with equipment sold before them", function()
@@ -900,13 +921,17 @@ print("Robux")
 local function monetized(options)
 	local world = Harness.new(options or {})
 	local Monetization = world.shared("Config", "Monetization")
-	for index, pack in Monetization.Credits do
-		pack.id = 100 + index
+	local holder = world.shared("Logic", "Shop").holder()
+	if not (options and options.products) then
+		for index, pack in Monetization.Credits do
+			holder:SetAttribute(pack.key, 100 + index)
+		end
+		holder:SetAttribute("skin_sub_orca", 301)
+		holder:SetAttribute("tip_large", 401)
 	end
 	for index, pass in Monetization.Passes do
-		pass.id = 200 + index
+		holder:SetAttribute(pass.key, 200 + index)
 	end
-	Monetization.CosmeticProducts.skin_sub_orca = 301
 	world.shared("Logic", "WorldMap").Radius = 1
 	world.start()
 	world.advance(0.5)
@@ -914,10 +939,10 @@ local function monetized(options)
 	world.advance(3)
 	return world, player, world.service("DataService").get(player)
 end
-local function receipt(world, id, product)
+local function receipt(world, id, product, spent)
 	local decision
 	Harness.task.spawn(function()
-		decision = world.services.MarketplaceService.ProcessReceipt({ PlayerId = 1, ProductId = product, PurchaseId = id })
+		decision = world.services.MarketplaceService.ProcessReceipt({ PlayerId = 1, ProductId = product, PurchaseId = id, CurrencySpent = spent })
 	end)
 	world.advance(20)
 	return decision
@@ -963,6 +988,67 @@ test("cosmetic products unlock, and duplicates are compensated", function()
 	equal(profile.credits, 250 + 7500)
 end)
 
+test("receipt products are found by name", function()
+	local world, player, profile = monetized({ products = {
+		{ { Name = "2500 credits", ProductId = 9001 }, { Name = "Unrelated", ProductId = 9002 }, { Name = "Broken" } },
+		{ { Name = "ORCA Submarine Skin", ProductId = 9003 } },
+	} })
+	local Shop = world.shared("Logic", "Shop")
+	equal(Shop.id("credits_2500"), 9001)
+	equal(Shop.id("skin_sub_orca"), 9003, "second page")
+	equal(Shop.id("credits_500"), 0)
+	equal(world.call(player, "PromptProduct", "credits_500"), false, "not on sale")
+	equal(world.call(player, "PromptProduct", "vip"), false, "a pass is not a product")
+	equal(world.call(player, "PromptProduct", "credits_2500"), true)
+	equal(world.prompts[1].id, 9001)
+	equal(receipt(world, "n1", 9001), Decision.PurchaseGranted)
+	equal(profile.credits, 2750)
+	equal(receipt(world, "n2", 9002), Decision.NotProcessedYet, "unrelated product")
+	equal(profile.credits, 2750)
+	-- A product created while this server is running.
+	table.insert(world.products, { { Name = "500 Credits", ProductId = 9004 } })
+	equal(receipt(world, "n3", 9004), Decision.PurchaseGranted)
+	equal(profile.credits, 3250)
+end)
+
+test("a receipt waits when Roblox cannot list the products", function()
+	local world, _, profile = monetized({ products = {} })
+	world.products = { { { Name = "500 Credits", ProductId = 9004 } } }
+	world.productsOffline = true
+	equal(receipt(world, "o1", 9004), Decision.NotProcessedYet)
+	equal(profile.credits, 250)
+	world.productsOffline = false
+	equal(receipt(world, "o1", 9004), Decision.PurchaseGranted)
+	equal(profile.credits, 750)
+end)
+
+test("tips give thanks and nothing else", function()
+	local world, _, profile = monetized()
+	equal(receipt(world, "t1", 401, 360), Decision.PurchaseGranted)
+	equal(receipt(world, "t1", 401, 360), Decision.PurchaseGranted)
+	equal(profile.tips.count, 1)
+	equal(profile.tips.robux, 360, "what was really paid")
+	equal(profile.cosmetics.owned.title_patron, true)
+	equal(profile.cosmetics.equipped.title, "title_patron")
+	equal(profile.credits, 250, "tips must not give Credits")
+	profile.cosmetics.equipped.title = "title_naturalist"
+	receipt(world, "t2", 401)
+	equal(profile.tips.count, 2)
+	equal(profile.cosmetics.equipped.title, "title_naturalist", "a chosen title was replaced")
+end)
+
+test("test purchases exist only in Studio", function()
+	for _, studio in { true, false } do
+		local world, player, profile = monetized({ studio = studio })
+		local service = world.service("MonetizationService")
+		Harness.task.spawn(service.simulate, player, "credits_500")
+		Harness.task.spawn(service.simulate, player, "vip")
+		world.advance(20)
+		equal(profile.credits, if studio then 750 else 250)
+		equal(profile.passes.vip == true, studio)
+	end
+end)
+
 test("passes come from Roblox, not the client or the save", function()
 	local world, player, profile = monetized({ store = { player_1 = { data = { passes = { vip = true }, cosmetics = { owned = {}, equipped = { title = "title_vip" } } } } } })
 	equal(profile.passes.vip, nil, "revoked pass")
@@ -976,7 +1062,7 @@ end)
 print("Client")
 -- Client ---------------------------------------------------------------------------------------
 
-local MENUS = { "Shop", "Sell", "Database", "Inventory", "Submarines", "Upgrades", "Missions", "Map", "Profile", "Wardrobe", "Robux" }
+local MENUS = { "Shop", "Sell", "Database", "Inventory", "Submarines", "Upgrades", "Missions", "Map", "Profile", "Wardrobe", "Robux", "TipJar" }
 
 local function texts(root)
 	local list = {}
@@ -1027,6 +1113,21 @@ test("client starts, shows the HUD and draws the world", function()
 	world.keys.Space = true
 	world.advance(1)
 	expect(player.Character.HumanoidRootPart.LinearVelocity.VectorVelocity.Y > 10, "Space should rise")
+end)
+
+test("how to play shows every tip with real keys", function()
+	local world, player = joined()
+	local gui = world.client(player)
+	world.press("H")
+	world.advance(0.2)
+	for _, section in world.shared("Config", "Tips") do
+		button(gui.AbyssalMenus, section.name).Activated:fire()
+		local shown = texts(gui.AbyssalMenus)
+		for _, tip in section.list do
+			expect(shown:find(tip[1], 1, true), section.name .. ": " .. tip[1])
+		end
+		expect(not shown:find("[{}]"), "unfilled key in " .. section.name)
+	end
 end)
 
 test("every menu opens, and every tab and card works", function()

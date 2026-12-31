@@ -4,11 +4,17 @@
 --  * Developer Products: ProcessReceipt is the only place that grants anything. The purchase ID and the
 --    goods are written in the same save, and PurchaseGranted is returned only after that save is
 --    confirmed, so a retry can never pay out twice and a crash can never lose a purchase.
+--  * Product IDs are found by asking Roblox for this experience's products and matching their names.
+local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage").Abyssal
 local Cosmetics = require(Shared.Config.Cosmetics)
 local Monetization = require(Shared.Config.Monetization)
+local Net = require(Shared.Net)
+local Shop = require(Shared.Logic.Shop)
+local Util = require(Shared.Util)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local InventoryService = require(script.Parent.InventoryService)
@@ -19,41 +25,121 @@ local RECEIPT_HISTORY = 300
 
 local MonetizationService = {}
 
-type Grant = (player: Player, profile: any) -> string
-local grants: { [number]: Grant } = {}
+-- Hands over the goods. Returns the message for the buyer and an optional one for the whole server.
+type Grant = (player: Player, profile: any, receipt: any) -> (string, string?)
+local grants: { [string]: Grant } = {} -- by key
+local keyByProduct: { [number]: string } = {} -- every known product ID
 local passByKey: { [string]: any } = {}
-local passById: { [number]: any } = {}
 
 for _, pack in Monetization.Credits do
-	if pack.id ~= 0 then
-		grants[pack.id] = function(player)
-			CurrencyService.add(player, pack.credits, true)
-			return pack.credits .. " Credits added. Thank you!"
+	grants[pack.key] = function(player: Player, _profile: any, _receipt: any): (string, string?)
+		CurrencyService.add(player, pack.credits, true)
+		return Util.comma(pack.credits) .. " Credits added. Thank you!", nil
+	end
+end
+for _, cosmetic in Cosmetics.List do
+	if cosmetic.source.product then
+		grants[cosmetic.id] = function(player: Player, profile: any, _receipt: any): (string, string?)
+			if profile.cosmetics.owned[cosmetic.id] then
+				CurrencyService.add(player, Monetization.DuplicateCosmeticCredits, true)
+				return "You already owned " .. cosmetic.name .. ", so you received Credits instead.", nil
+			end
+			profile.cosmetics.owned[cosmetic.id] = true
+			profile.cosmetics.equipped[cosmetic.slot] = cosmetic.id
+			DataService.mark(player, "cosmetics")
+			InventoryService.CosmeticsChanged:fire(player, cosmetic.slot)
+			return cosmetic.name .. " unlocked. Thank you!", nil
 		end
 	end
 end
-for cosmeticId, productId in Monetization.CosmeticProducts do
-	if productId ~= 0 then
-		grants[productId] = function(player, profile)
-			local cosmetic = Cosmetics.ById[cosmeticId]
-			if profile.cosmetics.owned[cosmeticId] then
-				CurrencyService.add(player, Monetization.DuplicateCosmeticCredits, true)
-				return "You already owned " .. cosmetic.name .. ", so you received Credits instead."
+for _, tip in Monetization.Tips do
+	grants[tip.key] = function(player: Player, profile: any, receipt: any): (string, string?)
+		local first = profile.tips.count == 0
+		profile.tips.count += 1
+		profile.tips.robux += tonumber(receipt.CurrencySpent) or tip.robux
+		DataService.mark(player, "tips")
+		if first then
+			ProgressService.grantCosmetic(player, Monetization.TipTitle)
+			if not profile.cosmetics.equipped.title then
+				profile.cosmetics.equipped.title = Monetization.TipTitle
+				DataService.mark(player, "cosmetics")
+				InventoryService.CosmeticsChanged:fire(player, "title")
 			end
-			profile.cosmetics.owned[cosmeticId] = true
-			profile.cosmetics.equipped[cosmetic.slot] = cosmeticId
-			DataService.mark(player, "cosmetics")
-			InventoryService.CosmeticsChanged:fire(player, cosmetic.slot)
-			return cosmetic.name .. " unlocked. Thank you!"
 		end
+		return if first then "Thank you! The Patron title is now in your wardrobe." else "Thank you for another tip!", player.DisplayName .. " left a " .. tip.name .. " in the Tip Jar. Thank you!"
 	end
 end
 for _, pass in Monetization.Passes do
 	passByKey[pass.key] = pass
-	if pass.id ~= 0 then
-		passById[pass.id] = pass
+end
+
+local function learnIds()
+	for _, product in Monetization.Products do
+		local id = Shop.id(product.key)
+		if id ~= 0 then
+			keyByProduct[id] = product.key
+		end
 	end
 end
+
+-- Matches this experience's Developer Products to the shop by name. An ID typed into ShopIds wins, but
+-- receipts for a product with a matching name are honoured either way.
+local function detect(): boolean
+	local ok, problem = pcall(function()
+		local keyByName: { [string]: string } = {}
+		for _, product in Monetization.Products do
+			keyByName[Shop.normalize(product.name)] = product.key
+		end
+		local pages = MarketplaceService:GetDeveloperProductsAsync()
+		while true do
+			for _, entry: any in pages:GetCurrentPage() do
+				local id, name = tonumber(entry.ProductId), entry.Name or entry.DisplayName or entry.displayName
+				local key = if id and type(name) == "string" then keyByName[Shop.normalize(name)] else nil
+				if id and key then
+					keyByProduct[id] = key
+					if Shop.id(key) == 0 then
+						Shop.holder():SetAttribute(key, id)
+					end
+				end
+			end
+			if pages.IsFinished then
+				break
+			end
+			pages:AdvanceToNextPageAsync()
+		end
+	end)
+	if not ok and RunService:IsStudio() then
+		warn("[ABYSSAL] Could not read this experience's Developer Products: " .. tostring(problem))
+	end
+	return ok
+end
+
+-- Studio only: says in the output what is still missing.
+local function report()
+	local missing = {}
+	for _, list in { Monetization.Passes :: { any }, Monetization.Products :: { any } } do
+		for _, entry in list do
+			if Shop.id(entry.key) == 0 then
+				table.insert(missing, entry.name)
+			end
+		end
+	end
+	local total = #Monetization.Passes + #Monetization.Products
+	print(string.format("[ABYSSAL] Robux shop: %d of %d items are on sale.", total - #missing, total))
+	if #missing > 0 then
+		print("[ABYSSAL] Not connected yet: " .. table.concat(missing, ", "))
+	end
+end
+
+local function grantFor(productId: number): Grant?
+	if not keyByProduct[productId] then
+		detect() -- created after this server started, or the first lookup has not finished
+	end
+	local key = keyByProduct[productId]
+	return if key then grants[key] else nil
+end
+
+local simulations = 0
 
 local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 	local notYet = Enum.ProductPurchaseDecision.NotProcessedYet
@@ -62,15 +148,18 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 	if not player or not profile then
 		return notYet -- Roblox will call again when they rejoin
 	end
-	local grant = grants[receipt.ProductId]
+	local grant = grantFor(receipt.ProductId)
 	if not grant then
-		warn("[ABYSSAL] No handler for product " .. tostring(receipt.ProductId) .. ". Add it to Config/Monetization.")
+		warn("[ABYSSAL] Product " .. tostring(receipt.ProductId) .. " matches nothing in Config/Monetization, so it was not granted.")
 		return notYet
 	end
-	local message: string? = nil
+	if DataService.get(player) ~= profile then
+		return notYet -- left while the product was being looked up
+	end
+	local message: string?, announcement: string? = nil, nil
 	if not table.find(profile.receipts, receipt.PurchaseId) then
 		-- No yielding between these two lines: the goods and the receipt always travel together.
-		message = grant(player, profile)
+		message, announcement = grant(player, profile, receipt)
 		table.insert(profile.receipts, receipt.PurchaseId)
 		while #profile.receipts > RECEIPT_HISTORY do
 			table.remove(profile.receipts, 1)
@@ -82,9 +171,29 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 	if message then
 		ProgressService.notify(player, message, "robux")
 	end
+	if announcement then
+		Net.event("Announce"):FireAllClients(announcement, "FFC94D")
+	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 MonetizationService.processReceipt = processReceipt
+
+-- Studio only: "buys" an item without Roblox. Passes last until the player leaves.
+function MonetizationService.simulate(player: Player, key: string)
+	if not RunService:IsStudio() then
+		return
+	end
+	if passByKey[key] then
+		MonetizationService.setPass(player, key, true)
+		ProgressService.notify(player, passByKey[key].name .. " unlocked (Studio test).", "robux")
+	elseif grants[key] then
+		simulations += 1
+		keyByProduct[-simulations] = key
+		processReceipt({ PlayerId = player.UserId, ProductId = -simulations, PurchaseId = "studio-" .. HttpService:GenerateGUID(false) })
+	else
+		ProgressService.notify(player, "Unknown item. Use a name from ShopIds, such as credits_500, vip or tip_small.", "error")
+	end
+end
 
 local function setPass(player: Player, key: string, owned: boolean)
 	local profile = DataService.get(player)
@@ -103,11 +212,16 @@ local function setPass(player: Player, key: string, owned: boolean)
 	InventoryService.CosmeticsChanged:fire(player, "title")
 end
 
+MonetizationService.setPass = setPass
+
 local function checkPasses(player: Player)
 	for _, pass in Monetization.Passes do
-		if pass.id ~= 0 then
+		local id = Shop.id(pass.key)
+		if id == 0 then
+			setPass(player, pass.key, false) -- not for sale, so only a Studio test can have set it
+		else
 			local ok, owned = pcall(function()
-				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.id)
+				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, id)
 			end)
 			if ok then
 				setPass(player, pass.key, owned)
@@ -117,14 +231,27 @@ local function checkPasses(player: Player)
 end
 
 function MonetizationService.start()
+	learnIds()
 	MarketplaceService.ProcessReceipt = processReceipt
+	task.spawn(function()
+		for attempt = 1, 6 do
+			if detect() then
+				break
+			end
+			task.wait(5 * attempt)
+		end
+		if RunService:IsStudio() then
+			report()
+		end
+	end)
 
 	-- `purchased` comes from Roblox on the server here, not from the client.
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
-		local pass = passById[passId]
-		if purchased and pass then
-			setPass(player, pass.key, true)
-			ProgressService.notify(player, pass.name .. " unlocked. Thank you!", "robux")
+		for _, pass in Monetization.Passes do
+			if purchased and passId == Shop.id(pass.key) then
+				setPass(player, pass.key, true)
+				ProgressService.notify(player, pass.name .. " unlocked. Thank you!", "robux")
+			end
 		end
 	end)
 	DataService.Loaded:connect(checkPasses)
@@ -134,27 +261,25 @@ function MonetizationService.start()
 		if not pass then
 			return false, "Unknown pass."
 		end
-		if pass.id == 0 then
+		if Shop.id(key) == 0 then
 			return false, "This item is not on sale yet."
 		end
 		if profile.passes[key] then
 			return false, "You already own this."
 		end
-		MarketplaceService:PromptGamePassPurchase(player, pass.id)
+		MarketplaceService:PromptGamePassPurchase(player, Shop.id(key))
 		return true
 	end)
 
 	Requests.bind("PromptProduct", function(player, profile, key)
-		local productId = Monetization.CosmeticProducts[key]
-		if productId and profile.cosmetics.owned[key] then
+		if not grants[key] then
+			return false, "Unknown product."
+		end
+		if profile.cosmetics.owned[key] then
 			return false, "You already own this."
 		end
-		for _, pack in Monetization.Credits do
-			if pack.key == key then
-				productId = pack.id
-			end
-		end
-		if not productId or productId == 0 then
+		local productId = Shop.id(key)
+		if productId == 0 then
 			return false, "This item is not on sale yet."
 		end
 		MarketplaceService:PromptProductPurchase(player, productId)

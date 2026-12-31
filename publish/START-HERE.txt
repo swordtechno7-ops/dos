@@ -1,0 +1,116 @@
+ABYSSAL: HOW TO PUBLISH
+=======================
+
+What is in this folder
+  ABYSSAL.rbxl             the game
+  setup.py                 creates the Robux shop and Tip Jar and uploads the music for you
+  shop.json, icons/        what the shop sells, with prices and pictures
+  audio/                   55 music and sound files
+  store/                   game icon, 4 thumbnails, name and description
+
+You need a computer with Roblox Studio (free, create.roblox.com).
+
+
+STEP 1  PUT THE GAME ON ROBLOX (it stays private)
+  1. Open ABYSSAL.rbxl in Roblox Studio.
+  2. File > Publish to Roblox > create a new game. Name it ABYSSAL.
+  3. Open Game Settings (called Experience Settings in some versions) > Security.
+     Turn on "Enable Studio Access to API Services" and save. Saving progress needs this in Studio.
+  4. Press Play and test it. Your progress should still be there after you stop and play again.
+
+
+STEP 2  TURN ON THE ROBUX SHOP, TIP JAR AND MUSIC
+
+  WAY A: the script (about 10 minutes, does everything)
+  1. Install Python from python.org. On Windows, tick "Add python.exe to PATH".
+  2. Create an API key: create.roblox.com/dashboard/credentials > Create API Key.
+       - Add these three, each with read AND write: Game Passes, Developer Products, Assets.
+       - Select your ABYSSAL game where it asks for one.
+       - Accepted IP addresses: your own address, or 0.0.0.0/0 to allow any.
+     Treat the key like a password. Never send it to anyone, and delete it when you are done.
+  3. Double-click setup.py. Paste the link of your game, then the key.
+     It lists every item and price and asks before it creates anything.
+  4. It writes the file paste-into-studio.txt. In Studio choose View > Command Bar, paste that one line,
+     press Enter, then File > Publish to Roblox.
+  If it stops halfway, start it again. It never creates the same item twice.
+
+  WAY B: by hand (no Python)
+  1. create.roblox.com > your game > Monetization > Passes. Create these five:
+
+  VIP Explorer                        499 Robux   icons/vip.png
+  Extra Storage                       249 Robux   icons/storage.png
+  Explorer Pack                       349 Robux   icons/explorer.png
+  Premium Customization               199 Robux   icons/customization.png
+  Extra Equipment Loadouts            149 Robux   icons/loadouts.png
+
+  2. Monetization > Developer Products. Create these with EXACTLY these names. The game finds them by name,
+     so there are no IDs to copy:
+
+  500 Credits                          25 Robux   icons/credits_500.png
+  2,500 Credits                        99 Robux   icons/credits_2500.png
+  7,500 Credits                       249 Robux   icons/credits_7500.png
+  20,000 Credits                      549 Robux   icons/credits_20000.png
+  50,000 Credits                     1199 Robux   icons/credits_50000.png
+  Orca Submarine Skin                 149 Robux   icons/skin_sub_orca.png
+  Supernova Submarine Skin            249 Robux   icons/skin_sub_nova.png
+  Bioluminescent Suit Skin            199 Robux   icons/skin_suit_biolume.png
+  Prism Camera Skin                    99 Robux   icons/skin_camera_prism.png
+  Ember Wake Light Effect             149 Robux   icons/fx_ember.png
+  Angler Lure Accessory               129 Robux   icons/acc_halo.png
+  Luminous Dance Emote                 99 Robux   icons/emote_dance.png
+  Jelly Tank Station Decoration       149 Robux   icons/decor_jelly.png
+  Kind Tip                             25 Robux   icons/tip_small.png
+  Generous Tip                        100 Robux   icons/tip_medium.png
+  Captain's Tip                       400 Robux   icons/tip_large.png
+  Legendary Tip                      1000 Robux   icons/tip_huge.png
+
+  3. Passes do need their IDs. In Studio, open ReplicatedStorage > Abyssal > ShopIds. In Properties, under
+     Attributes, type the ID of each pass:
+
+  vip             VIP Explorer
+  storage         Extra Storage
+  explorer        Explorer Pack
+  customization   Premium Customization
+  loadouts        Extra Equipment Loadouts
+
+     Leave everything else there at 0.
+  4. Music: import the audio folder with Studio's Asset Manager, then type each ID into the AudioIds module in
+     ReplicatedStorage > Abyssal > Config. Use the account or group that owns the game.
+  5. File > Publish to Roblox.
+
+  CHECK IT
+  Press Play in Studio and open View > Output. You should see:
+     [ABYSSAL] Robux shop: 22 of 22 items are on sale.
+  If not, the next line names what is missing. Then buy something in the Robux Shop and the Tip Jar.
+  Purchases made while testing in Studio are free. In the real game they cost real Robux, also for you.
+  To try the rewards before any item exists, type in the Studio chat:
+     /abyss buy credits_2500       /abyss buy vip       /abyss buy tip_large
+
+
+STEP 3  MAKE IT LOOK GOOD
+  On create.roblox.com, open your game:
+  1. Name, description and genre: copy them from store/description.txt.
+  2. Icon: store/icon.png. Thumbnails: the four pictures in store/.
+     They were drawn from the game's own models, outside Roblox. Replace them with real screenshots when you can.
+  3. Devices: computer, phone, tablet and console. Test the phone view in Studio first (Test > Device).
+  4. Server size: 12 to 20 players.
+
+
+STEP 4  LET PEOPLE IN
+  1. Turn on 2-Step Verification for your Roblox account and complete Roblox's age check.
+  2. Invite a few friends as early testers first. Look for errors, lag and anything confusing.
+  3. Fill in the maturity questions truthfully. For this game:
+       - no weapons, fighting, blood, romance, alcohol or gambling games
+       - divers can run out of oxygen and are then rescued; some deep areas are dark and a little scary
+       - it sells optional items for Robux, including Credits, and accepts tips
+       - animals and rare variants appear at random, but nobody pays for a chance at them
+       - swapping contract offers costs Credits and gives new random offers. Mention this if you are asked about
+         paid random items, because Credits can be bought
+  4. Set the game to Public.
+  Roblox changed these rules several times in 2026. Reaching players under 16 needs extra steps, such as ID
+  verification. Trust what Creator Dashboard shows you if it differs from this text.
+
+
+UPDATING THE GAME LATER
+  A new ABYSSAL.rbxl does not know your IDs. Keep paste-into-studio.txt and paste its line again after opening
+  the new file. Then use File > Publish to Roblox As and choose the same game. Players keep their progress.

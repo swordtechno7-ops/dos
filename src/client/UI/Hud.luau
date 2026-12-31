@@ -62,7 +62,7 @@ end
 
 local MENUS = {
 	{ "Inventory", "Inventory" }, { "Database", "Database" }, { "Map", "Map" }, { "Missions", "Missions" },
-	{ "Shop", "Shop" }, { "Submarines", "Subs" }, { "Sell", "Sell" }, { "Profile", "Stats" },
+	{ "Shop", "Shop" }, { "Submarines", "Subs" }, { "Sell", "Sell" }, { "Profile", "Stats" }, { "Guide", "How to Play" }, { "Upgrades", "Upgrades" },
 }
 
 local function buildIdentity(gui: ScreenGui)
@@ -74,7 +74,7 @@ local function buildIdentity(gui: ScreenGui)
 	local _, set = Kit.meter(theme.raised, theme.accent, { Position = UDim2.fromOffset(16, 82), Size = UDim2.fromOffset(232, 8), Parent = card })
 	setters.xp = set
 
-	local menu = group(gui, "Menu", Vector2.zero, UDim2.fromOffset(14, 124), UDim2.fromOffset(264, 184))
+	local menu = group(gui, "Menu", Vector2.zero, UDim2.fromOffset(14, 124), UDim2.fromOffset(264, 222))
 	-- Sits under the identity card at every scale.
 	frames.Identity:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		menu.Position = UDim2.fromOffset(14, 20 + frames.Identity.AbsoluteSize.Y)
@@ -92,18 +92,21 @@ local function buildIdentity(gui: ScreenGui)
 	end
 	Kit.button(theme, "Wardrobe", "quiet", function()
 		MenuHost.toggle("Wardrobe")
-	end, { TextSize = 13, Font = Theme.Medium, BackgroundColor3 = theme.back, BackgroundTransparency = GLASS, LayoutOrder = 9, Parent = menu })
+	end, { TextSize = 13, Font = Theme.Medium, BackgroundColor3 = theme.back, BackgroundTransparency = GLASS, LayoutOrder = 11, Parent = menu })
 	Kit.button(theme, "Settings", "quiet", function()
 		MenuHost.toggle("Settings")
-	end, { TextSize = 13, Font = Theme.Medium, BackgroundColor3 = theme.back, BackgroundTransparency = GLASS, LayoutOrder = 10, Parent = menu })
+	end, { TextSize = 13, Font = Theme.Medium, BackgroundColor3 = theme.back, BackgroundTransparency = GLASS, LayoutOrder = 12, Parent = menu })
 	-- Kept apart from the station menus, in its own colours.
-	local premium = group(gui, "Premium", Vector2.zero, UDim2.fromOffset(14, 320), UDim2.fromOffset(264, 38))
+	local premium = group(gui, "Premium", Vector2.zero, UDim2.fromOffset(14, 358), UDim2.fromOffset(264, 38))
 	menu:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		premium.Position = UDim2.fromOffset(14, 32 + frames.Identity.AbsoluteSize.Y + menu.AbsoluteSize.Y)
 	end)
 	Kit.button(Theme.Premium, "Robux Shop", "gold", function()
 		MenuHost.toggle("Robux")
-	end, { TextSize = 14, Size = UDim2.fromScale(1, 1), Parent = premium })
+	end, { TextSize = 14, Size = UDim2.new(1, -96, 1, 0), Parent = premium })
+	Kit.button(Theme.Premium, "Tip Jar", "quiet", function()
+		MenuHost.toggle("TipJar")
+	end, { TextSize = 14, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 90, 1, 0), Parent = premium })
 end
 
 local function buildLocation(gui: ScreenGui)

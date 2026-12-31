@@ -1,0 +1,27 @@
+{
+  "className": "Configuration",
+  "attributes": {
+    "vip": 0,
+    "storage": 0,
+    "explorer": 0,
+    "customization": 0,
+    "loadouts": 0,
+    "credits_500": 0,
+    "credits_2500": 0,
+    "credits_7500": 0,
+    "credits_20000": 0,
+    "credits_50000": 0,
+    "skin_sub_orca": 0,
+    "skin_sub_nova": 0,
+    "skin_suit_biolume": 0,
+    "skin_camera_prism": 0,
+    "fx_ember": 0,
+    "acc_halo": 0,
+    "emote_dance": 0,
+    "decor_jelly": 0,
+    "tip_small": 0,
+    "tip_medium": 0,
+    "tip_large": 0,
+    "tip_huge": 0
+  }
+}

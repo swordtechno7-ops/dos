@@ -3,3 +3,7 @@ sourcemap.json
 *.rbxl.lock
 *.rbxlx.lock
 __pycache__/
+/build/*.zip
+/publish/ids.json
+/publish/ids.tmp
+/publish/paste-into-studio.txt

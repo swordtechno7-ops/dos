@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Abyssal")
 local Net = require(Shared.Net)
+local Tips = require(Shared.Config.Tips)
 local WorldMap = require(Shared.Logic.WorldMap)
 
 local Controllers, UI = script.Parent.Controllers, script.Parent.UI
@@ -26,6 +27,7 @@ local Sound = require(Controllers.Sound)
 local Soundscape = require(Controllers.Soundscape)
 local Tools = require(Controllers.Tools)
 local Hud = require(UI.Hud)
+local Hints = require(UI.Hints)
 local Kit = require(UI.Kit)
 local MenuHost = require(UI.MenuHost)
 local Popups = require(UI.Popups)
@@ -48,6 +50,21 @@ local curtain = Kit.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Col
 })
 Kit.text("ABYSSAL", 64, Theme.Deep.text, { Font = Theme.Bold, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromScale(0, 0.38), Size = UDim2.new(1, 0, 0, 76), Parent = curtain })
 local status = Kit.text("Contacting the research network", 16, Theme.Deep.muted, { TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 0, 0.38, 84), Size = UDim2.new(1, 0, 0, 24), Parent = curtain })
+
+-- A new hint every few seconds while the player waits.
+local hint = Kit.text("", 17, Theme.Deep.text, { TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.88), Size = UDim2.new(0.8, 0, 0, 52), Parent = curtain })
+task.spawn(function()
+	local all: { string } = {}
+	for _, section in Tips do
+		for _, tip in section.list do
+			table.insert(all, tip[2])
+		end
+	end
+	while loading.Parent do
+		hint.Text = "Tip: " .. Hints(all[math.random(#all)])
+		task.wait(6)
+	end
+end)
 
 for _, menu in UI.Menus:GetChildren() do
 	if menu.Name ~= "Shared" then

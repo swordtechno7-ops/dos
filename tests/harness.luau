@@ -498,6 +498,15 @@ local tree = {}
 for _, path in { project.tree.ReplicatedStorage.Abyssal["$path"], project.tree.ServerScriptService.AbyssalServer["$path"], project.tree.StarterPlayer.StarterPlayerScripts.AbyssalClient["$path"] } do
 	tree[path] = snapshot(path)
 end
+-- What the publishing kit says is on sale, for comparison with the game's own lists.
+local kit = { slots = serde.decode("json", fs.readFile("src/shared/ShopIds.model.json")).attributes, shop = {}, icons = {} }
+if fs.isFile("publish/shop.json") then
+	kit.shop = serde.decode("json", fs.readFile("publish/shop.json"))
+end
+for _, name in fs.readDir("publish/icons") do
+	kit.icons[name] = true
+end
+Harness.kit = kit
 
 function Harness.new(options)
 	options = options or {}
@@ -602,6 +611,30 @@ function Harness.new(options)
 	end)
 	rawset(MarketplaceService, "UserOwnsGamePassAsync", function(_, userId, passId)
 		return world.passes[userId .. ":" .. passId] == true
+	end)
+	world.products = options.products or {} -- pages of { Name, ProductId }
+	rawset(MarketplaceService, "GetDeveloperProductsAsync", function()
+		if world.productsOffline then
+			error("offline")
+		end
+		local index = 1
+		local pages = { IsFinished = #world.products <= 1 }
+		function pages:GetCurrentPage()
+			return world.products[index] or {}
+		end
+		function pages:AdvanceToNextPageAsync()
+			assert(not pages.IsFinished, "No more pages")
+			index += 1
+			pages.IsFinished = index >= #world.products
+		end
+		return pages
+	end)
+	world.prompts = {}
+	rawset(MarketplaceService, "PromptProductPurchase", function(_, player, id)
+		table.insert(world.prompts, { player = player, id = id })
+	end)
+	rawset(MarketplaceService, "PromptGamePassPurchase", function(_, player, id)
+		table.insert(world.prompts, { player = player, id = id })
 	end)
 	rawset(MarketplaceService, "GetProductInfoAsync", function()
 		error("offline")

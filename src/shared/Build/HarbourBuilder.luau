@@ -9,6 +9,7 @@ local BuyerBuilder = require(script.Parent.BuyerBuilder)
 local CreatureBuilder = require(script.Parent.CreatureBuilder)
 local Make = require(script.Parent.Make)
 local StationBuilder = require(script.Parent.StationBuilder)
+local TipJarBuilder = require(script.Parent.TipJarBuilder)
 
 local HarbourBuilder = {}
 local V, A, N = Vector3.new, CFrame.Angles, CFrame.new
@@ -188,6 +189,21 @@ function HarbourBuilder.build(parent: Instance): any
 	end
 	desk("Sell", N(-20, 0, -52) * A(0, PI, 0))
 	desk("Profile", N(20, 0, -52) * A(0, PI, 0))
+
+	-- Tip Jar, beside the way in from the pier.
+	local jarAt = N(-28, 0, 50)
+	add("cylinder", V(3.2, 5.4, 5.4), jarAt * N(0, 1.6, 0) * FLAT, DARKWOOD, M.Wood)
+	add("cylinder", V(0.4, 6.2, 6.2), jarAt * N(0, 3.4, 0) * FLAT, Make.color("D9A441"), M.Metal)
+	local jar = TipJarBuilder.build(3)
+	jar:PivotTo(base * jarAt * N(0, 3.75, 0))
+	jar.Parent = town
+	local tipPrompt = Instance.new("ProximityPrompt")
+	tipPrompt.ObjectText, tipPrompt.ActionText = "Tip Jar", "Look"
+	tipPrompt.MaxActivationDistance = 11
+	tipPrompt.RequiresLineOfSight = false
+	tipPrompt:SetAttribute("Menu", "TipJar")
+	tipPrompt.Parent = jar.PrimaryPart
+	table.insert(prompts, tipPrompt)
 
 	-- Shops around the plaza, open towards the centre.
 	for _, shop in {

@@ -87,6 +87,7 @@ Cosmetics.List = {
 	{ id = "title_everything", slot = "title", name = "Keeper of the Catalogue", desc = "Register every species.", source = { reward = "Achievement: Everything That Swims" }, color = "FF4D5E" },
 	{ id = "title_impossible", slot = "title", name = "The Impossible", desc = "Complete The Impossible Catalogue.", source = { reward = "Expedition: The Impossible Catalogue" }, color = "FFFFFF" },
 	{ id = "title_vip", slot = "title", name = "VIP Explorer", desc = "Special title for VIP Explorers.", source = { pass = "vip" }, color = "FFD700" },
+	{ id = "title_patron", slot = "title", name = "Patron", desc = "A thank-you to everyone who leaves a tip in the Tip Jar.", source = { reward = "Leave any tip in the Tip Jar" }, color = "FFC94D" },
 	-- Premium Customization
 	{ id = "skin_sub_chrome", slot = "subSkin", name = "Chrome", desc = "Premium Customization finish.", source = { pass = "customization" }, color = "D7DEE5", accent = "8FA3B5", material = M.Metal },
 	{ id = "skin_suit_carbon", slot = "suitSkin", name = "Carbon Weave", desc = "Premium Customization finish.", source = { pass = "customization" }, color = "24262B", accent = "9AA5B1", material = M.DiamondPlate },

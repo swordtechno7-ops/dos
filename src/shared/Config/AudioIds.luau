@@ -1,5 +1,5 @@
 --!strict
--- Roblox asset id of each file in audio/. tools/audio/upload.py fills this in. By hand: import the files with
+-- Roblox asset id of each file in audio/. publish/setup.py fills this in. By hand: import the files with
 -- Studio's Asset Manager, then replace each 0 with that sound's id. Anything left at 0 stays silent or uses a
 -- sound that ships with Roblox.
 return {

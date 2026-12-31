@@ -84,12 +84,17 @@ Each item has upgrade tracks (range, speed, accuracy, zoom, depth, battery and o
 - **Configure:** `Ranks.luau`, `Achievements.luau`, `Missions.luau`, `Economy.luau`
 - **Tests:** `ranks`, `contracts`, `expedition`, `mastery`, `daily`
 
-## 11. Robux shop
+## 11. Robux shop, Tip Jar and tips
 
-`MonetizationService`, in a menu with its own colours. `ProcessReceipt` is the only code that grants a product. The purchase ID and the goods go into the same save, and `PurchaseGranted` is returned only after that save succeeds, so a crash or retry can neither lose nor repeat a purchase. Pass ownership is always asked of Roblox. No region, species or tool requires Robux.
-- **Depends on:** Data, Currency, Inventory
-- **Configure:** `Monetization.luau` (IDs), `Cosmetics.luau`
-- **Tests:** `receipt`, `passes`, `cosmetic`
+`MonetizationService`, in menus with their own colours. `ProcessReceipt` is the only code that grants a product. The purchase ID and the goods go into the same save, and `PurchaseGranted` is returned only after that save succeeds, so a crash or retry can neither lose nor repeat a purchase. Pass ownership is always asked of Roblox. No region, species or tool requires Robux.
+
+IDs are attributes on `ReplicatedStorage/Abyssal/ShopIds` (`src/shared/ShopIds.model.json`), read through `Logic/Shop.luau`. Passes must be filled in. Developer Products may stay 0: the server lists this experience's products when it starts, and again when a receipt arrives for one it does not know, and matches them by name. An ID typed in by hand wins.
+
+- **Tip Jar** (`UI/Menus/TipJar.luau`, and a jar on the harbour plaza): four repeatable products. The first tip unlocks the Patron title, each one is thanked in chat-style notices to the whole server, and `profile.tips` keeps the count and the Robux really paid. Tips never give Credits or anything that affects play.
+- **How to Play** (`UI/Menus/Guide.luau`, key H): gameplay hints from `Config/Tips.luau`, also shown one at a time on the loading screen. `{Scan}` in a hint becomes the player's own control.
+- **Depends on:** Data, Currency, Inventory, Progress
+- **Configure:** `Monetization.luau` (what is sold, suggested prices, tips), `Cosmetics.luau`, `Tips.luau`. After changing a name, price or description, run `lune run tools/publish/catalog`; a new item also needs a slot in `ShopIds.model.json` and an icon in `publish/icons`.
+- **Tests:** `receipt`, `passes`, `cosmetic`, `tips`, `test purchases`, `how to play`, and `tests/test_setup.py`
 
 ## 12. Saving
 

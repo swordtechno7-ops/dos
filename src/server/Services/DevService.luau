@@ -17,6 +17,7 @@ local DiscoveryService = require(script.Parent.DiscoveryService)
 local EventService = require(script.Parent.EventService)
 local InventoryService = require(script.Parent.InventoryService)
 local PresenceService = require(script.Parent.PresenceService)
+local MonetizationService = require(script.Parent.MonetizationService)
 local ProgressService = require(script.Parent.ProgressService)
 
 local DevService = {}
@@ -69,6 +70,10 @@ local commands: { [string]: (Player, any, string) -> () } = {
 	event = function(player, _profile, value)
 		local ok = EventService.begin(value, (player:GetAttribute("Region") or "coral") :: string)
 		ProgressService.notify(player, if ok then "Event started in this region." else "Use leviathan, migration, frenzy or bloom.")
+	end,
+	-- Runs the real purchase handler with a made-up receipt, so the shop can be tried before it is published.
+	buy = function(player, _profile, value)
+		MonetizationService.simulate(player, value)
 	end,
 	time = function(_player, _profile, value)
 		Lighting.ClockTime = (tonumber(value) or 12) % 24
