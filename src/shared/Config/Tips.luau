@@ -37,7 +37,8 @@ local Tips: { { id: string, name: string, list: { { string } } } } = {
 		{ "Go inside", "The MV Halcyon, the Grand Temple and the Unlisted Wreck can be entered, and hide the best loot." },
 		{ "Answer the call", "Ocean events are marked on the map. Everyone who helps is paid, so go even if you arrive late." },
 		{ "Look for a shimmer", "About one animal in eighty is prismatic. Scan it before it swims away." },
-		{ "Dive together", "Working near another diver earns extra experience." },
+		{ "Dive together", "Press {Team} to form a team. Close to teammates you earn more experience, and their finds count for your contracts." },
+		{ "Point things out", "In a team, {Ping} marks whatever you are looking at for everyone. Type /team to chat with them only." },
 		{ "Come back at night", "Some species only appear at certain times of day. The database lists when." },
 	} },
 }

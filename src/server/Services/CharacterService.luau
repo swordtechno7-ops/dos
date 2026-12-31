@@ -177,6 +177,29 @@ local function leaderboard(player: Player, profile: any)
 	stats.Parent = player
 end
 
+-- Takes a docked player to a station. Callers decide whether that station is allowed.
+function CharacterService.transit(player: Player, profile: any, stationId: string): (boolean, any)
+	local here = PresenceService.station(player)
+	if not here then
+		return false, "Transit pods leave from research stations."
+	end
+	if here == stationId then
+		return false, "You are already there."
+	end
+	local target = stationSpawn(stationId)
+	pcall(function()
+		player:RequestStreamAroundAsync(target.Position, 5)
+	end)
+	if DataService.get(player) ~= profile then
+		return false, "Transit cancelled."
+	end
+	if not PresenceService.station(player) then
+		return false, "You left the station."
+	end
+	PresenceService.teleport(player, target)
+	return true, "Arrived at " .. WorldMap.StationById[stationId].name .. "."
+end
+
 function CharacterService.start()
 	DataService.Loaded:connect(function(player: Player, profile: any)
 		leaderboard(player, profile)
@@ -245,25 +268,13 @@ function CharacterService.start()
 
 	-- Transit between stations the player has already visited.
 	Requests.bind("Travel", function(player, profile, stationId)
-		local here = PresenceService.station(player)
-		if not here then
+		if not PresenceService.station(player) then
 			return false, "Transit pods leave from research stations."
 		end
 		if stationId ~= "harbour" and not (WorldMap.RegionById[stationId] and profile.stations[stationId] and profile.regions[stationId]) then
 			return false, "Visit that station yourself first."
 		end
-		if here == stationId then
-			return false, "You are already there."
-		end
-		local target = stationSpawn(stationId)
-		pcall(function()
-			player:RequestStreamAroundAsync(target.Position, 5)
-		end)
-		if DataService.get(player) ~= profile then
-			return false, "Transit cancelled."
-		end
-		PresenceService.teleport(player, target)
-		return true, "Arrived at " .. WorldMap.StationById[stationId].name .. "."
+		return CharacterService.transit(player, profile, stationId)
 	end)
 end
 

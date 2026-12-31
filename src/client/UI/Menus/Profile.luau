@@ -12,7 +12,7 @@ local FIGURES = {
 	{ "Species registered", "species" }, { "Creatures scanned", "scans" }, { "Photographs taken", "photos" }, { "Rare finds", "rares" },
 	{ "Legendary scans", "legendaries" }, { "Mythical scans", "mythicals" }, { "Deepest dive", "maxDepth", " m" }, { "Map sectors", "cells" },
 	{ "Landmarks", "landmarks" }, { "Relics", "relics" }, { "Minerals", "minerals" }, { "Contracts", "contracts" },
-	{ "Expeditions", "expeditions" }, { "Prismatic variants", "variants" }, { "Ocean events", "events" }, { "Species mastered", "mastered" }, { "Credits earned", "earned" }, { "Credits spent", "spent" }, { "Time explored", "playtime" },
+	{ "Expeditions", "expeditions" }, { "Prismatic variants", "variants" }, { "Ocean events", "events" }, { "Species mastered", "mastered" }, { "Team discoveries", "teamFinds" }, { "Credits earned", "earned" }, { "Credits spent", "spent" }, { "Time explored", "playtime" },
 }
 
 return {

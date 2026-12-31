@@ -41,6 +41,8 @@ return {
 	A("events_1", "Right Place, Right Time", "Complete an ocean event", "events", 1, 300),
 	A("events_25", "Where the Giants Go", "Complete 25 ocean events", "events", 25, 15000),
 	A("events_100", "Friend of Leviathans", "Complete 100 ocean events", "events", 100, 90000),
+	A("team_1", "Better Together", "Be there when a teammate discovers a species", "teamFinds", 1, 200),
+	A("team_100", "Old Friends", "Be there for 100 of your teammates' discoveries", "teamFinds", 100, 25000),
 	A("deals_1", "Shake On It", "Close a deal in the Trading Hall", "deals", 1, 100),
 	A("deals_50", "Regular Customer", "Close 50 deals in the Trading Hall", "deals", 50, 6000),
 	A("bargained_10k", "Silver Tongue", "Talk buyers up by 10,000 Credits in total", "bargained", 10000, 5000),

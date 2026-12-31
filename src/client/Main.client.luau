@@ -25,6 +25,7 @@ local Settings = require(Controllers.Settings)
 local Effects = require(Controllers.Effects)
 local Sound = require(Controllers.Sound)
 local Soundscape = require(Controllers.Soundscape)
+local Team = require(Controllers.Team)
 local Tools = require(Controllers.Tools)
 local Hud = require(UI.Hud)
 local Hints = require(UI.Hints)
@@ -32,6 +33,7 @@ local Kit = require(UI.Kit)
 local MenuHost = require(UI.MenuHost)
 local Popups = require(UI.Popups)
 local Scale = require(UI.Scale)
+local TeamPanel = require(UI.TeamPanel)
 local Theme = require(UI.Theme)
 
 local player = Players.LocalPlayer
@@ -91,7 +93,10 @@ Scanner.start()
 PhotoCamera.start()
 Tools.start()
 Soundscape.start()
-Hud.start(screen("AbyssalHud", 5))
+Team.start()
+local hudScreen = screen("AbyssalHud", 5)
+Hud.start(hudScreen)
+TeamPanel.start(hudScreen)
 MenuHost.start(screen("AbyssalMenus", 10))
 
 for _, kind in { Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health, Enum.CoreGuiType.PlayerList } do
@@ -105,6 +110,7 @@ local actions: { [string]: () -> () } = {
 	Camera = PhotoCamera.toggle,
 	Light = Tools.cycleLight,
 	Sample = Tools.sample,
+	Ping = Team.ping,
 	Tool1 = function()
 		Tools.use(1)
 	end,
@@ -149,6 +155,8 @@ RunService.Heartbeat:Connect(function(dt: number)
 	Decor.update(dt)
 	Scanner.update(dt)
 	Tools.update(dt)
+	Team.update(dt)
+	TeamPanel.update(dt)
 	Hud.update(dt)
 	Soundscape.update(dt)
 	Harbour.update(dt)

@@ -173,7 +173,20 @@ The above-water island where every session starts. `Build/HarbourBuilder` makes 
 - **Configure:** `Landmarks.Sites`, `site` in `Relics.luau`
 - **Tests:** `hidden inside` (floods each model with a diver-sized probe to prove every hiding place can be reached)
 
-## 19. Performance
+## 19. Dive teams
+
+Up to six players on one server. `TeamService` owns every team in memory; nothing is saved. Clients read membership from the player attributes `Team`, `TeamLead` and `TeamAt` (a rough position, because distant characters are not streamed in).
+- **Files:** `TeamService` (rules), `Controllers/Team` (markers, pings, invitations), `UI/TeamPanel` (HUD), `Menus/Team` (window)
+- **Joining:** needs an invitation from someone and the guest's own yes. Invitations last 60 s, and a refusal blocks new ones from that player for two minutes. The leader can remove members or hand over. A member who loses connection returns automatically within five minutes.
+- **Shared play:** within 200 m and in the water, members earn +25% XP, and each other's scans, photographs, samples and minerals count for their contracts and expeditions. A first discovery pays every teammate present a tenth of its value; the discoverer loses nothing, and teammates still have to scan the species themselves.
+- **Transit:** *Go to* uses the station transit to reach a teammate's station or region. The region must be unlocked, but not visited before.
+- **Submarines:** while the owner is in a team, only teammates can board.
+- **Chat:** each team is a Roblox `Team` with its own colour, which gives it Roblox's built-in `/team` chat.
+- **Friends:** *Invite friends from Roblox* opens Roblox's invitation window. When the friend arrives, the host is asked whether to team up.
+- **Configure:** `Config/Teams.luau`
+- **Tests:** `team`, `dropped teammate`, `friend's invitation`
+
+## 20. Performance
 
 - Scenery is dense near the camera and thin further out, casts no shadows, and is built within 1.5 ms per frame.
 - Creatures behind the camera or far away update less often. Colours and transparencies are written only when they change.

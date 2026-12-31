@@ -88,6 +88,11 @@ local function board(player: Player, craft: Craft)
 	if SubmarineService.current(player) then
 		return
 	end
+	local team = craft.owner:GetAttribute("Team")
+	if player ~= craft.owner and team and player:GetAttribute("Team") ~= team then
+		ProgressService.notify(player, "This submarine is reserved for its owner's team.", "error")
+		return
+	end
 	local driver = craft.model:FindFirstChild("Driver") :: VehicleSeat
 	if player == craft.owner and not driver.Occupant then
 		seatPlayer(player, driver, craft)

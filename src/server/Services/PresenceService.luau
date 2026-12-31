@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage").Abyssal
 local Economy = require(Shared.Config.Economy)
 local Landmarks = require(Shared.Config.Landmarks)
 local Stats = require(Shared.Logic.Stats)
+local Teams = require(Shared.Config.Teams)
 local WorldMap = require(Shared.Logic.WorldMap)
 local Bus = require(script.Parent.Bus)
 local DataService = require(script.Parent.DataService)
@@ -97,9 +98,26 @@ function PresenceService.nearbyDivers(player: Player, radius: number): number
 	return count
 end
 
--- XP after the bonus for working near other divers.
+-- Members of the player's dive team who are in the water close by. The Team attribute is set by TeamService.
+function PresenceService.teammates(player: Player): { Player }
+	local team, root = player:GetAttribute("Team"), PresenceService.root(player)
+	local found = {}
+	if team and root then
+		for _, other in Players:GetPlayers() do
+			local otherRoot = other ~= player and other:GetAttribute("Team") == team and not other:GetAttribute("Dry") and PresenceService.root(other)
+			if otherRoot and (otherRoot.Position - root.Position).Magnitude < Teams.Range then
+				table.insert(found, other)
+			end
+		end
+	end
+	return found
+end
+
+-- XP after the bonus for working near teammates or, failing that, any other diver.
 function PresenceService.teamXp(player: Player, xp: number): number
-	if PresenceService.nearbyDivers(player, Economy.TeamRadius) > 0 then
+	if #PresenceService.teammates(player) > 0 then
+		return math.floor(xp * (1 + Teams.XpBonus) + 0.5)
+	elseif PresenceService.nearbyDivers(player, Economy.TeamRadius) > 0 then
 		return math.floor(xp * (1 + Economy.TeamXpBonus) + 0.5)
 	end
 	return xp

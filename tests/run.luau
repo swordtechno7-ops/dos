@@ -1062,7 +1062,7 @@ end)
 print("Client")
 -- Client ---------------------------------------------------------------------------------------
 
-local MENUS = { "Shop", "Sell", "Database", "Inventory", "Submarines", "Upgrades", "Missions", "Map", "Profile", "Wardrobe", "Robux", "TipJar" }
+local MENUS = { "Shop", "Sell", "Database", "Inventory", "Submarines", "Upgrades", "Missions", "Map", "Profile", "Wardrobe", "Robux", "TipJar", "Team" }
 
 local function texts(root)
 	local list = {}
@@ -1161,7 +1161,7 @@ test("every menu opens, and every tab and card works", function()
 			world.interface("MenuHost").open(name)
 			world.advance(0.1)
 			equal(world.interface("MenuHost").current, name)
-			expect(explore(world, gui) > 0 or name == "Sell" or name == "Missions" or name == "Profile" or name == "Map", name .. " has nothing to click")
+			expect(explore(world, gui) > 0 or name == "Sell" or name == "Missions" or name == "Profile" or name == "Map" or name == "Team", name .. " has nothing to click")
 			expect(#Harness.errors == 0, name .. ": " .. tostring(Harness.errors[1]))
 		end
 	end
@@ -1367,6 +1367,244 @@ test("touch controls build", function()
 	local world, player = joined({ touch = true })
 	local gui = world.client(player)
 	expect(gui.AbyssalHud:FindFirstChild("Touch"), "no touch buttons")
+end)
+
+print("Teams")
+
+-- Joins `count` divers who have all left the harbour, and puts them in one team led by the first.
+local function squad(count, options)
+	local world, leader, profile = joined(options)
+	local all = { leader }
+	for id = 2, count do
+		all[id] = world.join(id)
+	end
+	world.advance(3)
+	for id = 2, count do
+		expect(world.call(leader, "TeamInvite", id))
+		expect(world.call(all[id], "TeamAnswer", 1, true))
+	end
+	return world, all, profile
+end
+
+test("teams: invite, join, promote, remove, leave and disband", function()
+	local world, all = squad(3)
+	local a, b, c = all[1], all[2], all[3]
+	local slot = a:GetAttribute("Team")
+	expect(slot and slot == b:GetAttribute("Team") and slot == c:GetAttribute("Team"), "not one team")
+	expect(a:GetAttribute("TeamLead") and not b:GetAttribute("TeamLead"), "wrong leader")
+	expect(a.Team ~= nil and a.Team == b.Team, "no shared chat team")
+	expect(not world.call(b, "TeamKick", 3), "a member removed someone")
+	expect(not world.call(b, "TeamLeader", 2), "a member promoted themselves")
+	expect(world.call(a, "TeamLeader", 2))
+	expect(b:GetAttribute("TeamLead") and not a:GetAttribute("TeamLead"), "leadership did not move")
+	expect(not world.call(a, "TeamKick", 3), "the old leader kept their powers")
+	expect(world.call(b, "TeamKick", 3))
+	equal(c:GetAttribute("Team"), nil)
+	equal(c.Team, nil)
+	expect(world.call(b, "TeamLeave"))
+	equal(a:GetAttribute("Team"), nil) -- nobody left to be a team with
+	equal(#world.services.Teams:GetChildren(), 0)
+	expect(not world.call(a, "TeamLeave"))
+	-- The removed diver is not asked again straight away, and leaders hand over when they go.
+	local world2, others = squad(3)
+	expect(world2.call(others[1], "TeamLeave"))
+	expect(others[2]:GetAttribute("TeamLead"), "no new leader")
+	equal(others[3]:GetAttribute("Team"), others[2]:GetAttribute("Team"))
+end)
+
+test("team invitations expire, can be declined and cannot be forged or spammed", function()
+	local world, a = joined()
+	local b, c = world.join(2), world.join(3)
+	world.advance(3)
+	expect(not world.call(b, "TeamAnswer", 1, true), "joined without an invitation")
+	expect(not world.call(a, "TeamInvite", 1), "invited themselves")
+	expect(not world.call(a, "TeamInvite", 99), "invited nobody")
+	expect(not world.call(a, "TeamInvite", 0 / 0), "accepted a broken number")
+	expect(world.call(a, "TeamInvite", 2))
+	expect(not world.call(a, "TeamInvite", 2), "no pause between invitations")
+	expect(not world.call(c, "TeamAnswer", 1, true), "used someone else's invitation")
+	world.advance(61)
+	expect(not world.call(b, "TeamAnswer", 1, true), "an old invitation still worked")
+	expect(world.call(a, "TeamInvite", 2))
+	expect(world.call(b, "TeamAnswer", 1, false))
+	equal(b:GetAttribute("Team"), nil)
+	world.advance(30)
+	expect(not world.call(a, "TeamInvite", 2), "asked again right after a no")
+	-- Two people inviting each other are a team.
+	expect(world.call(c, "TeamInvite", 1))
+	expect(world.call(a, "TeamInvite", 3))
+	expect(a:GetAttribute("Team") and a:GetAttribute("Team") == c:GetAttribute("Team"), "mutual invitations did not match")
+end)
+
+test("a team holds six, and every team has its own colour", function()
+	local world, all = squad(6)
+	local late, spare = world.join(7), world.join(8)
+	world.advance(3)
+	local ok, message = world.call(all[1], "TeamInvite", 7)
+	expect(not ok and message:find("full"), "a seventh diver was invited")
+	expect(world.call(late, "TeamInvite", 8))
+	expect(world.call(spare, "TeamAnswer", 7, true))
+	expect(late:GetAttribute("Team") ~= all[1]:GetAttribute("Team"), "two teams share a slot")
+	local seen = {}
+	for _, info in world.shared("Config", "Teams").List do
+		local color = roblox.BrickColor.new(info.chat)
+		equal(color.Name, info.chat)
+		expect(not seen[info.chat], info.chat .. " twice")
+		seen[info.chat] = true
+	end
+end)
+
+test("a dropped teammate returns to the team; one who left does not", function()
+	local world, all = squad(3)
+	world.leave(all[1])
+	expect(all[2]:GetAttribute("TeamLead"), "nobody took over")
+	local back = world.join(1)
+	world.advance(3)
+	equal(back:GetAttribute("Team"), all[2]:GetAttribute("Team"))
+	expect(not back:GetAttribute("TeamLead"), "came back as leader")
+	expect(world.call(all[3], "TeamLeave"))
+	world.leave(all[3])
+	local again = world.join(3)
+	world.advance(3)
+	equal(again:GetAttribute("Team"), nil)
+	-- A pair: the one who stayed is alone until the other returns.
+	world.leave(back)
+	equal(all[2]:GetAttribute("Team"), nil)
+	local third = world.join(1)
+	world.advance(3)
+	expect(third:GetAttribute("Team") and third:GetAttribute("Team") == all[2]:GetAttribute("Team"), "the pair did not reform")
+	world.leave(third)
+	world.advance(400)
+	local late = world.join(1)
+	world.advance(3)
+	equal(late:GetAttribute("Team"), nil)
+end)
+
+test("teammates share finds and progress only when close by and in the water", function()
+	local world, all, profile = squad(3)
+	local a, b, c = all[1], all[2], all[3]
+	local data, presence = world.service("DataService"), world.service("PresenceService")
+	local bus = world.service("Bus")
+	local mate, far = data.get(b), data.get(c)
+	openWater(world, a, 150, -20, 60)
+	openWater(world, b, 170, -20, 60)
+	openWater(world, c, 150, -20, 700)
+	equal(#presence.teammates(a), 1)
+	equal(presence.teamXp(a, 100), 125)
+	equal(presence.teamXp(c, 100), 100)
+	for _, save in { profile, mate, far } do
+		save.contracts.active = { { event = "scan", text = "Scan", title = "Test", need = 5, have = 0, credits = 100, xp = 10 } }
+		save.expedition = { id = "", stage = 1, have = 0 }
+	end
+	local species = world.shared("Config", "Species").List[1]
+	local before = { mate.credits, far.credits }
+	bus.fire("scan", a, { id = species.id, region = "coral", rarity = 1 })
+	equal(profile.contracts.active[1].have, 1)
+	equal(mate.contracts.active[1].have, 1)
+	equal(far.contracts.active[1].have, 0)
+	equal(mate.credits, before[1]) -- progress, not a second payment
+	bus.fire("discover", a, { id = species.id, region = "coral", rarity = 1 })
+	expect(mate.credits > before[1] and mate.credits <= before[1] + species.discoveryValue * 0.1 + 200, "wrong share of the find")
+	equal(mate.stats.teamFinds, 1)
+	equal(far.credits, before[2])
+	equal(mate.species[species.id], nil) -- they still have to scan it themselves
+	-- Standing on the harbour earns nothing, and neither does a stranger.
+	world.teleport(b, world.shared("Logic", "WorldMap").stationPosition("harbour") + V3.new(0, 4, 30))
+	world.advance(1)
+	openWater(world, a, 10, -8, 210)
+	bus.fire("scan", a, { id = species.id, region = "coral", rarity = 1 })
+	equal(mate.contracts.active[1].have, 1)
+end)
+
+test("team pings, transit and submarines follow the rules", function()
+	local world, all, profile = squad(3)
+	local a, b, c = all[1], all[2], all[3]
+	local stranger = world.join(9)
+	world.advance(3)
+	openWater(world, a, 150, -20, 60)
+	expect(world.call(a, "TeamPing", V3.new(200, -30, 60)))
+	expect(not world.call(a, "TeamPing", V3.new(201, -30, 60)), "pings are not limited")
+	world.advance(2)
+	expect(not world.call(a, "TeamPing", V3.new(3000, -30, 60)), "marked something out of reach")
+	expect(not world.call(a, "TeamPing", V3.new(0 / 0, 0, 0)), "accepted a broken position")
+	expect(not world.call(stranger, "TeamPing", stranger.Character.HumanoidRootPart.Position), "a stranger pinged")
+	-- Transit: from a station only, and never into a region that is still locked.
+	expect(not world.call(a, "TeamTravel", 2), "left from open water")
+	local map = world.shared("Logic", "WorldMap")
+	world.teleport(a, map.stationPosition("expanse") + V3.new(0, 4, 0))
+	world.advance(1)
+	local ok, message = world.call(b, "TeamTravel", 1)
+	expect(not ok and message:find("Unlock"), "followed into a locked region")
+	world.service("DataService").get(b).regions.expanse = true
+	expect(world.call(b, "TeamTravel", 1))
+	equal(map.stationAt(b.Character.HumanoidRootPart.Position), "expanse")
+	expect(not world.call(stranger, "TeamTravel", 1), "a stranger followed")
+	-- Submarine seats are kept for the team.
+	profile.subs.sub_research = true
+	openWater(world, a, 150, -40, 60)
+	expect(world.call(a, "SpawnSubmarine", "sub_research"))
+	local hatch = world.service("SubmarineService").crafts()[a].root.ProximityPrompt
+	hatch.Triggered:fire(stranger)
+	equal(stranger:GetAttribute("InSub"), nil)
+	hatch.Triggered:fire(c)
+	world.advance(0.3)
+	expect(world.service("SubmarineService").current(c), "a teammate could not board")
+end)
+
+test("the client shows the team, answers invitations and invites friends", function()
+	local world, player = joined()
+	local mate = world.join(2, "Marlow")
+	world.join(3, "Reef")
+	world.advance(3)
+	rawset(player, "IsFriendsWithAsync", function(_, id) return id == 3 end)
+	local gui = world.client(player)
+	local prompted
+	local social = world.services.SocialService
+	rawset(social, "CanSendGameInviteAsync", function() return true end)
+	rawset(social, "PromptGameInvite", function(_, _who, options) prompted = options end)
+	expect(texts(gui.AbyssalHud):find("Dive together", 1, true), "no team button")
+	expect(world.call(mate, "TeamInvite", 1))
+	world.advance(0.5)
+	expect(texts(gui.AbyssalHud):find("Marlow wants to dive with you", 1, true), "no invitation shown")
+	button(gui.AbyssalHud, "Join team").Activated:fire()
+	world.advance(1)
+	expect(player:GetAttribute("Team"), "did not join")
+	expect(not gui.AbyssalHud.TeamInvitation.Visible, "the invitation stayed")
+	openWater(world, mate, 150, -30, 60)
+	world.advance(1)
+	local shown = texts(gui.AbyssalHud)
+	expect(shown:find("Marlow", 1, true) and shown:find("Coral Gardens  30 m", 1, true), "teammate not on the HUD")
+	expect(texts(gui.AbyssalMarkers):find("Marlow", 1, true), "teammate has no marker")
+	openWater(world, player, 150, -30, 90)
+	world.press("R")
+	world.advance(0.5)
+	expect(texts(gui.AbyssalMarkers):find("look here", 1, true), "no ping")
+	world.press("M")
+	expect(texts(gui.AbyssalMenus):find("Marlow", 1, true), "teammate is not on the map")
+	world.press("M")
+	world.press("T")
+	world.advance(0.5)
+	local menu = texts(gui.AbyssalMenus)
+	expect(menu:find("2 / 6", 1, true) and menu:find("Friend  /", 1, true), "team menu incomplete")
+	button(gui.AbyssalMenus, "Invite friends from Roblox").Activated:fire()
+	world.advance(0.2)
+	equal(prompted and prompted.LaunchData, "team:1")
+	button(gui.AbyssalMenus, "Leave team").Activated:fire()
+	world.advance(1)
+	equal(player:GetAttribute("Team"), nil)
+	expect(texts(gui.AbyssalMenus):find("You are diving alone", 1, true), "menu did not follow")
+	expect(not texts(gui.AbyssalMarkers):find("Marlow", 1, true), "marker stayed behind")
+	expect(#Harness.errors == 0, tostring(Harness.errors[1]))
+end)
+
+test("a friend's invitation asks both divers to team up", function()
+	local world, host = joined()
+	local guest = world.join(2)
+	rawset(guest, "GetJoinData", function() return { LaunchData = "team:1" } end)
+	world.advance(3)
+	equal(guest:GetAttribute("Team"), nil) -- the host decides
+	expect(world.call(host, "TeamAnswer", 2, true))
+	expect(guest:GetAttribute("Team") and guest:GetAttribute("Team") == host:GetAttribute("Team"), "not teamed up")
 end)
 
 print("Harbour")

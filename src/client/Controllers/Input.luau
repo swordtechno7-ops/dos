@@ -29,6 +29,8 @@ Input.Bindings = {
 	{ action = "Shop", key = Enum.KeyCode.B, pad = nil, label = "B" },
 	{ action = "Sell", key = Enum.KeyCode.K, pad = nil, label = "K" },
 	{ action = "Guide", key = Enum.KeyCode.H, pad = nil, label = "H" },
+	{ action = "Team", key = Enum.KeyCode.T, pad = Enum.KeyCode.ButtonL1, label = "T" },
+	{ action = "Ping", key = Enum.KeyCode.R, pad = Enum.KeyCode.ButtonR1, label = "R" },
 	{ action = "Profile", key = Enum.KeyCode.P, pad = nil, label = "P" },
 } :: { { action: string, key: Enum.KeyCode, pad: Enum.KeyCode?, label: string } }
 

@@ -12,7 +12,7 @@ ABYSSAL is an ocean exploration adventure. Scan and photograph 240 species, hagg
 - 5 submarines and 23 pieces of equipment, with upgrades and custom looks
 - Shipwrecks, a temple and a lost submarine you can explore inside
 - Ocean events the whole server can join
-- Play alone or dive with friends
+- Team up with up to five friends: share finds, mark discoveries for each other and dive in one submarine
 
 Tip: scanning and photographs pay well, so you never have to catch an animal.
 

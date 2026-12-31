@@ -1,8 +1,8 @@
 # ABYSSAL
 
-A multiplayer deep-sea exploration RPG for Roblox: 240 species, 8 regions from 80 m to 2,300 m, 5 submarines, 23 pieces of equipment, a harbour town with a haggling hall, server-wide ocean events, and a server-authoritative economy. The world, models and interface are built from code. The only files to upload are the original music and sounds in `audio/`.
+A multiplayer deep-sea exploration RPG for Roblox: 240 species, 8 regions from 80 m to 2,300 m, 5 submarines, 23 pieces of equipment, a harbour town with a haggling hall, server-wide ocean events, dive teams, and a server-authoritative economy. The world, models and interface are built from code. The only files to upload are the original music and sounds in `audio/`.
 
-**Status:** tested against a simulated Roblox environment (82 automated tests), with only brief use so far in live Roblox Studio, so do the [first playtest](#first-playtest) before publishing.
+**Status:** tested against a simulated Roblox environment (90 automated tests), with only brief use so far in live Roblox Studio, so do the [first playtest](#first-playtest) before publishing.
 
 ## Open it
 
@@ -47,7 +47,8 @@ No other objects are needed. Remotes, terrain, stations, creatures and all inter
 | E | Use terminals, hatches, minerals | G | Tissue sample |
 | 1 2 3 | Tools | X | Leave submarine |
 | M V J N | Map, inventory, database, missions | B K U P | Shop, sell, submarines, statistics |
-| H | How to Play: tips by subject | | |
+| H | How to Play: tips by subject | T | Dive team |
+| R | Mark a spot for your team | /team | Team chat |
 
 Gamepad and touch are supported. Bindings are in `src/client/Controllers/Input.luau`.
 
@@ -62,6 +63,7 @@ Gamepad and touch are supported. Bindings are in `src/client/Controllers/Input.l
 5. `/abyss unlock`, then `/abyss tp` to each region. Look at visibility, lighting and frame rate. Try each graphics detail in Settings; Auto follows the frame rate.
 6. Stop, press Play again, and confirm progress was kept (needs API access).
 7. *Test > Clients and Servers* with 2 players: both should see the same animal in the same place.
+   Then press T in one window, invite the other player and accept. Check the markers, press R to mark a spot, chat with `/team`, board one submarine together, and scan side by side. "Invite friends from Roblox" only works in the published game.
 8. With the shop connected, buy a Credits pack and leave a tip in Studio (test purchases are free) and check that each arrives once.
 
 ## Automated tests

@@ -31,6 +31,7 @@ for _, name in {
 	"MissionService",
 	"MonetizationService",
 	"CharacterService",
+	"TeamService",
 	"DevService",
 	"DataService",
 } do

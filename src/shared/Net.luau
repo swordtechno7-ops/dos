@@ -14,6 +14,7 @@ Net.Events = {
 	"Notify", -- (text: string, style: string)
 	"Announce", -- (text: string, color: string) server-wide
 	"OpenMenu", -- (menu: string, parameter: string?)
+	"Team", -- (info: any) invitations and pings from dive teams
 	"Contacts", -- (kind: string, list, duration) sonar and drone results
 }
 
@@ -62,6 +63,14 @@ Net.Requests = {
 	StartExpedition = { "string" },
 	AbandonExpedition = {},
 	SaveSettings = { "number", "number", "number" },
+	-- Dive teams; numbers are user IDs
+	TeamInvite = { "number" },
+	TeamAnswer = { "number", "boolean" },
+	TeamLeave = {},
+	TeamKick = { "number" },
+	TeamLeader = { "number" },
+	TeamPing = { "Vector3" },
+	TeamTravel = { "number" },
 	-- Robux
 	PromptPass = { "string" },
 	PromptProduct = { "string" },

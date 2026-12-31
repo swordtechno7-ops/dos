@@ -165,6 +165,10 @@ function handlers.landmark(info)
 	local landmark = Landmarks.ById[info.id]
 	Popups.card({ kicker = "LOCATION DISCOVERED", title = landmark.name, text = landmark.desc, color = Color3.fromHex("F2CF7C"), reward = amounts(info), seconds = 5, sound = "landmark" })
 end
+function handlers.teamfind(info)
+	local species = Species.ById[info.id]
+	Popups.toast(string.format("%s discovered %s\n%s for your team", info.name, species.name, amounts(info)), Color3.fromHex(Rarity[species.rarity].color))
+end
 function handlers.relic(info)
 	local relic = Relics.ById[info.id]
 	Popups.card({ kicker = "RELIC RECOVERED  /  " .. relic.set:upper(), title = relic.name, text = relic.desc, color = Color3.fromHex(relic.color), reward = amounts(info), seconds = 5, sound = "relic" })
@@ -209,7 +213,7 @@ function handlers.expedition(info)
 	Popups.card({ kicker = "EXPEDITION COMPLETE", title = info.title, text = if info.item then "Received: " .. info.item else "Your findings have been published.", color = Color3.fromHex("FF6FB5"), reward = amounts(info), seconds = 6, sound = "expedition" })
 end
 
-local STYLES = { info = theme.accent, error = Theme.Bad, robux = Theme.Credits, mission = Color3.fromHex("FF6FB5"), anomaly = Color3.fromHex("E27BFF") } :: { [string]: Color3 }
+local STYLES = { info = theme.accent, error = Theme.Bad, robux = Theme.Credits, mission = Color3.fromHex("FF6FB5"), anomaly = Color3.fromHex("E27BFF"), team = Color3.fromHex("7BE07B") } :: { [string]: Color3 }
 
 function Popups.start(gui: ScreenGui)
 	feed = Kit.frame({ Name = "Feed", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -14), Size = UDim2.fromOffset(290, 360), Parent = gui }, { Kit.list(6, false, Enum.VerticalAlignment.Bottom) })

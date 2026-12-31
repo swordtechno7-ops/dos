@@ -48,7 +48,7 @@ ProfileTemplate.Default = {
 		scans = 0, photos = 0, perfectPhotos = 0, samples = 0, species = 0, rares = 0, exotics = 0,
 		legendaries = 0, mythicals = 0, maxDepth = 0, landmarks = 0, relics = 0, minerals = 0,
 		contracts = 0, expeditions = 0, earned = 0, spent = 0, cells = 0, playtime = 0, rescues = 0,
-		variants = 0, mastered = 0, deals = 0, bargained = 0, events = 0,
+		variants = 0, mastered = 0, deals = 0, bargained = 0, events = 0, teamFinds = 0,
 	},
 }
 

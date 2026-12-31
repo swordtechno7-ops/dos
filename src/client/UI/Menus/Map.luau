@@ -7,6 +7,7 @@ local Species = require(Abyssal.Config.Species)
 local Util = require(Abyssal.Util)
 local WorldMap = require(Abyssal.Logic.WorldMap)
 local ClientState = require(script.Parent.Parent.Parent.Controllers.ClientState)
+local Team = require(script.Parent.Parent.Parent.Controllers.Team)
 local OceanEvents = require(script.Parent.Parent.Parent.Controllers.OceanEvents)
 local Waypoint = require(script.Parent.Parent.Parent.Controllers.Waypoint)
 local Kit = require(script.Parent.Parent.Kit)
@@ -26,6 +27,7 @@ return {
 		local board = Kit.frame({ Size = UDim2.fromOffset(PIXELS, PIXELS), BackgroundColor3 = Color3.fromHex("050C13"), ClipsDescendants = true, Parent = body }, { Kit.corner(10) })
 		local tiles = Kit.frame({ Size = UDim2.fromScale(1, 1), Parent = board })
 		local markers = Kit.frame({ Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = board })
+		local divers = Kit.frame({ Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = board })
 		local panel = Kit.frame({ Position = UDim2.fromOffset(PIXELS + 18, 0), Size = UDim2.new(1, -PIXELS - 18, 1, 0), BackgroundColor3 = theme.surface, Parent = body }, { Kit.corner(10) })
 		local selected = ClientState.attribute("Region", "coral")
 		local self = {}
@@ -87,9 +89,36 @@ return {
 			if waypoint then
 				Kit.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at(waypoint.X, waypoint.Z), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = Color3.fromHex("FF4DC4"), Parent = markers }, { Kit.corner(6), Kit.stroke(Color3.new(1, 1, 1), 2) })
 			end
+		end
+
+		-- People keep moving while the map is open, so they have their own layer.
+		local function drawDivers()
+			divers:ClearAllChildren()
+			local mine = Team.mine()
+			if mine then
+				local tint = Color3.fromHex(mine.color)
+				local named: { Vector2 } = {}
+				for _, mate in Team.mates() do
+					local position = Team.position(mate)
+					if position then
+						Kit.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at(position.X, position.Z), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = tint, Parent = divers }, { Kit.corner(6), Kit.stroke(Color3.new(1, 1, 1), 1) })
+						-- Divers side by side share one name instead of printing over each other.
+						local spot = Vector2.new(position.X, position.Z) * PIXELS / (half * 2)
+						local clear = true
+						for _, other in named do
+							clear = clear and (math.abs(other.X - spot.X) > 80 or math.abs(other.Y - spot.Y) > 14)
+						end
+						if not clear then
+							continue
+						end
+						table.insert(named, spot)
+						Kit.text(mate.DisplayName, 12, tint, { Font = Theme.Bold, AnchorPoint = Vector2.new(0.5, 1), Position = at(position.X, position.Z) - UDim2.fromOffset(0, 7), Size = UDim2.fromOffset(130, 16), TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.3, Parent = divers })
+					end
+				end
+			end
 			local root = ClientState.root()
 			if root then
-				Kit.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at(root.Position.X, root.Position.Z), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = Theme.Good, Parent = markers }, { Kit.corner(6), Kit.stroke(Color3.new(1, 1, 1), 2) })
+				Kit.frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = at(root.Position.X, root.Position.Z), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = Theme.Good, Parent = divers }, { Kit.corner(6), Kit.stroke(Color3.new(1, 1, 1), 2) })
 			end
 		end
 
@@ -159,10 +188,16 @@ return {
 
 		function self.refresh()
 			drawMarkers()
+			drawDivers()
 			drawPanel()
 		end
 		drawTiles()
 		self.refresh()
+		task.spawn(function()
+			while task.wait(0.5) and board:IsDescendantOf(game) do
+				drawDivers()
+			end
+		end)
 		return self
 	end,
 }

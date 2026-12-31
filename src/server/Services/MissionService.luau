@@ -7,11 +7,13 @@ local MissionLogic = require(Shared.Logic.MissionLogic)
 local Missions = require(Shared.Config.Missions)
 local Ranks = require(Shared.Config.Ranks)
 local Stats = require(Shared.Logic.Stats)
+local Teams = require(Shared.Config.Teams)
 local Bus = require(script.Parent.Bus)
 local CurrencyService = require(script.Parent.CurrencyService)
 local DataService = require(script.Parent.DataService)
 local DiscoveryService = require(script.Parent.DiscoveryService)
 local InventoryService = require(script.Parent.InventoryService)
+local PresenceService = require(script.Parent.PresenceService)
 local ProgressService = require(script.Parent.ProgressService)
 local Requests = require(script.Parent.Requests)
 
@@ -106,10 +108,18 @@ end
 
 function MissionService.start()
 	Bus.Fired:connect(function(event: string, player: Player, info: any, amount: number)
-		local profile = DataService.get(player)
-		if profile then
-			advanceContracts(player, profile, event, info, amount)
-			advanceExpedition(player, profile, event, info, amount)
+		local function advance(diver: Player)
+			local profile = DataService.get(diver)
+			if profile then
+				advanceContracts(diver, profile, event, info, amount)
+				advanceExpedition(diver, profile, event, info, amount)
+			end
+		end
+		advance(player)
+		if Teams.Shared[event] then
+			for _, mate in PresenceService.teammates(player) do
+				advance(mate)
+			end
 		end
 	end)
 

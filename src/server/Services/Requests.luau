@@ -29,6 +29,8 @@ local function valid(value: any, expected: string): boolean
 		return finite(value)
 	elseif expected == "string" then
 		return #value <= 64
+	elseif expected == "Vector3" then
+		return finite(value.X) and finite(value.Y) and finite(value.Z)
 	elseif expected == "CFrame" then
 		for _, component in { value:GetComponents() } do
 			if not finite(component) then
